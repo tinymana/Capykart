@@ -284,6 +284,7 @@ function toMenu(): void {
   $('touch').hidden = true;
   $('rotate').hidden = true;
   sound.engine(0, false, false, false);
+  sound.chillLoop(false);
   setupRace(true);
   title.hidden = false;
   openHub();
@@ -294,6 +295,7 @@ function pause(on: boolean): void {
     mode = 'paused';
     $('pauseMenu').hidden = false;
     sound.engine(0, false, false, false);
+  sound.chillLoop(false);
     ($('resume') as HTMLButtonElement).focus({ preventScroll: true });
   } else if (!on && mode === 'paused') {
     mode = 'race';
@@ -339,6 +341,7 @@ function backToMenuScene(): void {
   $('touch').hidden = true;
   $('rotate').hidden = true;
   sound.engine(0, false, false, false);
+  sound.chillLoop(false);
   setupRace(true);
   title.hidden = false;
   mode = 'hub';
@@ -702,11 +705,12 @@ function updateRaceHud(dt: number): void {
     if (me.wrongWay === 0) wrongShown = false;
   }
   sound.engine(me.kart.speed, me.kart.boost > 0, me.kart.drifting && !me.kart.air, mode === 'race');
+  const loopPlaying = sound.chillLoop(mode === 'race' && me.kart.chillTime > 0);
   if (mode === 'race') {
     chillBeat -= dt;
     if (chillBeat <= 0) {
       chillBeat = 0.13;
-      if (me.kart.chillTime > 0) sfx('chillNote');
+      if (me.kart.chillTime > 0 && !loopPlaying) sfx('chillNote');
       else if (me.items.roulette > 0 && !sound.has('roulette')) sfx('tick');
     }
   }

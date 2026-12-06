@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.2 — Chill Mode sounds (6 Dec 2026)
+- The CD's Chill Mode chord, a seamless lo-fi ukulele loop that plays for as long as Chill Mode lasts (the race music dips under it), the harp when the meter fills, the lap chime and the Chill Freeze crackle.
+
 ## 0.5.1 — The CD's sound effects (6 Dec 2026)
 - 57 recorded clips from the CD replace most of the synthesized sounds: menus, coins, countdown, a recorded engine that revs with speed, a recorded tyre squeal while drifting, spark tiers, boosts, tricks, landings, bumps (with the odd capybara squeak), every power-up, slips vs spin-outs, final lap, finish fanfare with a cheering crowd, and all five horns.
 - Several takes of the same sound are picked at random, slightly pitch-varied, so repeats don't grate.
