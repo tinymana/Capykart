@@ -1,4 +1,5 @@
 import type { Difficulty } from '../game/ai';
+import type { WeatherPick } from '../game/weather';
 
 export interface Settings {
   autoAccel: boolean;
@@ -14,6 +15,8 @@ export interface Settings {
   steering: 'buttons' | 'wheel' | 'tilt';
   vibrate: boolean;
   items: boolean;
+  /** Weather for solo races ('auto' = a surprise each race). */
+  weather: WeatherPick;
   /** Speed class for solo races. */
   cc: 50 | 100 | 150 | 200;
 }
@@ -34,6 +37,7 @@ export function loadSettings(touch: boolean): Settings {
     vibrate: true,
     items: true,
     cc: 100,
+    weather: 'auto',
   };
   try {
     const raw = localStorage.getItem(KEY);

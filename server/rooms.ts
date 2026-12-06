@@ -5,6 +5,7 @@ import { cpuLook } from '../src/game/looks';
 import { Race, type Entrant, type Racer } from '../src/game/race';
 import { Track } from '../src/game/track';
 import { COURSE_BY_ID, COURSES, courseFor } from '../src/game/courses';
+import { isWeatherPick, rollWeather } from '../src/game/weather';
 import {
   cleanName, CODE_ALPHABET, CODE_LENGTH, MAX_PLAYERS, packBoxes, packObject, packRacer, PROTOCOL, SNAP_HZ,
   type C2S, type EntrantInfo, type LobbyPlayer, type RoomSettings, type RoomState, type S2C,
@@ -67,7 +68,7 @@ export class Room {
   readonly code: string;
   readonly players: Player[] = [];
   state: RoomState = 'lobby';
-  settings: RoomSettings = { course: COURSES[0].id, cc: 100, laps: 3, cpuFill: true, difficulty: 'normal', items: true };
+  settings: RoomSettings = { course: COURSES[0].id, cc: 100, laps: 3, cpuFill: true, difficulty: 'normal', items: true, weather: 'auto', wx: rollWeather('auto', Math.random()) };
   race: Race | null = null;
   entrants: EntrantInfo[] = [];
   private seed = 0;
@@ -94,7 +95,7 @@ export class Room {
 
   private sendStart(p: Player): void {
     if (!this.race) return;
-    p.conn?.send({ t: 'start', seed: this.seed, course: this.settings.course, cc: this.settings.cc, entrants: this.entrants, laps: this.settings.laps, difficulty: this.settings.difficulty, clock: this.race.clock, items: this.settings.items });
+    p.conn?.send({ t: 'start', seed: this.seed, course: this.settings.course, cc: this.settings.cc, weather: this.settings.wx, entrants: this.entrants, laps: this.settings.laps, difficulty: this.settings.difficulty, clock: this.race.clock, items: this.settings.items });
   }
 
   /** Add or re-attach a player. Returns an error code or null. */
@@ -193,6 +194,10 @@ export class Room {
           if (s.items !== undefined) this.settings.items = !!s.items;
           if (s.course !== undefined && COURSE_BY_ID[String(s.course)]) this.settings.course = String(s.course);
           if (s.cc !== undefined && [50, 100, 150, 200].includes(Number(s.cc))) this.settings.cc = Number(s.cc) as 50 | 100 | 150 | 200;
+          if (s.weather !== undefined && isWeatherPick(s.weather)) {
+            this.settings.weather = s.weather;
+            this.settings.wx = rollWeather(s.weather, Math.random());
+          }
           this.broadcastRoom();
         }
         break;
@@ -283,6 +288,8 @@ export class Room {
 
   private backToLobby(): void {
     this.state = 'lobby';
+    // A new surprise for the next race.
+    this.settings.wx = rollWeather(this.settings.weather, Math.random());
     this.race = null;
     this.entrants = [];
     // Seats of people who never came back are released.

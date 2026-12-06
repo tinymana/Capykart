@@ -239,6 +239,30 @@ export class Sound {
     return true;
   }
 
+  private rainGain: GainNode | null = null;
+  /** Rain on the track: soft filtered noise, made on first use. */
+  rainLoop(on: boolean): void {
+    const c = this.ctx;
+    if (!c || !this.noise) return;
+    if (!this.rainGain) {
+      if (!on) return;
+      const src = c.createBufferSource();
+      src.buffer = this.noise;
+      src.loop = true;
+      const hp = c.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 900;
+      const lp = c.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 5200;
+      this.rainGain = c.createGain();
+      this.rainGain.gain.value = 0;
+      src.connect(hp).connect(lp).connect(this.rainGain).connect(this.master);
+      src.start();
+    }
+    this.rainGain.gain.setTargetAtTime(on ? 0.11 : 0, c.currentTime, 0.6);
+  }
+
   /** True while the announcer is talking (the music ducks under it). */
   get speaking(): boolean {
     return !!this.ctx && this.ctx.currentTime < this.voiceEnd;

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.15.0 — Weather and night (6 Dec 2026)
+- Every outdoor course now comes in **day, sunset, night and rain**: a low orange sun and long shadows at sunset; a starry sky, moonlight and glowing road edges at night; grey skies, falling rain, shiny wet roads and the sound of rain. Rain falls as snow on Snowy Capy Village. Kitchen Catastrophe and Crystal Caverns are indoors, and the night courses stay at night.
+- Pick it in the course picker (Surprise, Day, Sunset, Night, Rain); Surprise rolls a new sky each race. Online hosts get the same choice in the lobby, and the server picks the surprise so everyone sees the same weather.
+- Cosmetic only: no change to grip or speed, so records stay fair.
+- The course picker is wider on tablets so its tabs don't squash.
+
 ## 0.14.0 — The announcer (6 Dec 2026)
 - The CD's announcer (78 recorded lines) calls the race: a welcome to each of the 24 courses and arenas, the cup at the start of a Grand Prix, Mirror mode, Battle and Time Trials, the countdown (when there's no welcome line), GO, rocket starts and false starts, taking the lead, the final lap, item hits, pelican rescues, Chill Mode, shortcuts, max coins, the finish by place, records, personal bests, Battle outs and wins, the trophy ceremony, and a hello on the title screen and when friends join a lobby.
 - One line at a time by priority; the music ducks under it. Options → Announcer turns it off.

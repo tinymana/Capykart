@@ -2,6 +2,25 @@
   "_howto": "Newest first. Add an entry at the top each time you push an update; the website reads this file. tag: new | improved | fixed. Written for players, not developers.",
   "notes": [
     {
+      "version": "0.15",
+      "date": "2026-12-06",
+      "title": "Weather and night races",
+      "items": [
+        {
+          "tag": "new",
+          "text": "Race any outdoor course at sunset, at night under the stars, or in the rain (and in a snowstorm at Snowy Capy Village)."
+        },
+        {
+          "tag": "new",
+          "text": "Choose the weather in the course picker, or leave it on Surprise for a new sky every race. Online hosts can choose it too."
+        },
+        {
+          "tag": "improved",
+          "text": "The course picker fits better on tablets."
+        }
+      ]
+    },
+    {
       "version": "0.14",
       "date": "2026-12-06",
       "title": "Meet the announcer",

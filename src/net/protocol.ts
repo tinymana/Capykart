@@ -1,3 +1,4 @@
+import type { Weather, WeatherPick } from '../game/weather';
 import { isRude } from '../game/clean';
 import type { Difficulty } from '../game/ai';
 import type { KartState } from '../game/kart';
@@ -25,6 +26,10 @@ export interface RoomSettings {
   cpuFill: boolean;
   difficulty: Difficulty;
   items: boolean;
+  /** The host's weather choice ('auto' = a surprise each race; cosmetic only). */
+  weather?: WeatherPick;
+  /** The weather the next race will have (the server rolls 'auto' in the lobby so everyone can preload it). */
+  wx?: Weather;
 }
 
 export interface LobbyPlayer {
@@ -71,7 +76,7 @@ export type C2S =
 
 export type S2C =
   | { t: 'room'; code: string; you: string; state: RoomState; players: LobbyPlayer[]; settings: RoomSettings }
-  | { t: 'start'; seed: number; course: string; cc: 50 | 100 | 150 | 200; entrants: EntrantInfo[]; laps: number; difficulty: Difficulty; clock: number; items: boolean }
+  | { t: 'start'; seed: number; course: string; cc: 50 | 100 | 150 | 200; weather?: Weather; entrants: EntrantInfo[]; laps: number; difficulty: Difficulty; clock: number; items: boolean }
   | { t: 'snap'; clock: number; ack: number; r: number[][]; ev: [number, string][]; o: number[][]; b: number; c?: number }
   | { t: 'results'; rows: ResultRow[] }
   | { t: 'error'; code: 'no-room' | 'full' | 'started' | 'bad' | 'version' | 'busy'; msg: string }

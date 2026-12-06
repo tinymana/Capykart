@@ -3,7 +3,8 @@ import { PAD_LEN, PAD_W, type Sample, type Track } from '../game/track';
 import { mergeStatic } from './batch';
 import { LANDMARKS } from './landmarks';
 import { mat } from './materials';
-import { themeOf, type Theme } from './themes';
+import { effectiveWeather, type Weather } from '../game/weather';
+import { themeOf, weatherTheme, type Theme } from './themes';
 import * as tex from './textures';
 import { treeSet } from './trees';
 
@@ -155,10 +156,13 @@ export function flat(shape: THREE.Shape, m: THREE.Material, y: number): THREE.Me
   return mesh;
 }
 
-export function buildWorld(track: Track, quality: 'high' | 'low'): World {
+export function buildWorld(track: Track, quality: 'high' | 'low', weather: Weather = 'day'): World {
   const root = new THREE.Group();
   const def = track.def;
-  const theme = themeOf(def.theme);
+  const wx = effectiveWeather(def.theme, weather);
+  const theme = weatherTheme(themeOf(def.theme), wx);
+  // The sun hangs low at sunset (long shadows) and the moon sits a little lower than noon.
+  const sunAt = wx === 'sunset' ? new THREE.Vector3(140, 45, -40) : wx === 'night' ? new THREE.Vector3(60, 110, -90) : new THREE.Vector3(80, 140, -60);
   const owned = new Set<THREE.Material>();
   const own = <T extends THREE.Material>(m: T): T => (owned.add(m), m);
   const sh = def.shoulder;
@@ -222,7 +226,7 @@ export function buildWorld(track: Track, quality: 'high' | 'low'): World {
   const fog = new THREE.Fog(theme.fog[0], theme.fog[1], theme.fog[2]);
   root.add(new THREE.HemisphereLight(theme.hemi[0], theme.hemi[1], theme.hemi[2]));
   const sun = new THREE.DirectionalLight(theme.sun[0], theme.sun[1]);
-  sun.position.set(80, 140, -60);
+  sun.position.copy(sunAt);
   if (quality === 'high') {
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
@@ -286,7 +290,8 @@ export function buildWorld(track: Track, quality: 'high' | 'low'): World {
 
   // --- Road, kerbs, shoulders, embankment walls, fences ---
   const roadBase = theme.road === '#ffffff' ? '#6d6873' : '#' + new THREE.Color('#6d6873').lerp(new THREE.Color(theme.road), 0.45).getHexString();
-  const roadMat = own(new THREE.MeshStandardMaterial({ map: tex.asphalt(theme.line, roadBase), roughness: 0.85 }));
+  // Wet roads shine a little in the rain.
+  const roadMat = own(new THREE.MeshStandardMaterial({ map: tex.asphalt(theme.line, roadBase), roughness: wx === 'rain' ? 0.42 : 0.85, metalness: wx === 'rain' ? 0.12 : 0 }));
   const plankMat = own(new THREE.MeshStandardMaterial({ map: tex.planks(), roughness: 0.8 }));
   ctx.data.plankMat = plankMat;
   const rampMat = own(new THREE.MeshStandardMaterial({ map: tex.rampStripes(), roughness: 0.6 }));
@@ -518,12 +523,64 @@ export function buildWorld(track: Track, quality: 'high' | 'low'): World {
     }
   }
 
+  // --- Rain or snow, in a box that follows the camera ---
+  if (wx === 'rain' || wx === 'snow') {
+    const snow = wx === 'snow';
+    const n = (quality === 'high' ? 1800 : 900) * (snow ? 0.8 : 1);
+    const W = 70, H = 34;
+    const drops = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) drops.set([(r() - 0.5) * W, r() * H, (r() - 0.5) * W], i * 3);
+    const g = new THREE.BufferGeometry();
+    let obj: THREE.Object3D;
+    if (snow) {
+      g.setAttribute('position', new THREE.BufferAttribute(drops.slice(), 3));
+      // Soft round flakes (plain points draw as squares).
+      const c = document.createElement('canvas');
+      c.width = c.height = 32;
+      const cg = c.getContext('2d')!;
+      const grad = cg.createRadialGradient(16, 16, 0, 16, 16, 16);
+      grad.addColorStop(0, 'rgba(255,255,255,1)');
+      grad.addColorStop(0.5, 'rgba(255,255,255,0.8)');
+      grad.addColorStop(1, 'rgba(255,255,255,0)');
+      cg.fillStyle = grad;
+      cg.fillRect(0, 0, 32, 32);
+      const flake = new THREE.CanvasTexture(c);
+      obj = new THREE.Points(g, own(new THREE.PointsMaterial({ map: flake, color: '#ffffff', size: 0.45, transparent: true, depthWrite: false })));
+    } else {
+      // Each drop is a short streak, leaning slightly with the wind.
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 6), 3));
+      obj = new THREE.LineSegments(g, own(new THREE.LineBasicMaterial({ color: '#cfdff0', transparent: true, opacity: 0.5, depthWrite: false })));
+    }
+    obj.frustumCulled = false;
+    obj.renderOrder = 5;
+    ctx.keep.add(obj);
+    root.add(obj);
+    const pos = g.getAttribute('position') as THREE.BufferAttribute;
+    const fall = snow ? 3.2 : 34;
+    ctx.updates.push((t, dt, f) => {
+      const a = pos.array as Float32Array;
+      for (let i = 0; i < n; i++) {
+        let y = drops[i * 3 + 1] - fall * dt * (0.8 + (i % 5) * 0.1);
+        if (y < 0) y += H;
+        drops[i * 3 + 1] = y;
+        const sway = snow ? Math.sin(t * 0.8 + i) * 0.6 : 0;
+        // Wrap round the focus so the drops always surround the kart.
+        const x = f.x + ((((drops[i * 3] + sway - f.x) % W) + W * 1.5) % W) - W / 2;
+        const z = f.z + ((((drops[i * 3 + 2] - f.z) % W) + W * 1.5) % W) - W / 2;
+        const yy = f.y - 4 + y;
+        if (snow) a.set([x, yy, z], i * 3);
+        else a.set([x, yy, z, x + 0.12, yy + 0.9, z + 0.05], i * 6);
+      }
+      pos.needsUpdate = true;
+    });
+  }
+
   // Phones are limited by draw calls: fold every static part into one mesh per material.
   mergeStatic(root, ctx.keep);
 
   const update = (t: number, dt: number, focus: THREE.Vector3) => {
     sun.target.position.copy(focus);
-    sun.position.set(focus.x + 80, focus.y + 140, focus.z - 60);
+    sun.position.set(focus.x + sunAt.x, focus.y + sunAt.y, focus.z + sunAt.z);
     for (const u of ctx.updates) u(t, dt, focus);
   };
 

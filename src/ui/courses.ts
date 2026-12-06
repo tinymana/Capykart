@@ -6,6 +6,7 @@ import type { TrackDef } from '../game/tracks';
 import type { Records } from '../net/records';
 import { themeOf } from '../render/themes';
 import { fmtTime } from './hud';
+import { WEATHERS, type WeatherPick } from '../game/weather';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -57,6 +58,9 @@ export interface PickOptions {
   /** Speed class shown (records and trophies are per class). Solo can change it. */
   cc: SpeedClass;
   setCc?(cc: SpeedClass): void;
+  /** Solo only: the weather choice (cosmetic). */
+  weather?: WeatherPick;
+  setWeather?(w: WeatherPick): void;
   pick(id: string): void;
   grandPrix?(cup: string): void;
   /** Solo only: start a Time Trial; the picker then shows Time Trial records. */
@@ -128,6 +132,14 @@ export class CoursePicker {
       this.sfx('menu');
       this.render();
     });
+    $('wxTabs').addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-wx]');
+      if (!b || !this.opts?.setWeather) return;
+      this.opts.weather = b.dataset.wx as WeatherPick;
+      this.opts.setWeather(this.opts.weather);
+      this.sfx('menu');
+      this.render();
+    });
     $('boardBtn').addEventListener('click', () => {
       this.board = this.board ? null : COURSES.find((c) => c.cup === this.cup)!.id;
       this.sfx('menu');
@@ -186,6 +198,10 @@ export class CoursePicker {
     if (!o) return;
     const s = this.profile.stats;
     $('ccTabs').hidden = !o.setCc;
+    $('wxRow').hidden = !o.setWeather || this.battle || !!this.board;
+    $('wxTabs').innerHTML = WEATHERS.map(
+      (w) => `<button data-wx="${w.id}" class="${(o.weather ?? 'auto') === w.id ? 'on' : ''}" title="${w.label}" aria-label="${w.label}" aria-pressed="${(o.weather ?? 'auto') === w.id}"><b>${w.icon}</b><span>${w.label}</span></button>`,
+    ).join('');
     const modes = o.mode === 'solo' && !!o.timeTrial;
     $('modeTabs').hidden = !modes;
     $('courseTitle').hidden = modes;
