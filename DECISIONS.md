@@ -27,7 +27,13 @@
 | 23 | 2026-12-05 | Item boxes are floating, spinning purple **Mana Crystals** with a glowing core | Original design (CD: floating, not "?" blocks); nods to Tiny Mana Studios |
 | 24 | 2026-12-05 | Projectiles travel along the track (they follow the road), the Coconut bounces between the fences, the Pelican homes on the racer one place ahead | Readable, fair, cheap to sync |
 | 25 | 2026-12-05 | Hits cause a 1.1 s spin-out and drain a quarter of the Chill meter; Chill Mode, the Hot Spring Shield and the Stampede block everything; the duck blocks one hit | Short penalties keep it "zero stress" |
+| 26 | 2026-12-06 | CD-supplied music only for music; the Mario Kart Wii sound-effects recording is not used (copyrighted Nintendo audio, uploaded twice, the second time renamed) | Brief requires original or licensed audio |
+| 27 | 2026-12-06 | Every kart has the same 21-point rating budget; ratings map to physics so a 3 everywhere is the Phase 1 Chillmobile | "Rare karts should not automatically outperform starter karts" |
+| 28 | 2026-12-06 | Appearance, personality and the default outfit are free; hats, accessories, outfits, karts and parts cost Capy Coins; nothing can be bought with real money | No pay-to-win, no loot boxes |
+| 29 | 2026-12-06 | Online, a player's look is sent as data and validated against the option lists and palettes; ownership is not checked online yet | Cosmetic only; checked once profiles live on the server |
+| 30 | 2026-12-06 | Cloud profiles use racer name + 4-digit PIN (scrypt-hashed, 5-try lockout). Signing in on a new device signs the old one out. Coins are still counted on the device | Family-friendly accounts without email (brief §5, §13) |
+| 31 | 2026-12-06 | Cloud save stays hidden until the server has permanent storage: Render's free disk is wiped whenever the server sleeps | Prevents lost progress |
 
 ## Open questions for the CD
 1. Default CPU difficulty: Normal (current) or Easy for younger players?
-2. Where to host the room server (Render free, Render Starter, or another host).
+2. Where cloud profiles should live: a table in an existing Supabase project (no extra cost) or a new Capy Kart project.
