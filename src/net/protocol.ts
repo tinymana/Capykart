@@ -1,3 +1,4 @@
+import { isRude } from '../game/clean';
 import type { Difficulty } from '../game/ai';
 import type { KartState } from '../game/kart';
 import { ITEM_IDS, OBJ_TYPES, type WorldObject } from '../game/items';
@@ -155,5 +156,5 @@ export const CODE_LENGTH = 4;
 
 export function cleanName(s: unknown): string {
   const t = String(s ?? '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 16);
-  return t || 'CapyRacer';
+  return t && !isRude(t) ? t : 'CapyRacer';
 }

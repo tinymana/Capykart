@@ -42,6 +42,9 @@
 | 38 | 2026-12-06 | Speed classes scale everyone's top speed / acceleration: 50cc ×0.84/×0.88, 100cc ×1, 150cc ×1.14/×1.12. CPU skill stays on its own setting | Keeps the Family difficulty usable at any class |
 | 39 | 2026-12-06 | Cups unlock in order by winning any trophy in the previous cup; online hosts can pick any course | Mario Kart-style progression without locking friends out online |
 | 40 | 2026-12-06 | Boost pads: a 0.9 s kick at ×1.4 top speed; rocket start window 1.45 s to 0.35 s before GO | Readable, forgiving timing for kids |
+| 41 | 2026-12-06 | Time Trials: 3 laps, no item boxes, three Golden Oranges; ghosts at 20 fps (~25 KB a run); one best run per racer name per course and class on the server, in Supabase table `capykart_tt` | Mario Kart-style, small enough for phones and the free database |
+| 42 | 2026-12-06 | Uploaded ghosts are checked (frame count matches the time, no jumps faster than a boosted kart, full laps covered from the start line) | Stops easy cheating without replaying the whole race on the server |
+| 43 | 2026-12-06 | A word filter swaps rude names and plates for defaults; short words only match as whole words so names like Dickens or Scunthorpe pass | Kids see each other's names online and on boards |
 
 ## Open questions for the CD
 1. Default CPU difficulty: Normal (current) or Easy for younger players?

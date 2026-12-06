@@ -1,3 +1,4 @@
+import { isRude } from './clean';
 /**
  * Everything a player can customise: the capybara (appearance, accessories, clothing,
  * personality) and the kart loadout (model, paint, parts). Data only; rendering reads it,
@@ -131,7 +132,8 @@ const num = (v: unknown, lo: number, hi: number, d: number) => {
 export const KART_IDS: KartId[] = ['chillmobile', 'coconut', 'hottub', 'banana', 'duck', 'camper', 'bigchill', 'tater', 'bamboo', 'golden'];
 
 export function cleanPlate(v: unknown): string {
-  return String(v ?? '').toUpperCase().replace(/[^A-Z0-9 ]/g, '').slice(0, 7).trim() || 'CAPY';
+  const p = String(v ?? '').toUpperCase().replace(/[^A-Z0-9 ]/g, '').slice(0, 7).trim();
+  return p && !isRude(p) ? p : 'CAPY';
 }
 
 /** Make any input into a valid look (unknown values fall back to defaults). */

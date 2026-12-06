@@ -21,6 +21,8 @@ import { Cloud, CLOUD_ERRORS } from './net/cloud';
 import { Records } from './net/records';
 import { cupKey, CoursePicker } from './ui/courses';
 import { Podium } from './render/podium';
+import { sanitizeLook } from './game/cosmetics';
+import { GhostPlayer, GhostRecorder, type GhostData } from './game/ghost';
 import { OnlineRace } from './net/online';
 import { fmtTime, Hud } from './ui/hud';
 import { Multiplayer } from './ui/multiplayer';
@@ -160,7 +162,8 @@ const tyres = [new THREE.Vector3(), new THREE.Vector3()];
 
 function setupRace(attract: boolean): void {
   for (const m of models) scene.remove(m.root);
-  const cpus = attract ? CPU_ROSTER.slice(0, 5) : CPU_ROSTER.slice(0, 4);
+  clearGhosts();
+  const cpus = attract ? CPU_ROSTER.slice(0, 5) : tt ? [] : CPU_ROSTER.slice(0, 4);
   const entrants: Entrant[] = cpus.map((cpu) => ({ name: cpu.name, look: cpuLook(cpu.name), cpu }));
   if (!attract) entrants.push({ name: profile.name, look: playerLook(), cpu: null });
   race = new Race(track, entrants, {
@@ -172,12 +175,14 @@ function setupRace(attract: boolean): void {
     seed: (Math.random() * 1e9) | 0,
     items: attract ? true : settings.items,
     cc: attract ? 150 : gp ? gp.cc : settings.cc,
+    timeTrial: !attract && !!tt,
   });
   if (attract) {
     // Fast-forward so the title opens mid-race with the pack spread out.
     for (let i = 0; i < 120 * 14; i++) race.step(1 / 120, { steer: 0, throttle: 0, brake: 0, drift: false });
   }
   buildModels();
+  if (tt && !attract) loadGhosts();
 }
 
 function buildModels(): void {
@@ -268,9 +273,13 @@ function openPicker(): void {
     },
     pick: (id) => {
       gp = null;
+      tt = null;
       startRace(id);
     },
+    timeTrial: (id) => startTimeTrial(id),
+    ttBest: (key) => localGhost(key)?.time,
     grandPrix: (cup) => {
+      tt = null;
       gp = { cup, cc: settings.cc, i: 0, pts: new Map() };
       startRace(cupCourses(cup)[0].id);
     },
@@ -282,6 +291,7 @@ void records.refresh();
 function startRace(courseId?: string): void {
   if (courseId) loadCourse(courseId);
   online = null;
+  document.body.classList.toggle('tt', !!tt);
   unlockAudio();
   sfx('go');
   music.play('race');
@@ -330,6 +340,9 @@ function applySteerUI(): void {
 
 function toMenu(): void {
   online = null;
+  clearGhosts();
+  tt = null;
+  document.body.classList.remove('tt');
   music.play('intro');
   document.body.classList.remove('touchui');
   void immersive(false);
@@ -362,17 +375,20 @@ $('resume').addEventListener('click', () => pause(false));
 $('restart').addEventListener('click', () => startRace());
 $('quit').addEventListener('click', () => {
   gp = null;
+  tt = null;
   if (online) mp.leave();
   else toMenu();
 });
 $('again').addEventListener('click', () => {
   if (online) mp.backToLobby();
+  else if (tt) startTimeTrial(track.def.id);
   else if (gp && gp.i >= 4) startPodium();
   else if (gp) startRace(cupCourses(gp.cup)[gp.i].id);
   else startRace();
 });
 $('menuBtn').addEventListener('click', () => {
   gp = null;
+  tt = null;
   if (online) mp.leave();
   else toMenu();
 });
@@ -400,6 +416,9 @@ function showRaceScreen(): void {
 
 function backToMenuScene(): void {
   online = null;
+  clearGhosts();
+  tt = null;
+  document.body.classList.remove('tt');
   music.play('intro');
   document.body.classList.remove('touchui');
   void immersive(false);
@@ -600,6 +619,111 @@ function giveRewards(): void {
     (r.licenseUp ? `<div class="up">${esc(r.licenseUp)} license unlocked!</div>` : '');
   sfx('coin');
   if (r.achievements.length || r.licenseUp) setTimeout(() => sfx('chillReady'), 400);
+}
+
+// --- Time Trials ---
+let tt: { key: string; rec: GhostRecorder; ghosts: { player: GhostPlayer; model: RacerModel; mats: THREE.Material[] }[] } | null = null;
+const ghostPose = { x: 0, y: 0, z: 0, h: 0 };
+const ghostKey = (key: string) => `capykart.ghost.${key}`;
+function localGhost(key: string): GhostData | null {
+  try {
+    const raw = localStorage.getItem(ghostKey(key));
+    return raw ? (JSON.parse(raw) as GhostData) : null;
+  } catch {
+    return null;
+  }
+}
+function startTimeTrial(id: string): void {
+  gp = null;
+  loadCourse(id);
+  tt = { key: courseKey(id, settings.cc), rec: new GhostRecorder(), ghosts: [] };
+  startRace();
+}
+/** A see-through copy of a racer, tinted: white for your ghost, gold for the world record. */
+function addGhost(g: GhostData, tint: string): void {
+  if (!tt || g.course !== tt.key) return;
+  const model = buildRacer(sanitizeLook(g.look));
+  const mats: THREE.Material[] = [];
+  const tintC = new THREE.Color(tint);
+  model.root.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    mesh.castShadow = false;
+    const one = (m: THREE.Material) => {
+      const c = m.clone() as THREE.MeshStandardMaterial;
+      c.transparent = true;
+      c.opacity = 0.42;
+      c.depthWrite = false;
+      if (c.color) c.color.lerp(tintC, 0.45);
+      mats.push(c);
+      return c;
+    };
+    mesh.material = Array.isArray(mesh.material) ? mesh.material.map(one) : one(mesh.material);
+  });
+  model.shadow.visible = false;
+  scene.add(model.root);
+  tt.ghosts.push({ player: new GhostPlayer(g), model, mats });
+}
+function clearGhosts(): void {
+  if (!tt) return;
+  for (const g of tt.ghosts) {
+    scene.remove(g.model.root);
+    g.mats.forEach((m) => m.dispose());
+  }
+  tt.ghosts = [];
+  tt.rec = new GhostRecorder();
+}
+function loadGhosts(): void {
+  if (!tt) return;
+  const key = tt.key;
+  const mine = localGhost(key);
+  if (mine) addGhost(mine, '#ffffff');
+  void records.ttGhost(key).then((wr) => {
+    // Skip the record ghost if it's this player's own run (already on track).
+    if (wr && tt?.key === key && race.phase !== 'done' && !(mine && wr.name === mine.name && Math.abs(wr.time - mine.time) < 0.01)) addGhost(wr, '#ffd23f');
+  });
+}
+function showTimeTrial(): void {
+  const el = $('recordLine');
+  $('gpTable').hidden = true;
+  $('reward').innerHTML = '';
+  const me = race.player;
+  if (!tt || !me || !me.finished) {
+    el.innerHTML = '';
+    return;
+  }
+  const key = tt.key;
+  const time = me.finishTime;
+  const ghost = tt.rec.finish({ course: key, name: profile.name, time, laps: me.lapTimes, look: playerLook() });
+  const prev = localGhost(key);
+  const pb = !prev || time < prev.time;
+  if (pb) {
+    try {
+      localStorage.setItem(ghostKey(key), JSON.stringify(ghost));
+    } catch {
+      /* storage full: the run still counts online */
+    }
+  }
+  const lines = [`<div class="line">Your time: <b>${fmtTime(time)}</b>${prev ? ` · ghost ${fmtTime(prev.time)}` : ''}</div>`];
+  if (pb && prev) lines.unshift('<span class="new">NEW PERSONAL BEST!</span>');
+  el.innerHTML = lines.join('');
+  if (pb) {
+    sfx('chillReady');
+    buzz([40, 60, 40]);
+  }
+  void records.ttSubmit(ghost).then((r) => {
+    if (!r || tt?.key !== key) return;
+    const extra: string[] = [];
+    if (r.wr) extra.push('<span class="new">NEW WORLD RECORD!</span>');
+    else if (r.rank > 0) extra.push(`<div class="line">World rank: <b>#${r.rank}</b></div>`);
+    const wr = r.top[0];
+    if (wr && !r.wr) extra.push(`<div class="line">World record: ${fmtTime(wr.time)} · ${escHtml(wr.name)}</div>`);
+    el.innerHTML = (r.wr ? extra.concat(lines) : lines.concat(extra)).join('');
+    if (r.wr) {
+      sfx('finish');
+      buzz([40, 60, 40, 60, 120]);
+    }
+  });
 }
 
 // --- Grand Prix trophy ceremony ---
@@ -990,6 +1114,8 @@ function frame(now: number): void {
       race.step(STEP, playerInput);
       handleEvents();
       acc -= STEP;
+      const p = race.player;
+      if (tt && p && race.clock >= 0 && !p.finished && mode === 'race') tt.rec.add(race.clock, p.kart);
     }
   }
 
@@ -1001,6 +1127,11 @@ function frame(now: number): void {
     return;
   }
   poseAll(t, dt);
+  if (tt) for (const g of tt.ghosts) {
+    g.player.at(Math.max(0, race.clock), ghostPose);
+    g.model.root.position.set(ghostPose.x, ghostPose.y, ghostPose.z);
+    g.model.root.rotation.y = -ghostPose.h;
+  }
   puView.update(race, models, t, dt);
   effects.update(dt);
   const me = race.player;
@@ -1017,10 +1148,13 @@ function frame(now: number): void {
     finishShownAt = -1;
     mode = 'results';
     hud.results(race);
-    giveRewards();
-    showRecords();
-    showGrandPrix();
-    $('again').textContent = online ? (mp.isHost ? 'BACK TO LOBBY' : 'WAITING FOR HOST') : gp ? (gp.i >= 4 ? 'TROPHY CEREMONY' : `NEXT: ${cupCourses(gp.cup)[gp.i].name.toUpperCase()}`) : 'RACE AGAIN';
+    if (tt) showTimeTrial();
+    else {
+      giveRewards();
+      showRecords();
+      showGrandPrix();
+    }
+    $('again').textContent = online ? (mp.isHost ? 'BACK TO LOBBY' : 'WAITING FOR HOST') : tt ? 'RETRY' : gp ? (gp.i >= 4 ? 'TROPHY CEREMONY' : `NEXT: ${cupCourses(gp.cup)[gp.i].name.toUpperCase()}`) : 'RACE AGAIN';
     ($('again') as HTMLButtonElement).disabled = !!online && !mp.isHost;
     $('menuBtn').textContent = online ? 'LEAVE ROOM' : 'MAIN MENU';
     $('results').hidden = false;
