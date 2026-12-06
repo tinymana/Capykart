@@ -8,7 +8,7 @@ import { cpuLook } from './game/looks';
 import { ACHIEVEMENTS, applyRace, licenseOf, LICENSES, sanitizeProfile, wearable, type Profile, type RaceSummary } from './game/profile';
 import { courseKey, MIRROR, Race, speedClass, type SpeedClass, type Entrant, type RacerLook } from './game/race';
 import { Track } from './game/track';
-import { courseFor, COURSES } from './game/courses';
+import { ARENAS, courseFor, COURSES } from './game/courses';
 import { effectiveWeather, rollWeather, type Weather } from './game/weather';
 import { ReplayPlayer, ReplayRecorder } from './game/replay';
 import { checkDaily, dailyChallenges, dayKey, DAILY_BONUS, untilTomorrow, type DailyRace } from './game/daily';
@@ -550,11 +550,14 @@ const mp = new Multiplayer({
     }
   },
   pickCourse(cur, cc, done) {
-    picker.open({ mode: 'lobby', current: cur, cc, pick: done, close: () => undefined });
+    // In a battle room the picker shows the arenas.
+    picker.open({ mode: 'lobby', current: cur, cc, pick: done, battle: ARENAS.some((a) => a.id === cur) ? done : undefined, close: () => undefined });
   },
   start(m) {
     unlockAudio();
-    music.play('race');
+    battleMode = !!m.battle;
+    raceTheme = battleMode ? 'battle' : undefined;
+    music.play('race', raceTheme);
     loadCourse(m.course, m.cc, m.weather ?? 'day');
     online = new OnlineRace(track, m, mp.pid, { assist: settings.assist, autoRecover: settings.autoRecover }, (msg) => mp.net?.send(msg), performance.now());
     race = online.race;

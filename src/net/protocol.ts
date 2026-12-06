@@ -12,7 +12,7 @@ import type { Racer } from '../game/race';
  * and steering input. Everything about the race comes from the server.
  */
 
-export const PROTOCOL = 8;
+export const PROTOCOL = 9;
 export const MAX_PLAYERS = 8;
 export const SNAP_HZ = 20;
 export const INPUT_HZ = 30;
@@ -28,6 +28,8 @@ export interface RoomSettings {
   items: boolean;
   /** The host's weather choice ('auto' = a surprise each race; cosmetic only). */
   weather?: WeatherPick;
+  /** Race or Balloon Battle (in an arena). */
+  mode?: 'race' | 'battle';
   /** The weather the next race will have (the server rolls 'auto' in the lobby so everyone can preload it). */
   wx?: Weather;
 }
@@ -76,7 +78,7 @@ export type C2S =
 
 export type S2C =
   | { t: 'room'; code: string; you: string; state: RoomState; players: LobbyPlayer[]; settings: RoomSettings }
-  | { t: 'start'; seed: number; course: string; cc: 50 | 100 | 150 | 200; weather?: Weather; entrants: EntrantInfo[]; laps: number; difficulty: Difficulty; clock: number; items: boolean }
+  | { t: 'start'; seed: number; course: string; cc: 50 | 100 | 150 | 200; weather?: Weather; battle?: boolean; entrants: EntrantInfo[]; laps: number; difficulty: Difficulty; clock: number; items: boolean }
   | { t: 'snap'; clock: number; ack: number; r: number[][]; ev: [number, string][]; o: number[][]; b: number; c?: number }
   | { t: 'results'; rows: ResultRow[] }
   | { t: 'error'; code: 'no-room' | 'full' | 'started' | 'bad' | 'version' | 'busy'; msg: string }
@@ -103,6 +105,7 @@ export function packRacer(r: Racer): number[] {
   const it = r.items;
   out.push(flags, r3(r.dist), r.cp, r.lap, r.place, r3(r.finishTime), r3(r.wrongWay));
   out.push(it.item ? ITEM_IDS.indexOf(it.item) : -1, it.uses, r3(it.roulette), r3(it.chill), r3(it.duck), r3(it.bubble), r3(it.stampede));
+  out.push(r.balloons, r.out ? 1 : 0, r3(r.outAt), r.pops);
   out.push(r.lapTimes.length, ...r.lapTimes.map(r3));
   return out;
 }
@@ -130,8 +133,12 @@ export function unpackRacer(a: number[], r: Racer, kartOnly = false): void {
   it.duck = a[n + 11];
   it.bubble = a[n + 12];
   it.stampede = a[n + 13];
-  const laps = a[n + 14];
-  r.lapTimes = a.slice(n + 15, n + 15 + laps);
+  r.balloons = a[n + 14];
+  r.out = a[n + 15] > 0;
+  r.outAt = a[n + 16];
+  r.pops = a[n + 17];
+  const laps = a[n + 18];
+  r.lapTimes = a.slice(n + 19, n + 19 + laps);
 }
 
 /** World objects: [type, s, d, y-offset flag, vs, vd, life, id, owner, target]. */
