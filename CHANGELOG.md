@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0 — Power-ups and Chill Mode (5 Dec 2026)
+- **Item boxes:** floating, spinning Mana Crystals (an original design) in four rows around Coconut Coast; they pop back three seconds after you take one.
+- **All 12 power-ups from the brief:** Orange Bomb (rolls ahead and bursts), Coconut Cannon (bounces fence to fence), Watermelon Slick, Emotional Support Duck (takes one hit), Hot Spring Shield, Golden Orange (huge boost), Pelican Patrol (swoops on the racer ahead), Capy Stampede (charge with the herd, clearing hazards and bumping karts), Banana Bunch (×3), Sleepy Cloud (everyone ahead gets drowsy), Bamboo Barrage (×3), Chill Freeze (slows racers near you). Hits spin a kart out; nobody gets hurt.
+- **Fair odds:** items are weighted by position, so the leader gets drops and shields and the back of the pack gets the comeback items.
+- **Chill Mode:** a Chill meter fills from drifts, boosts, tricks, slipstreaming and dodging hazards (walls and hits drain it). Full meter: 5 seconds faster, grippier and immune to items, with a gold aura, rosy cheeks, a contented smile and its own music.
+- **CPU racers use items** with some sense: attack when someone's in front, drop when chased, shield when something's incoming, boost on straights, and trigger Chill Mode.
+- **HUD and controls:** item slot with a spinning roulette and uses left, Chill meter; touch ITEM and CHILL buttons; E/Q on keyboard; LB/X and Y on controllers (recover moved to Select). New sounds for every item.
+- **Online:** items, hazards, shields and Chill Mode are run by the server and synced; hosts can switch items off in the lobby. Quick Race has an Items option too.
+
 ## 0.3.1 — Touch fixes (5 Dec 2026)
 - **Fixed:** during a race on touch screens, no button could be tapped (pause menu, results). A CSS class meant for the on-screen controls was also applied to the whole page and switched off its taps.
 - **Main menu centred** and sized to fit, so the logo is never cut off and nothing overlaps the Back/Options hints (seen on iPad in Chrome).

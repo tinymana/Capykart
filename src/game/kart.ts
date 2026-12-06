@@ -19,6 +19,10 @@ export interface KartInput {
   brake: number;
   /** Hop / drift / trick button held. */
   drift: boolean;
+  /** Use-item button held (the race acts on the press). */
+  item?: boolean;
+  /** Chill Mode button held. */
+  chill?: boolean;
 }
 
 export const NO_INPUT: KartInput = { steer: 0, throttle: 0, brake: 0, drift: false };
@@ -107,6 +111,15 @@ export interface KartState {
   trackTz: number;
   /** Smoothed steering for animation. */
   steerVis: number;
+  /** Seconds left spinning out after a hit (no control). */
+  spin: number;
+  /** Seconds left frozen (Chill Freeze) and drowsy (Sleepy Cloud). */
+  slow: number;
+  drowsy: number;
+  /** Top-speed multiplier for the current boost (drift/trick boosts and the Golden Orange differ). */
+  boostMul: number;
+  /** Seconds left in Chill Mode. */
+  chillTime: number;
   events: KartEvent[];
 }
 
@@ -158,6 +171,11 @@ export function createKart(track: Track, s: number, d: number): KartState {
     trackTx: smp.tx,
     trackTz: smp.tz,
     steerVis: 0,
+    spin: 0,
+    slow: 0,
+    drowsy: 0,
+    boostMul: BOOST_FACTOR,
+    chillTime: 0,
     events: [],
   };
   const p = track.project(k.x, k.z);
@@ -183,6 +201,7 @@ export function respawn(k: KartState, track: Track, back = 12): void {
   k.driftTime = 0;
   k.boost = 0;
   k.stuck = 0;
+  k.spin = 0;
   k.si = track.project(k.x, k.z).i;
   k.events.push('respawn');
 }
@@ -190,6 +209,7 @@ export function respawn(k: KartState, track: Track, back = 12): void {
 function endDrift(k: KartState, stats: KartStats): void {
   if (k.tier > 0) {
     k.boost = Math.max(k.boost, BOOST_TIME[k.tier] * stats.boostEfficiency);
+    k.boostMul = Math.max(k.boost > BOOST_TIME[k.tier] ? k.boostMul : 0, BOOST_FACTOR);
     k.boostTier = k.tier;
     k.events.push(k.tier === 1 ? 'boost1' : k.tier === 2 ? 'boost2' : 'boost3');
   }
@@ -204,6 +224,22 @@ export function stepKart(k: KartState, input: KartInput, dt: number, track: Trac
   const pressed = input.drift && !k.driftHeld;
   k.driftHeld = input.drift;
   k.wallCooldown = Math.max(0, k.wallCooldown - dt);
+
+  // --- Power-up effects on the kart ---
+  k.slow = Math.max(0, k.slow - dt);
+  k.drowsy = Math.max(0, k.drowsy - dt);
+  k.chillTime = Math.max(0, k.chillTime - dt);
+  if (k.spin > 0) {
+    k.spin = Math.max(0, k.spin - dt);
+    if (k.drifting) {
+      k.drifting = false;
+      k.tier = 0;
+      k.driftTime = 0;
+    }
+    k.boost = 0;
+    input = { steer: 0, throttle: 0, brake: 0, drift: false };
+    if (!k.air) k.speed -= Math.sign(k.speed) * Math.min(Math.abs(k.speed), 20 * dt);
+  }
 
   // --- Steering assist: never let a young player grind along the barrier. ---
   let steer = clamp(input.steer, -1, 1);
@@ -222,19 +258,24 @@ export function stepKart(k: KartState, input: KartInput, dt: number, track: Trac
   let top = stats.maxSpeed;
   if (k.offroad && !k.air && k.boost <= 0) top *= 0.55;
   if (k.draft > 1) top *= 1.07;
+  if (k.chillTime > 0) top *= 1.12;
+  if (k.drowsy > 0) top *= 0.85;
+  if (k.slow > 0) top *= 0.55;
+  const accel = stats.accel * (k.drowsy > 0 ? 0.45 : 1);
   if (k.boost > 0) {
-    top = stats.maxSpeed * BOOST_FACTOR;
+    top = stats.maxSpeed * k.boostMul;
     k.boost -= dt;
     if (k.boost <= 0) {
       k.boost = 0;
       k.boostTier = 0;
+      k.boostMul = BOOST_FACTOR;
     }
   }
   if (!k.air) {
     if (k.boost > 0) {
       k.speed = Math.min(top, k.speed + 34 * dt);
     } else if (input.throttle > 0 && k.speed < top) {
-      k.speed += stats.accel * input.throttle * (1 - k.speed / top) * dt + (k.speed < 0 ? 12 * dt : 0);
+      k.speed += accel * input.throttle * (1 - k.speed / top) * dt + (k.speed < 0 ? 12 * dt : 0);
     }
     if (input.brake > 0) {
       if (k.speed > 0.5) k.speed -= 30 * input.brake * dt;
@@ -281,6 +322,7 @@ export function stepKart(k: KartState, input: KartInput, dt: number, track: Trac
     rate = steer * stats.turn * speedFactor * Math.sign(k.speed || 1);
   }
   if (k.air && !k.hopping) rate *= 0.3;
+  if (k.chillTime > 0) rate *= 1.15;
   k.h += rate * dt;
   if (k.trick) k.trickSpin = Math.min(Math.PI * 2, k.trickSpin + dt * 14);
 
@@ -351,6 +393,7 @@ export function stepKart(k: KartState, input: KartInput, dt: number, track: Trac
       if (k.airTime > 0.35) k.events.push('land');
       if (k.trick) {
         k.boost = Math.max(k.boost, 0.8 * stats.boostEfficiency);
+        k.boostMul = Math.max(k.boostMul, BOOST_FACTOR);
         k.boostTier = 2;
         k.events.push('trick-boost');
       }

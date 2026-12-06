@@ -42,8 +42,12 @@ The build is a static site with relative paths. Pushing to `main` builds and dep
 | Accelerate | ↑ or W | A or RT | Automatic (or GAS with auto-accelerate off) |
 | Brake / reverse | ↓ or S | B or LT | BRAKE |
 | Hop, drift, trick | Space or Shift | RB, LB or X | DRIFT |
-| Recover | R | Y | Automatic |
+| Recover | R | Select | Automatic |
+| Use item | E or X | LB or X | ITEM |
+| Chill Mode | Q or C | Y | CHILL (when full) |
 | Pause | Esc or P | Start | ⏸ |
+
+**Items:** drive through the floating purple Mana Crystals to spin up a power-up, then press **Item** (E, LB/X, or the round ITEM button). The 12 power-ups are the Orange Bomb, Coconut Cannon, Watermelon Slick, Emotional Support Duck, Hot Spring Shield, Golden Orange, Pelican Patrol, Capy Stampede, Banana Bunch, Sleepy Cloud, Bamboo Barrage and Chill Freeze. Racers further back get the comeback items. **Chill Mode:** drifting, boosting, tricks, slipstreaming and near misses fill the Chill meter; when it's full press **Chill** (Q, Y, or the golden CHILL button) for 5 seconds of extra speed and grip, immune to everything, glowing gold and very, very relaxed.
 
 **Drifting:** hold drift while steering to hop into a power slide. Steer into the corner to charge faster, countersteer to widen the line. Sparks go blue, then orange, then pink; let go for a bigger mini-turbo each time. **Tricks:** tap drift while airborne off the jump for a landing boost. **Slipstream:** tuck in behind another kart for a second to gain a little top speed.
 
@@ -61,6 +65,8 @@ src/game/      Pure simulation, no rendering (runs in tests and, later, on the s
                  jumps, tricks, landing boosts, sand slowdown, barriers, automatic recovery
   ai.ts          CPU drivers: racing line with lanes, inside-corner bias, drifting, difficulty
   race.ts        Grid, countdown, ordered checkpoints, laps, places, collisions, slipstream, results
+  items.ts       Power-up catalogue, place-weighted odds, item box placement, world objects
+  powerups.ts    Boxes, roulette, using items, projectiles/hazards, hits and shields, Chill Mode, CPU item sense
 src/render/    Three.js presentation (world, procedural capybara karts, chase/attract cameras, particles)
 src/ui/        Title, menu, HUD, options, styles
 src/net/       Wire protocol, WebSocket client with reconnection, online race (prediction/interpolation)

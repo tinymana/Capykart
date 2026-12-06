@@ -1,5 +1,6 @@
 import type { Difficulty } from '../game/ai';
 import type { KartState } from '../game/kart';
+import { ITEM_IDS, OBJ_TYPES, type WorldObject } from '../game/items';
 import type { Racer } from '../game/race';
 
 /**
@@ -8,7 +9,7 @@ import type { Racer } from '../game/race';
  * and steering input. Everything about the race comes from the server.
  */
 
-export const PROTOCOL = 1;
+export const PROTOCOL = 2;
 export const MAX_PLAYERS = 8;
 export const SNAP_HZ = 20;
 export const INPUT_HZ = 30;
@@ -17,6 +18,7 @@ export interface RoomSettings {
   laps: number;
   cpuFill: boolean;
   difficulty: Difficulty;
+  items: boolean;
 }
 
 export interface LobbyPlayer {
@@ -53,14 +55,14 @@ export type C2S =
   | { t: 'settings'; settings: Partial<RoomSettings> }
   | { t: 'start' }
   | { t: 'lobby' }
-  | { t: 'input'; seq: number; s: number; th: number; br: number; d: boolean }
+  | { t: 'input'; seq: number; s: number; th: number; br: number; d: boolean; it?: boolean; ch?: boolean }
   | { t: 'leave' }
   | { t: 'ping'; c: number };
 
 export type S2C =
   | { t: 'room'; code: string; you: string; state: RoomState; players: LobbyPlayer[]; settings: RoomSettings }
-  | { t: 'start'; seed: number; entrants: EntrantInfo[]; laps: number; difficulty: Difficulty; clock: number }
-  | { t: 'snap'; clock: number; ack: number; r: number[][]; ev: [number, string][] }
+  | { t: 'start'; seed: number; entrants: EntrantInfo[]; laps: number; difficulty: Difficulty; clock: number; items: boolean }
+  | { t: 'snap'; clock: number; ack: number; r: number[][]; ev: [number, string][]; o: number[][]; b: number }
   | { t: 'results'; rows: ResultRow[] }
   | { t: 'error'; code: 'no-room' | 'full' | 'started' | 'bad' | 'version' | 'busy'; msg: string }
   | { t: 'pong'; c: number; s: number };
@@ -70,6 +72,7 @@ export type S2C =
 const KART_KEYS = [
   'x', 'z', 'y', 'vy', 'h', 'speed', 'lat', 'airTime', 'trickSpin', 'driftDir', 'driftTime', 'tier', 'boost', 'boostTier',
   'draft', 'stuck', 'wallCooldown', 's', 'd', 'si', 'trackTx', 'trackTz', 'steerVis',
+  'spin', 'slow', 'drowsy', 'boostMul', 'chillTime',
 ] as const satisfies readonly (keyof KartState)[];
 const KART_FLAGS = ['air', 'hopping', 'trick', 'drifting', 'driftHeld', 'offroad'] as const satisfies readonly (keyof KartState)[];
 
@@ -82,7 +85,10 @@ export function packRacer(r: Racer): number[] {
   KART_FLAGS.forEach((f, i) => k[f] && (flags |= 1 << i));
   if (r.finished) flags |= 1 << 10;
   if (r.ai && r.isPlayer && !r.finished) flags |= 1 << 11; // CPU stand-in for a disconnected human
-  out.push(flags, r3(r.dist), r.cp, r.lap, r.place, r3(r.finishTime), r3(r.wrongWay), r.lapTimes.length, ...r.lapTimes.map(r3));
+  const it = r.items;
+  out.push(flags, r3(r.dist), r.cp, r.lap, r.place, r3(r.finishTime), r3(r.wrongWay));
+  out.push(it.item ? ITEM_IDS.indexOf(it.item) : -1, it.uses, r3(it.roulette), r3(it.chill), r3(it.duck), r3(it.bubble), r3(it.stampede));
+  out.push(r.lapTimes.length, ...r.lapTimes.map(r3));
   return out;
 }
 
@@ -101,8 +107,31 @@ export function unpackRacer(a: number[], r: Racer, kartOnly = false): void {
   r.place = a[n + 4];
   r.finishTime = a[n + 5];
   r.wrongWay = a[n + 6];
-  const laps = a[n + 7];
-  r.lapTimes = a.slice(n + 8, n + 8 + laps);
+  const it = r.items;
+  it.item = a[n + 7] >= 0 ? ITEM_IDS[a[n + 7]] : null;
+  it.uses = a[n + 8];
+  it.roulette = a[n + 9];
+  it.chill = a[n + 10];
+  it.duck = a[n + 11];
+  it.bubble = a[n + 12];
+  it.stampede = a[n + 13];
+  const laps = a[n + 14];
+  r.lapTimes = a.slice(n + 15, n + 15 + laps);
+}
+
+/** World objects: [type, s, d, y-offset flag, vs, vd, life, id, owner, target]. */
+export function packObject(o: WorldObject): number[] {
+  return [OBJ_TYPES.indexOf(o.type), r3(o.s), r3(o.d), r3(o.vs), r3(o.vd), r3(o.life), o.id, o.owner, o.target];
+}
+
+export function unpackObject(a: number[]): WorldObject {
+  return { type: OBJ_TYPES[a[0]], s: a[1], d: a[2], vs: a[3], vd: a[4], life: a[5], id: a[6], owner: a[7], target: a[8], x: 0, y: 0, z: 0, arm: 0 };
+}
+
+export function packBoxes(boxes: { respawn: number }[]): number {
+  let m = 0;
+  boxes.forEach((b, i) => b.respawn <= 0 && (m |= 1 << i));
+  return m;
 }
 
 export function standIn(a: number[]): boolean {

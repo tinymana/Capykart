@@ -56,6 +56,11 @@
 
 <div class="hud" id="hud" hidden>
   <div class="place"><b id="place">5th</b><span id="placeOf">/ 5</span></div>
+  <div class="itemhud">
+    <div class="itemslot" id="itemSlot"><div class="icon" id="itemIcon"></div><span class="uses" id="itemUses"></span><kbd>E</kbd></div>
+    <div class="chillbar" id="chillBar"><i id="chillFill"></i><span>CHILL</span><kbd>Q</kbd></div>
+    <div class="itemname" id="itemName"></div>
+  </div>
   <div class="laps"><div id="lap">LAP 1/3</div><div id="time">0:00.00</div><div id="best"></div></div>
   <canvas id="minimap" width="200" height="200" aria-hidden="true"></canvas>
   <button class="pausebtn" id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
@@ -72,9 +77,11 @@
   <div class="wheelzone" id="wheelZone" hidden><div class="wheel" id="wheel"><i></i></div><span>drag to steer</span></div>
   <div class="tiltnote" id="tiltNote" hidden>Tilt to steer</div>
   <div class="pad right">
+    <button data-act="item" class="itembtn" id="itemBtn" aria-label="Use item"><span class="icon" id="itemIconT"></span><span class="uses" id="itemUsesT"></span></button>
     <button data-act="brake" class="small">BRAKE</button>
     <button data-act="gas" class="small" id="gasBtn">GAS</button>
     <button data-act="drift" class="big">DRIFT</button>
+    <button data-act="chill" class="chillbtn" id="chillBtn" hidden>CHILL</button>
   </div>
 </div>
 
@@ -105,7 +112,7 @@
     <h2>Options</h2>
     <div class="opts" id="optRows"></div>
     <div class="row"><button class="pbtn go" id="optsDone">DONE</button></div>
-    <p class="keys">Keyboard: arrows or WASD to drive · Space to hop and drift · R to recover · Esc to pause. Controllers: stick, A accelerate, B brake, RB drift.</p>
+    <p class="keys">Keyboard: arrows or WASD to drive · Space to hop and drift · E to use an item · Q for Chill Mode · R to recover · Esc to pause. Controllers: stick, A accelerate, B brake, RB drift, LB or X item, Y Chill Mode.</p>
   </div>
 </div>
 

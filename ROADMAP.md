@@ -23,8 +23,10 @@ Follows the phases in `MASTER_PROMPT.md`. Each phase stops for the creative dire
 ## Phase 3 — Customization (next)
 - Capybara creator with modular cosmetics, kart garage, persistent profiles with PIN, Capy Coins, unlocks
 
-## Phase 4 — Arcade features
-- Power-ups, Chill Mode, Grand Prix, more tracks, time trials
+## Phase 4 — Arcade features (power-ups pulled forward)
+- [x] Power-ups (all 12) and floating item boxes
+- [x] Chill Mode
+- [ ] Grand Prix, more tracks, time trials
 
 ## Phase 5 — Commercial polish
 - Final models and animation, lighting, music, celebrations, performance tuning, accessibility, device testing

@@ -10,6 +10,7 @@ export interface Settings {
   sound: boolean;
   steering: 'buttons' | 'wheel' | 'tilt';
   vibrate: boolean;
+  items: boolean;
 }
 
 const KEY = 'capykart.settings.v2';
@@ -24,6 +25,7 @@ export function loadSettings(touch: boolean): Settings {
     sound: true,
     steering: 'buttons',
     vibrate: true,
+    items: true,
   };
   try {
     const raw = localStorage.getItem(KEY);

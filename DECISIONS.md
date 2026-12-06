@@ -23,6 +23,10 @@
 | 19 | 2026-12-05 | Draw-call budget for phones: under ~100 per frame. Static art is merged by material at load; plain colours are baked into vertex colours | Phones are draw-call bound; procedural art is many small parts |
 | 20 | 2026-12-05 | Touch steering defaults to Buttons; Drag wheel and Tilt are options | Buttons are the most predictable first experience; tilt needs a permission prompt on iOS |
 | 21 | 2026-12-05 | Main menu is centred on every screen (was the concept's right-hand column) | CD feedback: the menu looked off-centre on iPad |
+| 22 | 2026-12-05 | Power-ups and Chill Mode built before customization (Phase 4 item work pulled ahead of Phase 3) | CD choice |
+| 23 | 2026-12-05 | Item boxes are floating, spinning purple **Mana Crystals** with a glowing core | Original design (CD: floating, not "?" blocks); nods to Tiny Mana Studios |
+| 24 | 2026-12-05 | Projectiles travel along the track (they follow the road), the Coconut bounces between the fences, the Pelican homes on the racer one place ahead | Readable, fair, cheap to sync |
+| 25 | 2026-12-05 | Hits cause a 1.1 s spin-out and drain a quarter of the Chill meter; Chill Mode, the Hot Spring Shield and the Stampede block everything; the duck blocks one hit | Short penalties keep it "zero stress" |
 
 ## Open questions for the CD
 1. Default CPU difficulty: Normal (current) or Easy for younger players?
