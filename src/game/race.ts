@@ -1,0 +1,314 @@
+import { CpuDriver, type CpuProfile, type Difficulty } from './ai';
+import { CHILLMOBILE, createKart, NO_INPUT, respawn, stepKart, type KartInput, type KartState, type KartStats } from './kart';
+import type { Track } from './track';
+
+/** How a racer looks. Rendering reads this; the simulation ignores it. */
+export interface RacerLook {
+  kart: string;
+  trim: string;
+  fur: string;
+  hat: 'cap' | 'helmet' | 'viking' | 'flowers' | 'tophat' | 'none';
+  hatColor: string;
+  glasses: 'shades' | 'hearts' | 'goggles' | 'none';
+  shirt: string;
+}
+
+export interface Racer {
+  id: number;
+  name: string;
+  isPlayer: boolean;
+  look: RacerLook;
+  stats: KartStats;
+  kart: KartState;
+  ai: CpuDriver | null;
+  /** Distance driven since the start line, continuous across laps. */
+  dist: number;
+  /** Checkpoints passed in order since the start. */
+  cp: number;
+  lap: number;
+  lapStart: number;
+  lapTimes: number[];
+  finished: boolean;
+  finishTime: number;
+  place: number;
+  wrongWay: number;
+  input: KartInput;
+}
+
+export interface RaceOptions {
+  laps: number;
+  difficulty: Difficulty;
+  /** Attract mode: no player, nobody ever finishes. */
+  attract: boolean;
+  assist: boolean;
+  autoRecover: boolean;
+  seed: number;
+}
+
+export type RacePhase = 'countdown' | 'racing' | 'done';
+
+export const CHECKPOINTS = 8;
+export const COUNTDOWN = 3.6;
+/** After the player finishes, how long the others get before the results are final. */
+export const FINISH_GRACE = 10;
+
+export interface RaceEvent {
+  racer: number;
+  type: string;
+}
+
+function mulberry(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export interface Entrant {
+  name: string;
+  look: RacerLook;
+  cpu: CpuProfile | null;
+}
+
+export class Race {
+  readonly track: Track;
+  readonly opts: RaceOptions;
+  readonly racers: Racer[];
+  readonly rand: () => number;
+  phase: RacePhase = 'countdown';
+  /** Seconds since the start signal (negative during the countdown). */
+  clock = -COUNTDOWN;
+  playerFinishedAt = -1;
+  events: RaceEvent[] = [];
+
+  constructor(track: Track, entrants: Entrant[], opts: RaceOptions) {
+    this.track = track;
+    this.opts = opts;
+    this.rand = mulberry(opts.seed);
+    const L = track.length;
+    // Grid: two staggered columns behind the line, in entrant order (the player goes last, so
+    // there is a field to race through).
+    this.racers = entrants.map((e, i) => {
+      const row = Math.floor(i / 2);
+      const col = i % 2 === 0 ? -1 : 1;
+      const back = 8 + row * 8 + (i % 2) * 3;
+      const s = L - back;
+      const half = track.at(s).w / 2;
+      const kart = createKart(track, s, col * half * 0.45);
+      const stats: KartStats = { ...CHILLMOBILE };
+      const ai = e.cpu ? new CpuDriver(e.cpu, opts.difficulty) : null;
+      if (ai) stats.maxSpeed *= ai.paceScale;
+      return {
+        id: i,
+        name: e.name,
+        isPlayer: !e.cpu,
+        look: e.look,
+        stats,
+        kart,
+        ai,
+        dist: -back,
+        cp: 0,
+        lap: 0,
+        lapStart: 0,
+        lapTimes: [],
+        finished: false,
+        finishTime: 0,
+        place: i + 1,
+        wrongWay: 0,
+        input: { ...NO_INPUT },
+      };
+    });
+    this.updatePlaces();
+  }
+
+  get player(): Racer | undefined {
+    return this.racers.find((r) => r.isPlayer);
+  }
+
+  step(dt: number, playerInput: KartInput): void {
+    this.events.length = 0;
+    this.clock += dt;
+    if (this.phase === 'countdown' && this.clock >= 0) {
+      this.phase = 'racing';
+      this.events.push({ racer: -1, type: 'go' });
+    }
+    const racing = this.phase !== 'countdown';
+    const L = this.track.length;
+    const cpLen = L / CHECKPOINTS;
+
+    for (const r of this.racers) {
+      let input: KartInput;
+      if (!racing) input = NO_INPUT;
+      else if (r.ai) input = r.ai.drive(r.kart, this.track, dt, this.rand);
+      else if (r.finished) input = { steer: 0, throttle: 0.4, brake: 0, drift: false };
+      else input = playerInput;
+      // A finished human coasts along the racing line under CPU-style control.
+      if (r.isPlayer && r.finished && racing) input = this.autopilot(r, dt);
+      r.input = input;
+
+      const prevS = r.kart.s;
+      stepKart(r.kart, input, dt, this.track, r.stats, {
+        assist: r.isPlayer ? this.opts.assist : false,
+        autoRecover: r.isPlayer ? this.opts.autoRecover : true,
+      });
+      for (const ev of r.kart.events) this.events.push({ racer: r.id, type: ev });
+
+      let ds = r.kart.s - prevS;
+      if (ds < -L / 2) ds += L;
+      if (ds > L / 2) ds -= L;
+      // A jump of more than a few metres in one step is a teleport, never driving: it earns nothing.
+      if (Math.abs(ds) > 30) ds = r.kart.events.includes('respawn') ? Math.max(ds, -40) : 0;
+      r.dist += ds;
+
+      // Checkpoints must be passed in order; distance is continuous so they cannot be skipped.
+      while (!r.finished && r.dist >= r.cp * cpLen) {
+        r.cp++;
+        if ((r.cp - 1) % CHECKPOINTS === 0) {
+          // Crossed the line.
+          if (r.lap > 0) {
+            r.lapTimes.push(this.clock - r.lapStart);
+            this.events.push({ racer: r.id, type: 'lap' });
+          }
+          r.lap++;
+          r.lapStart = this.clock;
+          if (r.lap > this.opts.laps && !this.opts.attract) {
+            r.lap = this.opts.laps;
+            r.finished = true;
+            r.finishTime = this.clock;
+            this.events.push({ racer: r.id, type: 'finish' });
+            if (r.isPlayer) this.playerFinishedAt = this.clock;
+          } else if (r.lap === this.opts.laps && !this.opts.attract) {
+            this.events.push({ racer: r.id, type: 'final-lap' });
+          }
+        }
+      }
+
+      // Wrong way: facing against the road while moving.
+      const along = Math.cos(r.kart.h) * r.kart.trackTx + Math.sin(r.kart.h) * r.kart.trackTz;
+      if (along < -0.35 && Math.abs(r.kart.speed) > 3) r.wrongWay += dt;
+      else r.wrongWay = 0;
+      if (r.ai && r.wrongWay > 2) respawn(r.kart, this.track, 0);
+    }
+
+    this.collide();
+    this.slipstream(dt);
+    this.updatePlaces();
+
+    if (!this.opts.attract && this.phase === 'racing') {
+      const allDone = this.racers.every((r) => r.finished);
+      const graceOver = this.playerFinishedAt >= 0 && this.clock - this.playerFinishedAt > FINISH_GRACE;
+      if (allDone || graceOver) this.finishRace();
+    }
+  }
+
+  private autopilot(r: Racer, dt: number): KartInput {
+    if (!r.ai) {
+      r.ai = new CpuDriver({ name: r.name, lane: 0, pace: 0.8, apex: 0.5, drifter: 0, sloppy: 0 }, 'family');
+    }
+    const inp = r.ai.drive(r.kart, this.track, dt, this.rand);
+    return { ...inp, throttle: 0.55 };
+  }
+
+  /** Place everyone still racing by projected finishing time from their current pace. */
+  private finishRace(): void {
+    const L = this.track.length;
+    const total = L * this.opts.laps;
+    for (const r of this.racers) {
+      if (r.finished) continue;
+      const left = Math.max(0, total - r.dist);
+      const pace = Math.max(12, r.dist / Math.max(1, this.clock));
+      r.finishTime = this.clock + left / pace;
+      r.finished = true;
+    }
+    this.phase = 'done';
+    this.updatePlaces();
+    this.events.push({ racer: -1, type: 'results' });
+  }
+
+  private collide(): void {
+    const rs = this.racers;
+    const R = 1.55;
+    for (let i = 0; i < rs.length; i++) {
+      for (let j = i + 1; j < rs.length; j++) {
+        const a = rs[i].kart;
+        const b = rs[j].kart;
+        if (Math.abs(a.y - b.y) > 1.6) continue;
+        const dx = b.x - a.x;
+        const dz = b.z - a.z;
+        const d2 = dx * dx + dz * dz;
+        if (d2 >= R * R || d2 < 1e-6) continue;
+        const d = Math.sqrt(d2);
+        const nx = dx / d;
+        const nz = dz / d;
+        const over = R - d;
+        const wa = rs[i].stats.weight;
+        const wb = rs[j].stats.weight;
+        const fa = wb / (wa + wb);
+        const fb = wa / (wa + wb);
+        a.x -= nx * over * fa;
+        a.z -= nz * over * fa;
+        b.x += nx * over * fb;
+        b.z += nz * over * fb;
+        // Trade a little sideways shove and speed; rear kart loses a bit.
+        const ra = -Math.sin(a.h) * nx + Math.cos(a.h) * nz;
+        const rb = -Math.sin(b.h) * nx + Math.cos(b.h) * nz;
+        a.lat -= ra * 3.5 * fa;
+        b.lat += rb * 3.5 * fb;
+        const aheadIsB = Math.cos(a.h) * nx + Math.sin(a.h) * nz > 0.5;
+        if (aheadIsB) a.speed *= 0.97;
+        else if (Math.cos(b.h) * -nx + Math.sin(b.h) * -nz > 0.5) b.speed *= 0.97;
+        if (over > 0.25) {
+          a.events.push('bump');
+          this.events.push({ racer: rs[i].id, type: 'bump' });
+        }
+      }
+    }
+  }
+
+  private slipstream(dt: number): void {
+    for (const r of this.racers) {
+      const k = r.kart;
+      let behind = false;
+      if (k.speed > 15) {
+        const fx = Math.cos(k.h);
+        const fz = Math.sin(k.h);
+        for (const o of this.racers) {
+          if (o === r) continue;
+          const dx = o.kart.x - k.x;
+          const dz = o.kart.z - k.z;
+          const along = dx * fx + dz * fz;
+          const side = Math.abs(-dx * fz + dz * fx);
+          if (along > 3 && along < 14 && side < 2.2) {
+            behind = true;
+            break;
+          }
+        }
+      }
+      k.draft = behind ? k.draft + dt : Math.max(0, k.draft - dt * 2);
+    }
+  }
+
+  private updatePlaces(): void {
+    const order = [...this.racers].sort((a, b) => {
+      if (a.finished && b.finished) return a.finishTime - b.finishTime;
+      if (a.finished) return -1;
+      if (b.finished) return 1;
+      return b.dist - a.dist;
+    });
+    order.forEach((r, i) => (r.place = i + 1));
+  }
+
+  standings(): Racer[] {
+    return [...this.racers].sort((a, b) => a.place - b.place);
+  }
+}
+
+export function ordinal(n: number): string {
+  const s = ['th', 'st', 'nd', 'rd'];
+  const v = n % 100;
+  return n + (s[(v - 20) % 10] || s[v] || s[0]);
+}
