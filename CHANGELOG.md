@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.2 — Music (5 Dec 2026)
+- The CD's intro song plays on the title and menus; the three race tracks take turns, one per race, fading in at the start line.
+- Music sits back while paused, during Chill Mode (so its melody comes through) and on the results screen; it pauses when the game goes to the background.
+- Options: Music and Sound effects can be switched off separately.
+
 ## 0.4.1 — Online switched on (5 Dec 2026)
 - The live game now connects to the studio's room server at `capykart-server.onrender.com`. Multiplayer rooms work from any device.
 

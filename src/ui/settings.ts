@@ -8,6 +8,7 @@ export interface Settings {
   /** auto = resolution adapts to keep the frame rate up; shadows only on desktop. */
   quality: 'auto' | 'high' | 'low';
   sound: boolean;
+  music: boolean;
   steering: 'buttons' | 'wheel' | 'tilt';
   vibrate: boolean;
   items: boolean;
@@ -23,6 +24,7 @@ export function loadSettings(touch: boolean): Settings {
     difficulty: 'normal',
     quality: 'auto',
     sound: true,
+    music: true,
     steering: 'buttons',
     vibrate: true,
     items: true,

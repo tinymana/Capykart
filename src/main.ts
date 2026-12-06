@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import './ui/style.css';
+import { Music } from './audio/music';
 import { Sound, type SoundName } from './audio/sound';
 import { CPU_ROSTER, DIFFICULTIES, type Difficulty } from './game/ai';
 import { NO_INPUT, respawn, type KartState } from './game/kart';
@@ -35,6 +36,14 @@ input.bindTouch($('touch'));
 input.bindWheel($('wheelZone'), $('wheel'));
 const sound = new Sound();
 sound.setEnabled(settings.sound);
+const music = new Music();
+music.setEnabled(settings.music);
+/** Audio may only start from a tap: wake both the sound effects and the music. */
+function unlockAudio(): void {
+  sound.unlock();
+  music.unlock(sound.ctx);
+}
+document.addEventListener('visibilitychange', () => music.suspend(document.hidden));
 const hud = new Hud(track);
 
 const canvas = $<HTMLCanvasElement>('gl');
@@ -141,7 +150,8 @@ function mark(i: number): void {
   btns.forEach((b, j) => b.classList.toggle('sel', j === sel));
 }
 function openHub(): void {
-  sound.unlock();
+  unlockAudio();
+  music.play('intro');
   sfx('menu');
   mode = 'hub';
   document.body.classList.add('menu-open');
@@ -179,8 +189,9 @@ $('opts').addEventListener('click', () => openOptions());
 
 function startRace(): void {
   online = null;
-  sound.unlock();
+  unlockAudio();
   sfx('go');
+  music.play('race');
   setupRace(false);
   showRaceScreen();
 }
@@ -224,6 +235,7 @@ function applySteerUI(): void {
 
 function toMenu(): void {
   online = null;
+  music.play('intro');
   document.body.classList.remove('touchui');
   void immersive(false);
   $('results').hidden = true;
@@ -278,6 +290,7 @@ function showRaceScreen(): void {
 
 function backToMenuScene(): void {
   online = null;
+  music.play('intro');
   document.body.classList.remove('touchui');
   void immersive(false);
   $('results').hidden = true;
@@ -298,7 +311,8 @@ const mp = new Multiplayer({
   sfx,
   assist: () => settings.assist,
   start(m) {
-    sound.unlock();
+    unlockAudio();
+    music.play('race');
     online = new OnlineRace(track, m, mp.pid, { assist: settings.assist, autoRecover: settings.autoRecover }, (msg) => mp.net?.send(msg), performance.now());
     race = online.race;
     buildModels();
@@ -332,7 +346,8 @@ const OPTS: OptDef[] = [
   { key: 'difficulty', label: 'CPU difficulty', vals: DIFFICULTIES.map((d) => ({ v: d.id as Difficulty, l: d.label })) },
   { key: 'quality', label: 'Graphics', vals: [{ v: 'auto', l: 'Auto' }, { v: 'high', l: 'High' }, { v: 'low', l: 'Battery saver' }] },
   { key: 'steering', label: 'Touch steering', vals: [{ v: 'buttons', l: 'Buttons' }, { v: 'wheel', l: 'Drag wheel' }, { v: 'tilt', l: 'Tilt' }] },
-  { key: 'sound', label: 'Sound', vals: [{ v: true, l: 'On' }, { v: false, l: 'Off' }] },
+  { key: 'music', label: 'Music', vals: [{ v: true, l: 'On' }, { v: false, l: 'Off' }] },
+  { key: 'sound', label: 'Sound effects', vals: [{ v: true, l: 'On' }, { v: false, l: 'Off' }] },
   ...('vibrate' in navigator ? [{ key: 'vibrate' as const, label: 'Vibration', vals: [{ v: true, l: 'On' }, { v: false, l: 'Off' }] }] : []),
 ];
 let optsFrom: Mode = 'hub';
@@ -352,6 +367,7 @@ $('optRows').addEventListener('click', (e) => {
   input.autoAccel = settings.autoAccel;
   input.steerMode = settings.steering;
   sound.setEnabled(settings.sound);
+  music.setEnabled(settings.music);
   if (o.key === 'quality') applyQuality();
   if (o.key === 'steering' && settings.steering === 'tilt') {
     // iOS asks permission for motion sensors, and only from inside a tap like this one.
@@ -603,6 +619,9 @@ function frame(now: number): void {
     toastT -= dt;
     if (toastT <= 0) $('toast').classList.remove('on');
   }
+  // Music sits back when paused, during Chill Mode's own melody, and on the results screen.
+  const chilling = !!me && me.kart.chillTime > 0 && mode === 'race';
+  music.duck(mode === 'paused' ? 0.35 : chilling ? 0.45 : mode === 'results' ? 0.7 : 1);
   renderer.render(world.scene, camera);
 }
 
@@ -632,6 +651,7 @@ requestAnimationFrame((n) => {
   startRace,
   toMenu,
   get online() { return online; },
+  get music() { return music; },
   get mp() { return mp; },
   get info() { return { ...renderer.info.render, pixelRatio }; },
 };
