@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.0 — Daily challenges and the practice lap (6 Dec 2026)
+- **Daily challenges:** three new ones every day (easy, medium, hard: 60, 100 and 160 Capy Coins, plus 120 for doing all three). Everyone gets the same three. Tap DAILY on the main menu to see them; they count in any mode.
+- **Practice lap:** a friendly coach teaches driving, steering, drifting, mini-turbos and items on a gentle two-lap race at Coconut Coast, moving on as you do each thing. New players are offered it on their first race; anyone can take it from 🎓 Practice lap on the main menu. 150 Capy Coins the first time you finish.
+
 ## 0.16.1 — Shop rebalance (6 Dec 2026)
 - Everything in the shop costs twice as much (hats, outfits, skins, karts, underglow), and races pay about two thirds of what they did: a win is 65 coins plus bonuses, a Grand Prix trophy 200 / 130 / 70. Filling the whole wardrobe now takes roughly three times as long.
 - Achievements pay the same as before, and coins you've already saved and items you own are untouched.
