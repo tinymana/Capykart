@@ -162,3 +162,33 @@ body.menu-open .title { opacity: 0; pointer-events: none; }
   .panel .col { gap: 10px; }
   .count { top: 30%; font-size: 110px; }
 }
+
+/* Multiplayer */
+.mp { text-align: left; }
+.mp h2, .mp .row, .mp .or, .mp .status, .mp .code, .mp .hint { text-align: center; }
+.field { display: grid; gap: 6px; margin: 10px 0; font: 400 17px "Lilita One", sans-serif; }
+.mp input { font: 400 22px "Lilita One", sans-serif; color: var(--ol); background: #fff; border: 3px solid var(--ol); border-radius: 12px; padding: 8px 12px; min-height: 48px; width: 100%; user-select: text; -webkit-user-select: text; touch-action: manipulation; }
+.mp input:focus-visible { outline: 3px solid var(--yuzu); }
+.looks { display: flex; flex-wrap: wrap; gap: 8px; }
+.looks button { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 12px 4px 6px; border-radius: 999px; border: 3px solid var(--ol); background: rgba(255,255,255,.16); font: 400 15px "Lilita One", sans-serif; cursor: pointer; }
+.looks button i { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fff; }
+.looks button.on { background: var(--yuzu); color: var(--ol); }
+.looks button:focus-visible { outline: 3px solid #fff; }
+.or { margin: 12px 0 6px; font: 400 15px "Lilita One", sans-serif; opacity: .85; }
+.joinrow { display: flex; gap: 10px; justify-content: center; }
+.joinrow input { width: 9ch; text-align: center; letter-spacing: .25em; text-transform: uppercase; }
+.joinrow .pbtn { width: auto; min-width: 120px; }
+.status { min-height: 1.4em; margin: 10px 0 0; font: 400 16px "Lilita One", sans-serif; color: var(--yuzu); }
+.code { font: 400 18px "Lilita One", sans-serif; }
+.code b { display: block; font-weight: 400; font-size: clamp(46px, 9vw, 72px); letter-spacing: .18em; color: var(--yuzu); -webkit-text-stroke: .05em var(--ol); paint-order: stroke fill; text-shadow: 0 5px 0 var(--ol); line-height: 1.1; user-select: text; -webkit-user-select: text; }
+.hint { margin: 2px 0 10px; font-size: 14px; opacity: .9; }
+.slots { list-style: none; margin: 0 0 8px; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.slots li { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 10px; border-radius: 10px; background: rgba(255,255,255,.12); font: 400 16px "Lilita One", sans-serif; }
+.slots li i { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 2px solid #fff; }
+.slots li .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slots li.cpu, .slots li.open { opacity: .6; }
+.slots li.me { background: rgba(255,210,63,.25); }
+.badge { font-size: 11px; padding: 2px 6px; border-radius: 6px; background: var(--ol); }
+.badge.ok { background: #2fbf4a; } .badge.host { background: #ff9a00; } .badge.off { background: #e23c3c; }
+@media (max-width: 520px) { .slots { grid-template-columns: 1fr; } }
+@media (max-height: 520px) { .field { margin: 6px 0; } .slots li { min-height: 32px; } .code b { font-size: 40px; } }

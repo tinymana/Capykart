@@ -11,9 +11,14 @@
 | 7 | 2026-12-05 | Lap counting needs every checkpoint in order, and any jump of more than 30 m in one step earns no distance | Cheat- and bug-proof progression, reusable for server validation |
 | 8 | 2026-12-05 | Drift spark colours are blue, orange, pink | Readable tiers; avoids copying another series' exact scheme |
 | 9 | 2026-12-05 | The player starts at the back of the grid | Gives a field to race through in a 5-kart race |
-| 10 | 2026-12-05 | CPU roster for now: Captain Capy, Sir Chillsworth, Coconut Carl, Princess Pebbles, Turbo Tina. "Big Chungus" from the brief is left out | It's an existing meme name tied to a Warner Bros. character; needs an original replacement name (CD to choose) |
+| 10 | 2026-12-05 | CPU roster: Captain Capy, Sir Chillsworth, Coconut Carl, Princess Pebbles, Turbo Tina, Sleepy Steve and **Big Boy** (the heavy one, CD's name, replacing "Big Chungus" from the brief) | "Big Chungus" is an existing meme name tied to a Warner Bros. character |
+| 11 | 2026-12-05 | Item boxes will float above the track, with an original design (not "?" blocks) | CD decision; to be designed with Phase 4 power-ups |
+| 12 | 2026-12-05 | Multiplayer is server-authoritative: a Node.js room server runs `src/game/` at 120 Hz, sends 20 Hz snapshots; clients predict their own kart and interpolate others | Master prompt §13; cheat-resistant results; same code everywhere |
+| 13 | 2026-12-05 | Online players pick one of eight capybara presets by number; the server never accepts free-form looks | Phase 3 brings the creator; keeps the protocol safe |
+| 14 | 2026-12-05 | A dropped player's kart is driven by a CPU until they reconnect | Fair for everyone else; the race never stalls |
+| 15 | 2026-12-05 | Guests must be ready before the host can start; the host doesn't need to ready up | Prevents starting while someone is still choosing |
+| 16 | 2026-12-05 | The room server is hostable anywhere (Render Blueprint and Dockerfile included); the game stays on GitHub Pages | Static front end, one small always-on backend |
 
 ## Open questions for the CD
-1. Replacement name for the heavy CPU racer ("Big Chungus" in the brief).
-2. The menu concept shows "?" item boxes on the track. Before power-ups (Phase 4) we should design an original item-box look, since floating "?" blocks are strongly associated with another series.
-3. Default CPU difficulty: Normal (current) or Easy for younger players?
+1. Default CPU difficulty: Normal (current) or Easy for younger players?
+2. Where to host the room server (Render free, Render Starter, or another host).

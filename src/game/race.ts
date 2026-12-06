@@ -33,6 +33,12 @@ export interface Racer {
   place: number;
   wrongWay: number;
   input: KartInput;
+  /** Steering assist for this racer (each human picks their own). */
+  assist: boolean;
+  /** Visual-only offset used to smooth network corrections. */
+  ox: number;
+  oy: number;
+  oz: number;
 }
 
 export interface RaceOptions {
@@ -101,7 +107,13 @@ export class Race {
       const kart = createKart(track, s, col * half * 0.45);
       const stats: KartStats = { ...CHILLMOBILE };
       const ai = e.cpu ? new CpuDriver(e.cpu, opts.difficulty) : null;
-      if (ai) stats.maxSpeed *= ai.paceScale;
+      if (ai) {
+        stats.maxSpeed *= ai.paceScale;
+        if (e.cpu?.weight) {
+          stats.weight = e.cpu.weight;
+          stats.accel *= 1 / Math.sqrt(e.cpu.weight);
+        }
+      }
       return {
         id: i,
         name: e.name,
@@ -120,6 +132,10 @@ export class Race {
         place: i + 1,
         wrongWay: 0,
         input: { ...NO_INPUT },
+        assist: opts.assist,
+        ox: 0,
+        oy: 0,
+        oz: 0,
       };
     });
     this.updatePlaces();
@@ -129,7 +145,12 @@ export class Race {
     return this.racers.find((r) => r.isPlayer);
   }
 
-  step(dt: number, playerInput: KartInput): void {
+  /**
+   * Advance the race. `inputs` is the local player's input, or a function giving each human
+   * racer's input (the multiplayer server). CPUs, and humans with a CPU stand-in, drive themselves.
+   */
+  step(dt: number, inputs: KartInput | ((r: Racer) => KartInput)): void {
+    const inputOf = typeof inputs === 'function' ? inputs : () => inputs;
     this.events.length = 0;
     this.clock += dt;
     if (this.phase === 'countdown' && this.clock >= 0) {
@@ -145,14 +166,14 @@ export class Race {
       if (!racing) input = NO_INPUT;
       else if (r.ai) input = r.ai.drive(r.kart, this.track, dt, this.rand);
       else if (r.finished) input = { steer: 0, throttle: 0.4, brake: 0, drift: false };
-      else input = playerInput;
+      else input = inputOf(r);
       // A finished human coasts along the racing line under CPU-style control.
       if (r.isPlayer && r.finished && racing) input = this.autopilot(r, dt);
       r.input = input;
 
       const prevS = r.kart.s;
       stepKart(r.kart, input, dt, this.track, r.stats, {
-        assist: r.isPlayer ? this.opts.assist : false,
+        assist: r.isPlayer ? r.assist : false,
         autoRecover: r.isPlayer ? this.opts.autoRecover : true,
       });
       for (const ev of r.kart.events) this.events.push({ racer: r.id, type: ev });
@@ -180,7 +201,8 @@ export class Race {
             r.finished = true;
             r.finishTime = this.clock;
             this.events.push({ racer: r.id, type: 'finish' });
-            if (r.isPlayer) this.playerFinishedAt = this.clock;
+            // The grace period starts once every human is home.
+            if (r.isPlayer && this.racers.every((o) => !o.isPlayer || o.finished)) this.playerFinishedAt = this.clock;
           } else if (r.lap === this.opts.laps && !this.opts.attract) {
             this.events.push({ racer: r.id, type: 'final-lap' });
           }

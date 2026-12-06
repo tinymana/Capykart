@@ -102,6 +102,30 @@
   </div>
 </div>
 
+<div class="overlay" id="mp" hidden>
+  <div class="panel wide mp">
+    <div id="mpJoin">
+      <h2>Multiplayer</h2>
+      <label class="field"><span>Racer name</span><input id="mpName" maxlength="16" autocomplete="off" spellcheck="false" enterkeyhint="done"></label>
+      <div class="field"><span>Your capybara</span><div class="looks" id="mpLooks" role="radiogroup" aria-label="Your capybara"></div></div>
+      <div class="row"><button class="pbtn go" id="mpCreate">CREATE ROOM</button></div>
+      <div class="or">or join a friend's room</div>
+      <div class="joinrow"><input id="mpCode" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Room code" enterkeyhint="go"><button class="pbtn cu" id="mpJoinBtn">JOIN</button></div>
+      <p class="status" id="mpStatus" role="status"></p>
+      <div class="row"><button class="pbtn mu" id="mpBack">BACK</button></div>
+    </div>
+    <div id="mpLobby" hidden>
+      <div class="code">ROOM CODE <b id="lobbyCode">----</b></div>
+      <p class="hint">Friends tap Multiplayer and enter this code. Coconut Coast.</p>
+      <ul class="slots" id="slots"></ul>
+      <div class="opts" id="lobbyOpts"></div>
+      <div class="field"><span>Your capybara</span><div class="looks" id="lobbyLooks" role="radiogroup" aria-label="Your capybara"></div></div>
+      <div class="row"><button class="pbtn cu" id="readyBtn">READY</button><button class="pbtn go" id="startBtn">START RACE</button><button class="pbtn mu" id="leaveBtn">LEAVE</button></div>
+      <p class="status" id="lobbyStatus" role="status"></p>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status"></div>
 <div class="rotate" id="rotate" hidden>Turn your phone sideways for the best view</div>
 <script type="module" src="/src/main.ts"></script>

@@ -23,6 +23,8 @@ export interface CpuProfile {
   drifter: number;
   /** Steering wobble. */
   sloppy: number;
+  /** Heavier karts shove lighter ones out of the way (and pick up speed a little slower). */
+  weight?: number;
 }
 
 /**
@@ -88,11 +90,13 @@ export class CpuDriver {
   }
 }
 
-/** The four CPU rivals of the Phase 1 prototype. */
+/** CPU rivals. Quick Race uses the first four; online rooms fill empty seats in this order. */
 export const CPU_ROSTER: CpuProfile[] = [
   { name: 'Captain Capy', lane: -0.2, pace: 1.0, apex: 0.9, drifter: 1.0, sloppy: 0.04 },
   { name: 'Sir Chillsworth', lane: 0.4, pace: 0.995, apex: 1.0, drifter: 0.95, sloppy: 0.02 },
   { name: 'Coconut Carl', lane: -0.6, pace: 1.01, apex: 0.6, drifter: 0.7, sloppy: 0.12 },
   { name: 'Princess Pebbles', lane: 0.7, pace: 0.985, apex: 1.0, drifter: 1.0, sloppy: 0.03 },
   { name: 'Turbo Tina', lane: 0.1, pace: 1.02, apex: 0.5, drifter: 0.6, sloppy: 0.14 },
+  { name: 'Sleepy Steve', lane: -0.4, pace: 0.99, apex: 0.7, drifter: 0.5, sloppy: 0.18 },
+  { name: 'Big Boy', lane: 0.5, pace: 0.975, apex: 0.8, drifter: 0.8, sloppy: 0.06, weight: 1.45 },
 ];
