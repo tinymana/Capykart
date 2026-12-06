@@ -299,7 +299,7 @@ export class Room {
     while (this.acc >= STEP) {
       this.acc -= STEP;
       race.step(STEP, (r) => byRacer.get(r.id)?.input ?? NONE);
-      for (const e of race.events) if (KEEP.has(e.type) || e.type.startsWith('use:') || e.type.startsWith('hit-by-me:')) this.events.push([e.racer, e.type]);
+      for (const e of race.events) if (KEEP.has(e.type) || e.type.startsWith('use:') || e.type.startsWith('hit-by-me:') || e.type.startsWith('hitby:')) this.events.push([e.racer, e.type]);
       if (race.phase === 'done') break;
     }
     this.snapAcc += dt;

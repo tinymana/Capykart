@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.1 — The CD's sound effects (6 Dec 2026)
+- 57 recorded clips from the CD replace most of the synthesized sounds: menus, coins, countdown, a recorded engine that revs with speed, a recorded tyre squeal while drifting, spark tiers, boosts, tricks, landings, bumps (with the odd capybara squeak), every power-up, slips vs spin-outs, final lap, finish fanfare with a cheering crowd, and all five horns.
+- Several takes of the same sound are picked at random, slightly pitch-varied, so repeats don't grate.
+- Anything without a recording yet still plays its synthesized version.
+
 ## 0.5.0 — Phase 3: customization (6 Dec 2026)
 - **Capybara creator** with a spinning turntable preview: appearance, face, hats and accessories, outfits and personality (all from the brief). Built from modular slots, so new cosmetics never touch the base model.
 - **Personalities** change idle animations and finish-line celebrations (lean back, nap, chin-up, hops, donuts, a bow, flips); never performance.

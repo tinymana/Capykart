@@ -522,7 +522,8 @@ function giveRewards(): void {
     r.lines.map((l) => `<div class="line"><span>${esc(l.label)}</span><b>+${l.coins}</b></div>`).join('') +
     `<div class="line total"><span>Capy Coins</span><b>+${r.total}</b></div>` +
     (r.licenseUp ? `<div class="up">${esc(r.licenseUp)} license unlocked!</div>` : '');
-  if (r.achievements.length || r.licenseUp) sfx('chillReady');
+  sfx('coin');
+  if (r.achievements.length || r.licenseUp) setTimeout(() => sfx('chillReady'), 400);
 }
 
 // --- Options ---
@@ -608,8 +609,15 @@ function handleEvents(): void {
     if (ev.type.startsWith('use:')) {
       tally.items++;
       const id = ev.type.slice(4);
-      sfx(id === 'duck' ? 'quack' : id === 'bubble' ? 'shield' : id === 'freeze' ? 'freeze' : id === 'sleepy' ? 'sleepy' : id === 'pelican' ? 'pelican' : id === 'stampede' ? 'stampede' : id === 'golden' ? 'boost' : id === 'slick' || id === 'bananas' ? 'drop' : 'throw');
+      const USE_SFX: Record<string, SoundName> = { duck: 'quack', bubble: 'shield', freeze: 'freeze', sleepy: 'sleepy', pelican: 'pelican', stampede: 'stampede', golden: 'golden', slick: 'drop', bananas: 'drop', coconut: 'coconut', bamboo: 'bamboo' };
+      sfx(USE_SFX[id] ?? 'throw');
       if (id === 'golden' || id === 'stampede') chase.shake = 0.2;
+      continue;
+    }
+    if (ev.type.startsWith('hitby:')) {
+      const cause = ev.type.slice(6);
+      sfx(cause === 'slick' || cause === 'banana' ? 'slip' : 'splat');
+      setTimeout(() => sfx('squeak'), 250); // the capybara has thoughts about this
       continue;
     }
     if (ev.type.startsWith('hit-by-me:')) {
@@ -630,12 +638,13 @@ function handleEvents(): void {
       case 'trick': sfx('trick'); break;
       case 'land': sfx('land'); buzz(15); break;
       case 'wall': tally.walls++; sfx('wall'); chase.shake = 0.25; buzz(35); break;
-      case 'bump': sfx('bump'); buzz(20); break;
+      case 'bump': sfx('bump'); if (Math.random() < 0.5) setTimeout(() => sfx('squeak'), 120); buzz(20); break;
       case 'respawn': hud.banner('Back on track!'); break;
       case 'box': sfx('box'); break;
       case 'item-get': sfx('item'); hud.itemName(me!); break;
-      case 'hit': sfx('splat'); chase.shake = 0.35; buzz([30, 30, 60]); break;
-      case 'blocked': sfx('shield'); hud.banner('BLOCKED!', false, 1); break;
+      case 'hit': chase.shake = 0.35; buzz([30, 30, 60]); break;
+      case 'roulette': if (sound.has('roulette')) sfx('roulette'); break;
+      case 'blocked': sfx('blocked'); hud.banner('BLOCKED!', false, 1); break;
       case 'duck-saved': sfx('quack'); hud.banner('Saved by the duck!', false, 1.4); break;
       case 'chill-ready': sfx('chillReady'); hud.banner('CHILL READY!', false, 1.4); break;
       case 'chill': tally.chills++; sfx('chill'); hud.banner('CHILL MODE', false, 1.8); chase.shake = 0.2; buzz(60); break;
@@ -643,6 +652,7 @@ function handleEvents(): void {
       case 'final-lap': sfx('final'); hud.banner('FINAL LAP!'); break;
       case 'finish':
         sfx('finish');
+        setTimeout(() => sfx('crowd'), 300);
         buzz([60, 40, 60, 40, 120]);
         hud.banner(me && me.place === 1 ? 'YOU WIN!' : 'FINISH!', false, 3);
         effects.celebrate(v3.set(me!.kart.x, me!.kart.y, me!.kart.z));
@@ -697,7 +707,7 @@ function updateRaceHud(dt: number): void {
     if (chillBeat <= 0) {
       chillBeat = 0.13;
       if (me.kart.chillTime > 0) sfx('chillNote');
-      else if (me.items.roulette > 0) sfx('tick');
+      else if (me.items.roulette > 0 && !sound.has('roulette')) sfx('tick');
     }
   }
   $('rotate').hidden = !(isTouch && innerHeight > innerWidth && mode === 'race');

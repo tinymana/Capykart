@@ -61,7 +61,8 @@ describe('netcode', () => {
         for (const msg of L.inbox.splice(0)) {
           if (msg.t === 'room' && !started && msg.state === 'lobby') {
             started = true;
-            L.send({ t: 'settings', settings: { laps: 1 } });
+            // Items off: random hits from CPUs would make the correction numbers noisy.
+            L.send({ t: 'settings', settings: { laps: 1, items: false } });
             L.send({ t: 'start' });
           }
           if (msg.t === 'start') online = new OnlineRace(track, msg, 'player-test1', { assist: true, autoRecover: true }, L.send, now);
