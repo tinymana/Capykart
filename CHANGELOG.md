@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.13.1 — Music for every cup (6 Dec 2026)
+- The CD's new soundtrack: a theme for each cup in Grand Prix (Island Speedster, Snowbound Sprint, Neon Night Drive, Carnival Kitchen Chaos, Cup of the Crystal Caves), Sneaky Silly Chase (two versions) for Balloon Battle and Lap Timer for Time Trials. Quick Race and online keep the original three tracks.
+- Trophy Ceremony plays for a win and on the podium; Nice Try, Go Again plays when you don't win. Both play once, then the menu song comes back.
+- The music speeds up a touch on the final lap.
+- The music player now uses two audio "decks" that crossfade and swap files, instead of one element per song, so iPhones only need one tap to unlock all 14 tracks.
+- Announcer recording script (`tools/voice/`), ready for the CD.
+
 ## 0.13.0 — Emotes, Mirror mode, coins, top 10 (6 Dec 2026)
 - **Quick emotes:** tap 😀 (or press 1–4) for a squeak, thumbs up, sleepy or party horn bubble over your kart. Everyone in an online race sees them; CPUs pop the odd cheeky one when they hit you or win.
 - **Mirror mode:** a new speed class (150cc speed, every course flipped left-to-right), unlocked by winning any 150cc trophy. Its own records, trophies and ghosts. Works online (host picks Mirror in the lobby).

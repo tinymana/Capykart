@@ -313,7 +313,8 @@ function startRace(courseId?: string): void {
   document.body.classList.toggle('tt', !!tt);
   unlockAudio();
   sfx('go');
-  music.play('race');
+  // Grand Prix, Time Trials and Battle get their own themes; Quick Race keeps the original three.
+  music.play('race', battleMode ? 'battle' : tt ? 'timetrial' : gp ? gp.cup : undefined);
   setupRace(false);
   resetTally();
   $('reward').innerHTML = '';
@@ -910,6 +911,7 @@ function startPodium(): void {
     .map(([n, p], i) => `<div class="${n === profile.name ? 'me' : ''}"><b>${['🥇', '🥈', '🥉'][i]}</b> ${escHtml(n)} <span>${p} pts</span></div>`)
     .join('');
   $('podiumUI').hidden = false;
+  music.play('trophy');
   sfx('finish');
   setTimeout(() => sfx('crowd'), 400);
   buzz([60, 40, 60, 40, 160]);
@@ -1138,7 +1140,7 @@ function handleEvents(): void {
       case 'chill-ready': sfx('chillReady'); hud.banner('CHILL READY!', false, 1.4); break;
       case 'chill': tally.chills++; sfx('chill'); hud.banner('CHILL MODE', false, 1.8); chase.shake = 0.2; buzz(60); break;
       case 'lap': sfx('lap'); break;
-      case 'final-lap': sfx('final'); hud.banner('FINAL LAP!'); break;
+      case 'final-lap': sfx('final'); hud.banner('FINAL LAP!'); music.setRate(1.06); break;
       case 'finish':
         sfx('finish');
         setTimeout(() => sfx('crowd'), 300);
@@ -1373,6 +1375,9 @@ function frame(now: number): void {
     $('menuBtn').textContent = online ? 'LEAVE ROOM' : 'MAIN MENU';
     $('results').hidden = false;
     $('touch').hidden = true;
+    // A short jingle: the fanfare for a win, "nice try" otherwise.
+    const me = race.player;
+    music.play(me && me.place === 1 && !me.out ? 'trophy' : 'results');
     ($('again') as HTMLButtonElement).focus({ preventScroll: true });
   }
   if (toastT > 0) {

@@ -2,6 +2,25 @@
   "_howto": "Newest first. Add an entry at the top each time you push an update; the website reads this file. tag: new | improved | fixed. Written for players, not developers.",
   "notes": [
     {
+      "version": "0.13.1",
+      "date": "2026-12-06",
+      "title": "New music for every cup",
+      "items": [
+        {
+          "tag": "new",
+          "text": "Every cup has its own theme tune in Grand Prix, plus new music for Balloon Battle and Time Trials."
+        },
+        {
+          "tag": "new",
+          "text": "A trophy fanfare when you win, and a cheerful \"nice try\" tune when you don't."
+        },
+        {
+          "tag": "improved",
+          "text": "The music speeds up a little on the final lap."
+        }
+      ]
+    },
+    {
       "version": "0.13",
       "date": "2026-12-06",
       "title": "Emotes, Mirror mode, coins and the Top 10",
