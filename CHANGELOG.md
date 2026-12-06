@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.1 — Clearer connection messages (6 Dec 2026)
+- **Fixed:** the lobby could say "Waking up the race server" forever. It now says when the server can't be reached after a while, and when the server refuses this web address (with the setting to change).
+- The server forgives spaces, quotes, capitals and trailing slashes in `ALLOWED_ORIGINS`, and logs any address it refuses.
+
 ## 0.11.0 — Capy Balloon Battle (6 Dec 2026)
 - **Balloon Battle** (Start Race → BATTLE): you and five CPU capybaras, three balloons each, in four arenas (Coconut Cove, Snow Globe, Neon Plaza, Crystal Bowl), wide rings round a themed island.
 - Any power-up hit pops a balloon; lose all three and you're out. Last capy standing wins, or most balloons (then most pops) after 2:30. Results show balloons left and pops.

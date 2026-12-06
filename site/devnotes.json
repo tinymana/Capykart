@@ -2,6 +2,17 @@
   "_howto": "Newest first. Add an entry at the top each time you push an update; the website reads this file. tag: new | improved | fixed. Written for players, not developers.",
   "notes": [
     {
+      "version": "0.11.1",
+      "date": "2026-12-06",
+      "title": "Clearer online messages",
+      "items": [
+        {
+          "tag": "fixed",
+          "text": "Multiplayer no longer says “waking up the server” forever: if the race server can't be reached, or won't accept games from this address, the lobby now says so plainly."
+        }
+      ]
+    },
+    {
       "version": "0.11",
       "date": "2026-12-06",
       "title": "Capy Balloon Battle",

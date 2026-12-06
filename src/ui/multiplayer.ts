@@ -137,9 +137,11 @@ export class Multiplayer {
     net.onMessage = (m) => this.onMessage(m);
     net.onStatus = (s) => {
       if (s === 'connecting') this.status('Connecting…');
-      else if (s === 'reconnecting') this.status(this.room ? 'Reconnecting…' : 'Waking up the race server. This can take up to a minute…');
+      else if (s === 'reconnecting')
+        this.status(this.room ? 'Reconnecting…' : net.retries > 7 ? "Still can't reach the race server. Check your internet, or try again in a few minutes." : 'Waking up the race server. This can take up to a minute…');
+      else if (s === 'blocked') this.status(`The race server doesn't accept games from ${location.host} yet. (Add ${location.origin} to ALLOWED_ORIGINS on Render.)`);
       else if (s === 'open') this.status('');
-      else if (s === 'closed' && this.room) this.status('Lost the connection. Check your internet and try again.');
+      else if (s === 'closed') this.status(this.room ? 'Lost the connection. Check your internet and try again.' : "Couldn't reach the race server. Close this and try again in a minute.");
       this.hooks.status(s);
     };
     this.net = net;
