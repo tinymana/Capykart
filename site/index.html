@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Capy Kart: Zero stress. Maximum chaos.</title>
+  <meta name="description" content="A capybara kart racer you play in your browser. 20 courses, Grand Prix, Time Trials with ghosts, online races with friends and a garage full of silly hats. Free, from Tiny Mana Studios." />
+  <meta name="theme-color" content="#2c1a6a" />
+  <meta property="og:title" content="Capy Kart" />
+  <meta property="og:description" content="Zero stress. Maximum chaos. A capybara kart racer from Tiny Mana Studios, free in your browser." />
+  <meta property="og:image" content="assets/hero.webp" />
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png" />
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="nav" id="top">
+    <a class="nav-brand" href="#top" aria-label="Capy Kart home"><img src="assets/logo.webp" alt="" width="120" height="60" /></a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#features">Features</a>
+      <a href="#courses">Courses</a>
+      <a href="#garage">Garage</a>
+      <a href="#roadmap">Roadmap</a>
+      <a href="#devnotes">Dev notes</a>
+    </nav>
+    <a class="btn btn-yuzu btn-sm" href="play/">Play now</a>
+  </header>
+
+  <section class="hero">
+    <div class="hero-bg" aria-hidden="true"><img src="assets/hero.webp" alt="" /></div>
+    <div class="hero-inner">
+      <img class="hero-logo" src="assets/logo.webp" alt="Capy Kart" width="1200" height="600" />
+      <p class="tagline">Zero stress. Maximum chaos.</p>
+      <p class="lede">The most relaxed animals on Earth, in the least relaxed race. Drift through 20 courses, throw oranges, ride a stampede and win the trophy, all in your browser.</p>
+      <div class="hero-cta">
+        <a class="btn btn-yuzu" href="play/">▶ Play now</a>
+        <button class="btn btn-glass" id="play-here" type="button">Play here</button>
+      </div>
+      <p class="hero-meta"><span class="pill">Free · phone, tablet and computer</span><span id="latest-version" class="latest"></span></p>
+    </div>
+  </section>
+
+  <section class="play-panel" id="play" hidden>
+    <div class="play-head">
+      <h2>Coconut Coast is waiting</h2>
+      <div class="play-actions">
+        <button class="btn btn-glass btn-sm" id="fullscreen" type="button">⛶ Full screen</button>
+        <button class="btn btn-glass btn-sm" id="close-game" type="button">✕ Close</button>
+      </div>
+    </div>
+    <div class="game-frame"></div>
+    <p class="fineprint">Keyboard: arrows to drive, <kbd>Space</kbd> to hop and drift, <kbd>E</kbd> item, <kbd>Q</kbd> Chill Mode. Controllers work too. On a phone, use the buttons on screen.</p>
+  </section>
+
+  <section class="features" id="features">
+    <div class="section-head">
+      <span class="eyebrow">What's in the box</span>
+      <h2>Kart racing, capybara style</h2>
+    </div>
+
+    <article class="feature">
+      <div class="feature-media"><img src="assets/drift.webp" alt="Capybaras drifting through a bend at Capy Carnival under lollipop trees" loading="lazy" /></div>
+      <div class="feature-copy">
+        <h3>Drift. Spark. Boost.</h3>
+        <p>Hop into a power slide and hold it: sparks go blue, then orange, then purple. Let go for a mini-turbo. Pull tricks off jumps, hit the glowing boost pads, tuck into a slipstream and nail a rocket start on the countdown.</p>
+        <ul class="stats">
+          <li><b>20</b><span>courses in five cups</span></li>
+          <li><b>3</b><span>speed classes: 50cc, 100cc, 150cc</span></li>
+          <li><b>12</b><span>power-ups</span></li>
+        </ul>
+      </div>
+    </article>
+
+    <article class="feature reverse">
+      <div class="feature-media"><img src="assets/volcano.webp" alt="Racers on Coconut Coast with a smoking volcano behind" loading="lazy" /></div>
+      <div class="feature-copy">
+        <h3>Oranges, ducks and stampedes</h3>
+        <p>Grab a floating Mana Crystal for a power-up: roll an Orange Bomb, fire the Coconut Cannon, send the Pelican Patrol after the leader, hide behind your Emotional Support Duck or ride the Capy Stampede. Nobody gets hurt. Somebody gets spun.</p>
+        <div class="controls">
+          <div class="ctl yuzu"><b>Chill Mode</b><span>Fill the meter with drifts, tricks and slipstreams. Then five seconds faster, grippier and untouchable.</span></div>
+          <div class="ctl blue"><b>Fair odds</b><span>The back of the pack gets the comeback items. The leader gets a banana.</span></div>
+        </div>
+      </div>
+    </article>
+
+    <article class="feature">
+      <div class="feature-media"><img src="assets/podium.webp" alt="Three capybaras celebrating on a gold, silver and bronze podium" loading="lazy" /></div>
+      <div class="feature-copy">
+        <h3>Grand Prix and trophies</h3>
+        <p>Four races, points after each, and a podium ceremony with confetti at the end. Win a trophy to unlock the next cup: Tropical, Chill, Neon, Chaos and the Mana Cup.</p>
+      </div>
+    </article>
+
+    <article class="feature reverse">
+      <div class="feature-media"><img src="assets/timetrial.webp" alt="Racing a see-through ghost of a best run on Coconut Coast" loading="lazy" /></div>
+      <div class="feature-copy">
+        <h3>Time Trials with ghosts</h3>
+        <p>Three laps, three Golden Oranges, no excuses. Race your own ghost and the world record holder's, and see where you rank in the world on every course and class.</p>
+      </div>
+    </article>
+
+    <article class="feature">
+      <div class="feature-media"><img src="assets/picker.webp" alt="Course select with cups, speed classes and world records" loading="lazy" /></div>
+      <div class="feature-copy">
+        <h3>Race your friends</h3>
+        <p>Make a room, share the 4-letter code, and up to eight friends join from any phone, tablet or computer. Empty seats fill with CPU capybaras. No accounts, no chat: just racing. Save your progress with a racer name and a 4-digit PIN.</p>
+      </div>
+    </article>
+  </section>
+
+  <section class="courses" id="courses">
+    <div class="section-head">
+      <span class="eyebrow">Five cups, twenty courses</span>
+      <h2>Where to next?</h2>
+    </div>
+    <div class="cups" id="cup-list"></div>
+  </section>
+
+  <section class="garage" id="garage">
+    <div class="section-head">
+      <span class="eyebrow">The garage</span>
+      <h2>Make it yours</h2>
+      <p class="section-lede">Build your capybara, pick one of ten karts and spend your Capy Coins on more than 100 things to wear: a yuzu on your head, a duckling buddy, flapping wings, a jetpack, galaxy fur and solid gold. Every kart has the same total stats, so rare karts are different, not better. Nothing costs real money.</p>
+    </div>
+    <div class="looks">
+      <img src="assets/look0.webp" alt="Capybara with a yuzu on its head, angel wings and a mustache" loading="lazy" />
+      <img src="assets/look1.webp" alt="Camo capybara with a duckling on its head and a jetpack" loading="lazy" />
+      <img src="assets/look2.webp" alt="Galaxy capybara in a wizard hat with a balloon" loading="lazy" />
+      <img src="assets/look3.webp" alt="Tiger-striped capybara in a frog hat with a turtle shell" loading="lazy" />
+      <img src="assets/look4.webp" alt="Zebra capybara in a space helmet with butterfly wings" loading="lazy" />
+      <img src="assets/look5.webp" alt="Solid gold capybara with a propeller beanie and a guitar" loading="lazy" />
+      <img src="assets/look6.webp" alt="Rainbow capybara in a mushroom cap with a teddy bear" loading="lazy" />
+      <img src="assets/look7.webp" alt="Leopard capybara with a bird nest and a surfboard" loading="lazy" />
+    </div>
+  </section>
+
+  <section class="roadmap" id="roadmap">
+    <div class="section-head">
+      <span class="eyebrow">Coming up</span>
+      <h2>Roadmap</h2>
+    </div>
+    <div class="road">
+      <div class="lane done">
+        <h3>Out now</h3>
+        <ul>
+          <li>20 courses, Grand Prix and trophies</li>
+          <li>50cc, 100cc and 150cc</li>
+          <li>Time Trials with ghosts and world ranks</li>
+          <li>12 power-ups and Chill Mode</li>
+          <li>Online rooms for up to 8</li>
+          <li>Capybara creator, 10 karts, 100+ cosmetics</li>
+        </ul>
+      </div>
+      <div class="lane next">
+        <h3>Next</h3>
+        <ul>
+          <li>Capy Balloon Battle in small arenas</li>
+          <li>A hazard and a shortcut on every course</li>
+          <li>Mirror mode and coins on the track</li>
+          <li>Top-10 leaderboards</li>
+        </ul>
+      </div>
+      <div class="lane later">
+        <h3>Later</h3>
+        <ul>
+          <li>Weather and night versions of courses</li>
+          <li>Replays and photo mode</li>
+          <li>Daily and weekly challenges</li>
+          <li>A tutorial race for new drivers</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="devnotes" id="devnotes">
+    <div class="section-head">
+      <span class="eyebrow">What changed</span>
+      <h2>Dev notes</h2>
+    </div>
+    <div class="note-filters" role="group" aria-label="Filter notes">
+      <button class="chip on" data-tag="all" type="button">All</button>
+      <button class="chip" data-tag="new" type="button">New</button>
+      <button class="chip" data-tag="improved" type="button">Improved</button>
+      <button class="chip" data-tag="fixed" type="button">Fixed</button>
+    </div>
+    <div id="notes" class="notes"><p class="fineprint">Loading…</p></div>
+  </section>
+
+  <section class="final-cta">
+    <h2>Ready, set, chill.</h2>
+    <a class="btn btn-yuzu" href="play/">▶ Play Capy Kart</a>
+    <p class="fineprint">Tip: on a phone or tablet, add it to your home screen and it opens full screen like an app.</p>
+  </section>
+
+  <footer class="foot">
+    <img src="assets/tinymana.webp" alt="Tiny Mana Studios" width="1200" height="307" />
+    <p>© 2026 Tiny Mana Studios. Capy Kart is an original game; all characters and art are our own.</p>
+    <p class="fineprint">No ads, no loot boxes, nothing to buy with real money. Online play stores only your racer name, look and times.</p>
+  </footer>
+
+  <script src="main.js" defer></script>
+</body>
+</html>

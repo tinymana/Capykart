@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.0 — Website (6 Dec 2026)
+- **capykart.com:** a public website with features, every course, the garage, the roadmap and player-facing dev notes (`site/`). The game moved to `/play/`.
+- The room server accepts players from capykart.com.
+
 ## 0.9.0 — The big shop update (6 Dec 2026)
 - **77 new things to buy with Capy Coins:**
   - **22 new hats:** a yuzu on your head, a duckling buddy, party hat, propeller beanie (it spins faster the quicker you go), chef hat, wizard hat, pirate hat, bunny ears, frog hat, traffic cone, pom-pom beanie, glowing halo, unicorn horn, antlers, mushroom cap, graduation cap, Santa hat, space helmet, bucket hat, bird nest (with bird), banana peel, slice of toast and a fish.
