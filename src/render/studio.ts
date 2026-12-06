@@ -81,6 +81,50 @@ export class Studio {
     this.turntable.add(this.model.root);
   }
 
+  /**
+   * A square picture of a racer for certificates: rendered off screen (the game keeps running
+   * on the main canvas) and returned as a 2D canvas with a transparent background.
+   */
+  portrait(renderer: THREE.WebGLRenderer, look: RacerLook, size = 512): HTMLCanvasElement {
+    this.show(look);
+    const bg = this.scene.background;
+    this.scene.background = null;
+    const ped = this.turntable.children[0];
+    ped.visible = false;
+    this.turntable.rotation.y = -0.55;
+    const m = this.model;
+    if (m) {
+      m.body.rotation.set(0, 0, 0);
+      m.head.rotation.set(0.05, 0.25, 0);
+    }
+    const cam = new THREE.PerspectiveCamera(26, 1, 0.1, 100);
+    cam.position.set(0, 2.4, 9.2);
+    cam.lookAt(0, 1.05, 0);
+    const rt = new THREE.WebGLRenderTarget(size, size, { samples: 4 });
+    rt.texture.colorSpace = THREE.SRGBColorSpace;
+    const prev = renderer.getRenderTarget();
+    const clear = renderer.getClearAlpha();
+    renderer.setClearAlpha(0);
+    renderer.setRenderTarget(rt);
+    renderer.clear();
+    renderer.render(this.scene, cam);
+    const px = new Uint8Array(size * size * 4);
+    renderer.readRenderTargetPixels(rt, 0, 0, size, size, px);
+    renderer.setRenderTarget(prev);
+    renderer.setClearAlpha(clear);
+    rt.dispose();
+    this.scene.background = bg;
+    ped.visible = true;
+    // WebGL rows run bottom-up.
+    const c = document.createElement('canvas');
+    c.width = c.height = size;
+    const g = c.getContext('2d')!;
+    const im = g.createImageData(size, size);
+    for (let y = 0; y < size; y++) im.data.set(px.subarray((size - 1 - y) * size * 4, (size - y) * size * 4), y * size * 4);
+    g.putImageData(im, 0, 0);
+    return c;
+  }
+
   playCelebration(): void {
     this.celebrateT = 0;
   }

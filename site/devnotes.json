@@ -2,6 +2,25 @@
   "_howto": "Newest first. Add an entry at the top each time you push an update; the website reads this file. tag: new | improved | fixed. Written for players, not developers.",
   "notes": [
     {
+      "version": "0.16",
+      "date": "2026-12-06",
+      "title": "Replays, photo mode and BRAG certificates",
+      "items": [
+        {
+          "tag": "new",
+          "text": "Watch your race again: tap REPLAY on the results screen for TV-style camera angles, slow motion and fast forward, or follow any racer."
+        },
+        {
+          "tag": "new",
+          "text": "Photo mode: pause (or open a replay), tap 📸, spin the camera round your kart and snap a picture to share."
+        },
+        {
+          "tag": "new",
+          "text": "Set a world record or a personal best, or win a trophy, and tap BRAG for a certificate with your own capybara on it to send to friends and family."
+        }
+      ]
+    },
+    {
       "version": "0.15",
       "date": "2026-12-06",
       "title": "Weather and night races",

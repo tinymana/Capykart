@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.16.0 — Replays, photo mode and BRAG certificates (6 Dec 2026)
+- **Replays:** ▶ REPLAY on the results screen plays the race back from just before GO, with a TV director cutting between chase, trackside (zooming like a real camera operator), helicopter and head-on shots. Pause, restart, ½×/1×/2×, pick a camera, or follow any racer. Works after online races too.
+- **Photo mode:** 📸 from the pause menu or a replay. Drag to orbit, pinch or scroll to zoom, switch racers, and snap a picture (with a CAPY KART mark) to share or save.
+- **BRAG:** set a world record or a Time Trial personal best, or win a Grand Prix trophy, and a BRAG button makes a certificate with your own capybara, name, course, time, class and date, ready to text, email, AirDrop or save.
+
 ## 0.15.0 — Weather and night (6 Dec 2026)
 - Every outdoor course now comes in **day, sunset, night and rain**: a low orange sun and long shadows at sunset; a starry sky, moonlight and glowing road edges at night; grey skies, falling rain, shiny wet roads and the sound of rain. Rain falls as snow on Snowy Capy Village. Kitchen Catastrophe and Crystal Caverns are indoors, and the night courses stay at night.
 - Pick it in the course picker (Surprise, Day, Sunset, Night, Rain); Surprise rolls a new sky each race. Online hosts get the same choice in the lobby, and the server picks the surprise so everyone sees the same weather.
