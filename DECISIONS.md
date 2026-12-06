@@ -22,6 +22,7 @@
 | 18 | 2026-12-05 | Races stay landscape on phones; held upright the game still plays with a wider camera and a hint to turn sideways | Master prompt asks for landscape; nobody gets stuck |
 | 19 | 2026-12-05 | Draw-call budget for phones: under ~100 per frame. Static art is merged by material at load; plain colours are baked into vertex colours | Phones are draw-call bound; procedural art is many small parts |
 | 20 | 2026-12-05 | Touch steering defaults to Buttons; Drag wheel and Tilt are options | Buttons are the most predictable first experience; tilt needs a permission prompt on iOS |
+| 21 | 2026-12-05 | Main menu is centred on every screen (was the concept's right-hand column) | CD feedback: the menu looked off-centre on iPad |
 
 ## Open questions for the CD
 1. Default CPU difficulty: Normal (current) or Easy for younger players?

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1 — Touch fixes (5 Dec 2026)
+- **Fixed:** during a race on touch screens, no button could be tapped (pause menu, results). A CSS class meant for the on-screen controls was also applied to the whole page and switched off its taps.
+- **Main menu centred** and sized to fit, so the logo is never cut off and nothing overlaps the Back/Options hints (seen on iPad in Chrome).
+
 ## 0.3.0 — Mobile first (5 Dec 2026)
 - **Lighter scene for phones:** static scenery and kart parts are merged by material and plain colours baked into vertices: about 70 draw calls in a race instead of about 300, and 87k triangles instead of 150k (cheaper palm trunks).
 - **Auto graphics** (new default): resolution adapts to hold the frame rate; shadows only on desktop. High and Battery saver remain.
