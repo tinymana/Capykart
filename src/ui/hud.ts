@@ -1,0 +1,145 @@
+import { ordinal, type Race, type Racer } from '../game/race';
+import type { Track } from '../game/track';
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+
+export function fmtTime(t: number): string {
+  if (!Number.isFinite(t) || t < 0) t = 0;
+  const m = Math.floor(t / 60);
+  const s = t - m * 60;
+  return `${m}:${s.toFixed(2).padStart(5, '0')}`;
+}
+
+/** The racing HUD: place, laps and times, speed and drift tiers, minimap, countdown, banners, results. */
+export class Hud {
+  private readonly el = {
+    hud: $('hud'),
+    place: $('place'),
+    placeOf: $('placeOf'),
+    lap: $('lap'),
+    time: $('time'),
+    best: $('best'),
+    speed: $('speed'),
+    tiers: $('tiers'),
+    count: $('count'),
+    banner: $('banner'),
+  };
+  private readonly map: HTMLCanvasElement = $('minimap');
+  private readonly mapCtx: CanvasRenderingContext2D;
+  private readonly path: Path2D;
+  private readonly toMap: (x: number, z: number) => [number, number];
+  private bannerT = 0;
+  private lastCount = '';
+
+  constructor(track: Track) {
+    this.mapCtx = this.map.getContext('2d')!;
+    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    for (const s of track.samples) {
+      minX = Math.min(minX, s.x);
+      maxX = Math.max(maxX, s.x);
+      minZ = Math.min(minZ, s.z);
+      maxZ = Math.max(maxZ, s.z);
+    }
+    const W = this.map.width;
+    const pad = 18;
+    const scale = (W - pad * 2) / Math.max(maxX - minX, maxZ - minZ);
+    const ox = (W - (maxX - minX) * scale) / 2;
+    const oy = (W - (maxZ - minZ) * scale) / 2;
+    // Flip z so the ocean (negative z) sits at the bottom of the map.
+    this.toMap = (x, z) => [ox + (x - minX) * scale, W - (oy + (z - minZ) * scale)];
+    this.path = new Path2D();
+    track.samples.forEach((s, i) => {
+      const [x, y] = this.toMap(s.x, s.z);
+      if (i === 0) this.path.moveTo(x, y);
+      else this.path.lineTo(x, y);
+    });
+    this.path.closePath();
+  }
+
+  show(on: boolean): void {
+    this.el.hud.hidden = !on;
+  }
+
+  banner(text: string, warn = false, dur = 1.6): void {
+    const b = this.el.banner;
+    b.textContent = text;
+    b.classList.toggle('warn', warn);
+    b.classList.remove('on');
+    void b.offsetWidth;
+    b.classList.add('on');
+    this.bannerT = dur;
+  }
+
+  update(race: Race, me: Racer, dt: number): string {
+    const e = this.el;
+    e.place.textContent = ordinal(me.place);
+    e.placeOf.textContent = `/ ${race.racers.length}`;
+    e.lap.textContent = `LAP ${Math.max(1, Math.min(race.opts.laps, me.lap))}/${race.opts.laps}`;
+    const lapClock = me.finished ? me.finishTime : race.clock;
+    e.time.textContent = fmtTime(Math.max(0, lapClock));
+    const best = me.lapTimes.length ? Math.min(...me.lapTimes) : 0;
+    e.best.textContent = best ? `BEST ${fmtTime(best)}` : '';
+    e.speed.textContent = String(Math.round(Math.abs(me.kart.speed) * 3.6));
+    e.tiers.className = 'tiers' + (me.kart.drifting && me.kart.tier ? ` t${me.kart.tier}` : '');
+
+    // Countdown
+    let c = '';
+    if (race.clock < 0) c = String(Math.min(3, Math.ceil(-race.clock)));
+    else if (race.clock < 0.9) c = 'GO!';
+    if (race.clock < -3) c = '';
+    if (c !== this.lastCount) {
+      e.count.textContent = c;
+      e.count.classList.remove('pop');
+      void e.count.offsetWidth;
+      if (c) e.count.classList.add('pop');
+    }
+    const changed = c !== this.lastCount ? c : '';
+    this.lastCount = c;
+
+    if (this.bannerT > 0) {
+      this.bannerT -= dt;
+      if (this.bannerT <= 0) e.banner.classList.remove('on');
+    }
+    this.drawMap(race, me);
+    return changed;
+  }
+
+  private drawMap(race: Race, me: Racer): void {
+    const g = this.mapCtx;
+    const W = this.map.width;
+    g.clearRect(0, 0, W, W);
+    g.lineJoin = 'round';
+    g.strokeStyle = 'rgba(29,18,64,.85)';
+    g.lineWidth = 13;
+    g.stroke(this.path);
+    g.strokeStyle = '#fff6e2';
+    g.lineWidth = 7;
+    g.stroke(this.path);
+    const order = [...race.racers].sort((a) => (a === me ? 1 : -1));
+    for (const r of order) {
+      const [x, y] = this.toMap(r.kart.x, r.kart.z);
+      g.beginPath();
+      g.arc(x, y, r === me ? 8 : 6, 0, Math.PI * 2);
+      g.fillStyle = r === me ? '#ffd23f' : r.look.kart;
+      g.fill();
+      g.lineWidth = 3;
+      g.strokeStyle = r === me ? '#1d1240' : '#ffffff';
+      g.stroke();
+    }
+  }
+
+  results(race: Race): void {
+    const me = race.player;
+    const rows = race.standings().map((r) => {
+      const best = r.lapTimes.length ? fmtTime(Math.min(...r.lapTimes)) : '–';
+      const estimated = r.lapTimes.length < race.opts.laps;
+      return `<tr class="${r.isPlayer ? 'me' : ''}"><td>${ordinal(r.place)}</td><td>${esc(r.name)}</td><td class="n">${estimated ? '~' : ''}${fmtTime(r.finishTime)}</td><td class="n">${best}</td></tr>`;
+    });
+    $('resultsBody').innerHTML = rows.join('');
+    $('finishPlace').textContent = me ? `${ordinal(me.place)}${me.place <= 3 ? '!' : ''}` : 'Results';
+  }
+}
+
+function esc(s: string): string {
+  return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+}
