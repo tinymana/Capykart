@@ -12,7 +12,11 @@
 | Chill Mode chord, ukulele loop, Chill ready harp, lap chime, Chill Freeze | **Final** | CD-supplied; the ukulele loop is crossfaded to repeat seamlessly |
 | Remaining synthesized sounds | PLACEHOLDER | Menu ticks and a few minor cues; `src/audio/sound.ts` falls back automatically |
 | Intro song (`public/music/intro.mp3`) | **Final** | CD-supplied, re-encoded to 128 kbps for phones |
-| Race music (`public/music/race-1..3.mp3`) | **Final** | CD-supplied, re-encoded to 128 kbps; tracks take turns race by race |
+| Race music (`public/music/race-1..3.mp3`) | **Final** | CD-supplied, re-encoded to 128 kbps; take turns in Quick Race and online |
+| Cup themes (`tropical`, `chill`, `neon`, `chaos`, `mana`.mp3) | **Final** | CD-supplied (Island Speedster, Snowbound Sprint, Neon Night Drive, Carnival Kitchen Chaos, Cup of the Crystal Caves), 128 kbps; Grand Prix |
+| Battle and Time Trial music (`battle-1/2`, `timetrial`.mp3) | **Final** | CD-supplied (Sneaky Silly Chase ×2, Lap Timer), 128 kbps |
+| Jingles (`trophy`, `results`.mp3) | **Final** | CD-supplied (Trophy Ceremony; Nice Try, Go Again), play once then hand back to the intro song |
+| Announcer voice (`tools/voice/announcer-script.md`) | **Waiting on CD** | 78-line script sent; I cut the long recording into clips by silence using `tools/voice/manifest.json` |
 
 Swapping in Meshy models: the racer model exposes `body`, `wheels`, `steerPivots`, `head` and `flames`, and cosmetics attach to the head group, so a GLB can replace `buildRacer`/`buildCapybara` without touching the simulation.
 

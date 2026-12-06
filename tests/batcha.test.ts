@@ -131,3 +131,16 @@ describe('online emotes, mirror and coins', () => {
     expect(typeof snap.c).toBe('number');
   });
 });
+
+describe('music', () => {
+  it('every cup, Battle and Time Trials has its own theme, and every file ships', async () => {
+    const { existsSync } = await import('node:fs');
+    const { MUSIC_FILES, musicPool } = await import('../src/audio/music');
+    const { CUPS } = await import('../src/game/courses');
+    for (const f of MUSIC_FILES) expect(existsSync(`public/${f}`), f).toBe(true);
+    for (const cup of CUPS) expect(musicPool('race', cup)[0]).not.toMatch(/race-\d/);
+    expect(musicPool('race', 'battle')).toHaveLength(2);
+    expect(musicPool('race', 'timetrial')).toEqual(['music/timetrial.mp3']);
+    expect(musicPool('race')).toHaveLength(3);
+  });
+});

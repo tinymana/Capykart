@@ -1,0 +1,314 @@
+[
+ {
+  "clip": "title_1",
+  "text": "Capy Kart!"
+ },
+ {
+  "clip": "title_2",
+  "text": "Let's go racing, capybaras!"
+ },
+ {
+  "clip": "welcome_back",
+  "text": "Welcome back, racer!"
+ },
+ {
+  "clip": "count_3",
+  "text": "Three!"
+ },
+ {
+  "clip": "count_2",
+  "text": "Two!"
+ },
+ {
+  "clip": "count_1",
+  "text": "One!"
+ },
+ {
+  "clip": "go_1",
+  "text": "Go!"
+ },
+ {
+  "clip": "go_2",
+  "text": "Let's go!"
+ },
+ {
+  "clip": "rocket_1",
+  "text": "Rocket start!"
+ },
+ {
+  "clip": "rocket_2",
+  "text": "What a launch!"
+ },
+ {
+  "clip": "too_early",
+  "text": "Whoa, too early!"
+ },
+ {
+  "clip": "lead_1",
+  "text": "Into the lead!"
+ },
+ {
+  "clip": "lead_2",
+  "text": "You're in first!"
+ },
+ {
+  "clip": "final_lap_1",
+  "text": "Final lap!"
+ },
+ {
+  "clip": "final_lap_2",
+  "text": "Last lap, give it everything!"
+ },
+ {
+  "clip": "gotcha_1",
+  "text": "Gotcha!"
+ },
+ {
+  "clip": "gotcha_2",
+  "text": "Direct hit!"
+ },
+ {
+  "clip": "gotcha_3",
+  "text": "Bullseye!"
+ },
+ {
+  "clip": "got_hit_1",
+  "text": "Oof, that's gotta sting!"
+ },
+ {
+  "clip": "got_hit_2",
+  "text": "Shake it off!"
+ },
+ {
+  "clip": "pelican_1",
+  "text": "Pelican to the rescue!"
+ },
+ {
+  "clip": "pelican_2",
+  "text": "Hold on tight!"
+ },
+ {
+  "clip": "chill",
+  "text": "Chill mode. Ahhh."
+ },
+ {
+  "clip": "shortcut",
+  "text": "Ooh, a shortcut!"
+ },
+ {
+  "clip": "coins_max",
+  "text": "Max coins!"
+ },
+ {
+  "clip": "hazard",
+  "text": "Watch out!"
+ },
+ {
+  "clip": "boost_pad",
+  "text": "Zoom!"
+ },
+ {
+  "clip": "finish_1st_1",
+  "text": "You win!"
+ },
+ {
+  "clip": "finish_1st_2",
+  "text": "Number one capybara!"
+ },
+ {
+  "clip": "finish_2nd",
+  "text": "Second place, so close!"
+ },
+ {
+  "clip": "finish_3rd",
+  "text": "Third place, on the podium!"
+ },
+ {
+  "clip": "finish_other_1",
+  "text": "Nice try! Go again?"
+ },
+ {
+  "clip": "finish_other_2",
+  "text": "Not bad! You'll get them next time."
+ },
+ {
+  "clip": "best_lap",
+  "text": "New best lap!"
+ },
+ {
+  "clip": "world_record",
+  "text": "A new world record!"
+ },
+ {
+  "clip": "tt_start",
+  "text": "Time trial. Beat the ghost!"
+ },
+ {
+  "clip": "tt_pb",
+  "text": "New personal best!"
+ },
+ {
+  "clip": "battle_start",
+  "text": "Balloon battle! Keep your balloons safe!"
+ },
+ {
+  "clip": "battle_pop",
+  "text": "Pop!"
+ },
+ {
+  "clip": "battle_out",
+  "text": "You're out!"
+ },
+ {
+  "clip": "battle_win",
+  "text": "Last capy standing!"
+ },
+ {
+  "clip": "battle_time",
+  "text": "Time's up!"
+ },
+ {
+  "clip": "gp_start",
+  "text": "Grand Prix! Four races, one trophy."
+ },
+ {
+  "clip": "gp_next",
+  "text": "On to the next race!"
+ },
+ {
+  "clip": "gp_champion",
+  "text": "Champion! The trophy is yours!"
+ },
+ {
+  "clip": "gp_podium",
+  "text": "Trophy time!"
+ },
+ {
+  "clip": "mirror",
+  "text": "Mirror mode! Everything's backwards!"
+ },
+ {
+  "clip": "cup_tropical",
+  "text": "The Tropical Cup!"
+ },
+ {
+  "clip": "cup_chill",
+  "text": "The Chill Cup!"
+ },
+ {
+  "clip": "cup_neon",
+  "text": "The Neon Cup!"
+ },
+ {
+  "clip": "cup_chaos",
+  "text": "The Chaos Cup!"
+ },
+ {
+  "clip": "cup_mana",
+  "text": "The Mana Cup!"
+ },
+ {
+  "clip": "online_join",
+  "text": "A new racer has joined!"
+ },
+ {
+  "clip": "online_ready",
+  "text": "Everybody ready? Here we go!"
+ },
+ {
+  "clip": "course_coconut_coast",
+  "text": "Welcome to Coconut Coast!"
+ },
+ {
+  "clip": "course_amazon_mayhem",
+  "text": "Welcome to Amazon Mayhem!"
+ },
+ {
+  "clip": "course_banana_bay",
+  "text": "Welcome to Banana Bay!"
+ },
+ {
+  "clip": "course_watermelon_falls",
+  "text": "Welcome to Watermelon Falls!"
+ },
+ {
+  "clip": "course_hot_spring_speedway",
+  "text": "Welcome to Hot Spring Speedway!"
+ },
+ {
+  "clip": "course_snowy_capy_village",
+  "text": "Welcome to Snowy Capy Village!"
+ },
+ {
+  "clip": "course_bamboo_gardens",
+  "text": "Welcome to Bamboo Gardens!"
+ },
+ {
+  "clip": "course_lazy_river_raceway",
+  "text": "Welcome to Lazy River Raceway!"
+ },
+ {
+  "clip": "course_tokyo_driftwood",
+  "text": "Welcome to Tokyo Driftwood!"
+ },
+ {
+  "clip": "course_capy_city",
+  "text": "Welcome to Capy City!"
+ },
+ {
+  "clip": "course_disco_speedway",
+  "text": "Welcome to Disco Speedway!"
+ },
+ {
+  "clip": "course_midnight_market",
+  "text": "Welcome to Midnight Market!"
+ },
+ {
+  "clip": "course_volcano_vacation",
+  "text": "Welcome to Volcano Vacation!"
+ },
+ {
+  "clip": "course_capy_carnival",
+  "text": "Welcome to Capy Carnival!"
+ },
+ {
+  "clip": "course_kitchen_catastrophe",
+  "text": "Welcome to Kitchen Catastrophe!"
+ },
+ {
+  "clip": "course_rainbow_rapids",
+  "text": "Welcome to Rainbow Rapids!"
+ },
+ {
+  "clip": "course_crystal_caverns",
+  "text": "Welcome to Crystal Caverns!"
+ },
+ {
+  "clip": "course_desert_drift",
+  "text": "Welcome to Desert Drift!"
+ },
+ {
+  "clip": "course_cloud_nine",
+  "text": "Welcome to Cloud Nine!"
+ },
+ {
+  "clip": "course_capy_castle",
+  "text": "Welcome to Capy Castle!"
+ },
+ {
+  "clip": "course_coconut_cove",
+  "text": "Welcome to Coconut Cove!"
+ },
+ {
+  "clip": "course_snow_globe",
+  "text": "Welcome to Snow Globe!"
+ },
+ {
+  "clip": "course_neon_plaza",
+  "text": "Welcome to Neon Plaza!"
+ },
+ {
+  "clip": "course_crystal_bowl",
+  "text": "Welcome to Crystal Bowl!"
+ }
+]
