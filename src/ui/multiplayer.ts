@@ -31,6 +31,8 @@ export interface MpHooks {
   lobby(): void;
   /** Connection status changed (for the in-race banner). */
   status(s: NetStatus): void;
+  /** Someone new came into the lobby. */
+  joined?(): void;
   /** Player left the room entirely. */
   left(): void;
 }
@@ -206,7 +208,9 @@ export class Multiplayer {
   private onMessage(m: S2C): void {
     if (m.t === 'room') {
       const was = this.room?.state;
+      const before = this.room?.code === m.code ? this.room.players.length : -1;
       this.room = m;
+      if (before >= 0 && m.players.length > before && m.state === 'lobby') this.hooks.joined?.();
       try {
         sessionStorage.setItem(SESSION, m.code);
       } catch {

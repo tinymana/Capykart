@@ -144,3 +144,17 @@ describe('music', () => {
     expect(musicPool('race')).toHaveLength(3);
   });
 });
+
+describe('announcer', () => {
+  it('every scripted line has its clip, and takes group by line', async () => {
+    const { existsSync } = await import('node:fs');
+    const { VOICE_CLIPS, voiceTakes } = await import('../src/audio/sound');
+    expect(VOICE_CLIPS).toHaveLength(78);
+    for (const c of VOICE_CLIPS) expect(existsSync(`public/voice/${c}.mp3`), c).toBe(true);
+    expect(voiceTakes('go')).toEqual(['go_1', 'go_2']);
+    expect(voiceTakes('gotcha')).toHaveLength(3);
+    expect(voiceTakes('finish_2nd')).toEqual(['finish_2nd']);
+    const { COURSES, ARENAS } = await import('../src/game/courses');
+    for (const c of [...COURSES, ...ARENAS]) expect(voiceTakes(`course_${c.id.replace(/-/g, '_')}`), c.id).toHaveLength(1);
+  });
+});

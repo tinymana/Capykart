@@ -9,6 +9,8 @@ export interface Settings {
   quality: 'auto' | 'high' | 'low';
   sound: boolean;
   music: boolean;
+  /** The announcer's voice. */
+  announcer: boolean;
   steering: 'buttons' | 'wheel' | 'tilt';
   vibrate: boolean;
   items: boolean;
@@ -27,6 +29,7 @@ export function loadSettings(touch: boolean): Settings {
     quality: 'auto',
     sound: true,
     music: true,
+    announcer: true,
     steering: 'buttons',
     vibrate: true,
     items: true,

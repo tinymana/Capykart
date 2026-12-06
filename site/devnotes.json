@@ -2,6 +2,25 @@
   "_howto": "Newest first. Add an entry at the top each time you push an update; the website reads this file. tag: new | improved | fixed. Written for players, not developers.",
   "notes": [
     {
+      "version": "0.14",
+      "date": "2026-12-06",
+      "title": "Meet the announcer",
+      "items": [
+        {
+          "tag": "new",
+          "text": "An announcer now calls your races: welcomes to every course, the countdown, GO!, rocket starts, taking the lead, the final lap, your item hits, pelican rescues, shortcuts, the finish and new records."
+        },
+        {
+          "tag": "new",
+          "text": "Special calls for Grand Prix cups, Mirror mode, Balloon Battle and Time Trials, and a cheer for the champion on the podium."
+        },
+        {
+          "tag": "improved",
+          "text": "Prefer it quiet? Options → Announcer turns the voice off."
+        }
+      ]
+    },
+    {
       "version": "0.13.1",
       "date": "2026-12-06",
       "title": "New music for every cup",
