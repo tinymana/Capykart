@@ -2,11 +2,25 @@
   "_howto": "Newest first. Add an entry at the top each time you push an update; the website reads this file. tag: new | improved | fixed. Written for players, not developers.",
   "notes": [
     {
+      "version": "0.10.1",
+      "date": "2026-12-06",
+      "title": "Menu fix for tablets",
+      "items": [
+        {
+          "tag": "fixed",
+          "text": "On some iPad screens the Capy Kart logo on the main menu shrank and hid behind the tagline. It now stays full size and the buttons make room instead."
+        }
+      ]
+    },
+    {
       "version": "0.10",
       "date": "2026-12-06",
       "title": "A home on the web",
       "items": [
-        { "tag": "new", "text": "Capy Kart has its own website at capykart.com, with every course, the garage, the roadmap and these dev notes. The game itself now lives at capykart.com/play." }
+        {
+          "tag": "new",
+          "text": "Capy Kart has its own website at capykart.com, with every course, the garage, the roadmap and these dev notes. The game itself now lives at capykart.com/play."
+        }
       ]
     },
     {
@@ -14,10 +28,22 @@
       "date": "2026-12-06",
       "title": "The big shop update",
       "items": [
-        { "tag": "new", "text": "77 new things to buy with Capy Coins: 22 hats (a yuzu on your head, a duckling buddy, a spinning propeller beanie, a space helmet, a fish…), 7 pairs of glasses, mustaches and beards, flower leis and medals." },
-        { "tag": "new", "text": "On your back: flapping angel, bat and butterfly wings, a jetpack with real flames, a turtle shell, a guitar, a teddy bear and a balloon that trails in the wind." },
-        { "tag": "new", "text": "Skins: dress your capybara in camo, tiger, zebra, leopard, candy stripe, pixel, rainbow, lava, galaxy or solid gold, and wrap your kart in the same prints or carbon fibre." },
-        { "tag": "improved", "text": "Customize has a new EXTRAS tab for face, neck and back items." }
+        {
+          "tag": "new",
+          "text": "77 new things to buy with Capy Coins: 22 hats (a yuzu on your head, a duckling buddy, a spinning propeller beanie, a space helmet, a fish…), 7 pairs of glasses, mustaches and beards, flower leis and medals."
+        },
+        {
+          "tag": "new",
+          "text": "On your back: flapping angel, bat and butterfly wings, a jetpack with real flames, a turtle shell, a guitar, a teddy bear and a balloon that trails in the wind."
+        },
+        {
+          "tag": "new",
+          "text": "Skins: dress your capybara in camo, tiger, zebra, leopard, candy stripe, pixel, rainbow, lava, galaxy or solid gold, and wrap your kart in the same prints or carbon fibre."
+        },
+        {
+          "tag": "improved",
+          "text": "Customize has a new EXTRAS tab for face, neck and back items."
+        }
       ]
     },
     {
@@ -25,10 +51,22 @@
       "date": "2026-12-06",
       "title": "Time Trials with ghosts",
       "items": [
-        { "tag": "new", "text": "Time Trials: race alone with three Golden Oranges, against a ghost of your best run and the world record holder's ghost." },
-        { "tag": "new", "text": "Every run is ranked worldwide. Results show your world rank, personal bests and new world records." },
-        { "tag": "improved", "text": "Scarves and capes hang down when you stop, stream out behind at speed and flutter in the garage breeze." },
-        { "tag": "improved", "text": "Rude racer names and number plates are swapped for friendly ones, so everyone can play." }
+        {
+          "tag": "new",
+          "text": "Time Trials: race alone with three Golden Oranges, against a ghost of your best run and the world record holder's ghost."
+        },
+        {
+          "tag": "new",
+          "text": "Every run is ranked worldwide. Results show your world rank, personal bests and new world records."
+        },
+        {
+          "tag": "improved",
+          "text": "Scarves and capes hang down when you stop, stream out behind at speed and flutter in the garage breeze."
+        },
+        {
+          "tag": "improved",
+          "text": "Rude racer names and number plates are swapped for friendly ones, so everyone can play."
+        }
       ]
     },
     {
@@ -36,10 +74,22 @@
       "date": "2026-12-06",
       "title": "Trophies, speed classes and boosts",
       "items": [
-        { "tag": "new", "text": "Trophy ceremony: after a Grand Prix, the top three take the podium with confetti and a cheering crowd." },
-        { "tag": "new", "text": "50cc, 100cc and 150cc. Records, best times and trophies are kept for each class." },
-        { "tag": "new", "text": "Cups now unlock in order: win a trophy to open the next cup." },
-        { "tag": "new", "text": "Boost pads on every course, and rocket starts: press the gas just as the 1 appears." }
+        {
+          "tag": "new",
+          "text": "Trophy ceremony: after a Grand Prix, the top three take the podium with confetti and a cheering crowd."
+        },
+        {
+          "tag": "new",
+          "text": "50cc, 100cc and 150cc. Records, best times and trophies are kept for each class."
+        },
+        {
+          "tag": "new",
+          "text": "Cups now unlock in order: win a trophy to open the next cup."
+        },
+        {
+          "tag": "new",
+          "text": "Boost pads on every course, and rocket starts: press the gas just as the 1 appears."
+        }
       ]
     },
     {
@@ -47,10 +97,22 @@
       "date": "2026-12-06",
       "title": "20 courses and the Grand Prix",
       "items": [
-        { "tag": "new", "text": "20 courses in five cups: Tropical, Chill, Neon, Chaos and Mana. Every one has its own hills, jumps, scenery and landmarks, and four race at night." },
-        { "tag": "new", "text": "Grand Prix: four races, points after each, and bonus coins for a top-three finish." },
-        { "tag": "new", "text": "World records: the fastest lap and fastest race on every course, with the racer's name." },
-        { "tag": "new", "text": "Online hosts pick the course. The official Tiny Mana Studios logo now appears on the title screen and menu." }
+        {
+          "tag": "new",
+          "text": "20 courses in five cups: Tropical, Chill, Neon, Chaos and Mana. Every one has its own hills, jumps, scenery and landmarks, and four race at night."
+        },
+        {
+          "tag": "new",
+          "text": "Grand Prix: four races, points after each, and bonus coins for a top-three finish."
+        },
+        {
+          "tag": "new",
+          "text": "World records: the fastest lap and fastest race on every course, with the racer's name."
+        },
+        {
+          "tag": "new",
+          "text": "Online hosts pick the course. The official Tiny Mana Studios logo now appears on the title screen and menu."
+        }
       ]
     },
     {
@@ -58,10 +120,22 @@
       "date": "2026-12-06",
       "title": "Your capybara, your kart",
       "items": [
-        { "tag": "new", "text": "The capybara creator: fur, face, hats, glasses, outfits and seven personalities that change how your capy celebrates (never how fast it goes)." },
-        { "tag": "new", "text": "Ten karts with their own looks and the same total stats, so rare karts are different, not better. Paint, wheels, spoilers, underglow, boost trails, horns and number plates." },
-        { "tag": "new", "text": "Capy Coins, licenses and twelve achievements." },
-        { "tag": "improved", "text": "Real recorded sound effects for menus, engines, drifts, boosts and every power-up, plus a ukulele loop while you're in Chill Mode." }
+        {
+          "tag": "new",
+          "text": "The capybara creator: fur, face, hats, glasses, outfits and seven personalities that change how your capy celebrates (never how fast it goes)."
+        },
+        {
+          "tag": "new",
+          "text": "Ten karts with their own looks and the same total stats, so rare karts are different, not better. Paint, wheels, spoilers, underglow, boost trails, horns and number plates."
+        },
+        {
+          "tag": "new",
+          "text": "Capy Coins, licenses and twelve achievements."
+        },
+        {
+          "tag": "improved",
+          "text": "Real recorded sound effects for menus, engines, drifts, boosts and every power-up, plus a ukulele loop while you're in Chill Mode."
+        }
       ]
     },
     {
@@ -69,10 +143,22 @@
       "date": "2026-12-05",
       "title": "Power-ups, Chill Mode and music",
       "items": [
-        { "tag": "new", "text": "Twelve power-ups from floating Mana Crystals: Orange Bomb, Coconut Cannon, Watermelon Slick, Emotional Support Duck, Golden Orange, Pelican Patrol, Capy Stampede and more. Hits spin you out; nobody gets hurt." },
-        { "tag": "new", "text": "Chill Mode: fill the meter with drifts, tricks and slipstreams, then go faster and untouchable for five seconds." },
-        { "tag": "new", "text": "Music: an intro song and three race tracks." },
-        { "tag": "new", "text": "Online multiplayer is live: private rooms for up to eight friends." }
+        {
+          "tag": "new",
+          "text": "Twelve power-ups from floating Mana Crystals: Orange Bomb, Coconut Cannon, Watermelon Slick, Emotional Support Duck, Golden Orange, Pelican Patrol, Capy Stampede and more. Hits spin you out; nobody gets hurt."
+        },
+        {
+          "tag": "new",
+          "text": "Chill Mode: fill the meter with drifts, tricks and slipstreams, then go faster and untouchable for five seconds."
+        },
+        {
+          "tag": "new",
+          "text": "Music: an intro song and three race tracks."
+        },
+        {
+          "tag": "new",
+          "text": "Online multiplayer is live: private rooms for up to eight friends."
+        }
       ]
     },
     {
@@ -80,9 +166,18 @@
       "date": "2026-12-05",
       "title": "Made for phones",
       "items": [
-        { "tag": "improved", "text": "Runs smoothly on phones and tablets, with a choice of touch buttons, drag-to-steer or tilt." },
-        { "tag": "new", "text": "Add Capy Kart to your home screen and it opens full screen like an app." },
-        { "tag": "fixed", "text": "Buttons on the pause and results screens now respond to taps." }
+        {
+          "tag": "improved",
+          "text": "Runs smoothly on phones and tablets, with a choice of touch buttons, drag-to-steer or tilt."
+        },
+        {
+          "tag": "new",
+          "text": "Add Capy Kart to your home screen and it opens full screen like an app."
+        },
+        {
+          "tag": "fixed",
+          "text": "Buttons on the pause and results screens now respond to taps."
+        }
       ]
     },
     {
@@ -90,8 +185,14 @@
       "date": "2026-12-05",
       "title": "Race your friends",
       "items": [
-        { "tag": "new", "text": "Private online rooms: share a 4-letter code and race from any device. Empty seats fill with CPU capybaras." },
-        { "tag": "new", "text": "New rivals: Sleepy Steve and Big Boy (he's heavy, and he shoves)." }
+        {
+          "tag": "new",
+          "text": "Private online rooms: share a 4-letter code and race from any device. Empty seats fill with CPU capybaras."
+        },
+        {
+          "tag": "new",
+          "text": "New rivals: Sleepy Steve and Big Boy (he's heavy, and he shoves)."
+        }
       ]
     },
     {
@@ -99,7 +200,10 @@
       "date": "2026-12-05",
       "title": "First lap",
       "items": [
-        { "tag": "new", "text": "The first playable race: you against four CPU capybaras around Coconut Coast, with drifting, mini-turbos, a jump ramp and tricks." }
+        {
+          "tag": "new",
+          "text": "The first playable race: you against four CPU capybaras around Coconut Coast, with drifting, mini-turbos, a jump ramp and tricks."
+        }
       ]
     }
   ]
