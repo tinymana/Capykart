@@ -62,7 +62,7 @@ describe('career', () => {
   it('pays coins, counts stats, unlocks achievements and licenses', () => {
     const p = newProfile();
     const r1 = applyRace(p, race({ place: 1, clean: true, tier3: 4 }));
-    expect(r1.total).toBe(20 + 100 + 25 + 8 + 50 + 100 + 100); // finished, 1st, clean, sparks, Made It, Top Capy, Smooth Operator
+    expect(r1.total).toBe(15 + 65 + 15 + 8 + 50 + 100 + 100); // finished, 1st, clean, sparks, Made It, Top Capy, Smooth Operator
     expect(p.achievements).toEqual(expect.arrayContaining(['first-finish', 'first-win', 'clean']));
     expect(p.stats.wins).toBe(1);
     for (let i = 0; i < 3; i++) applyRace(p, race({ place: 1 }));

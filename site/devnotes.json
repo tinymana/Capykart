@@ -2,6 +2,21 @@
   "_howto": "Newest first. Add an entry at the top each time you push an update; the website reads this file. tag: new | improved | fixed. Written for players, not developers.",
   "notes": [
     {
+      "version": "0.16.1",
+      "date": "2026-12-06",
+      "title": "Shop rebalance",
+      "items": [
+        {
+          "tag": "improved",
+          "text": "The shop is now more of a goal: prices are higher and races pay a little less, so the rarest hats and karts take some real racing to earn."
+        },
+        {
+          "tag": "improved",
+          "text": "Don't worry: coins you've already saved and everything you own stay exactly as they are."
+        }
+      ]
+    },
+    {
       "version": "0.16",
       "date": "2026-12-06",
       "title": "Replays, photo mode and BRAG certificates",

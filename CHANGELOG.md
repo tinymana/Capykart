@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.1 — Shop rebalance (6 Dec 2026)
+- Everything in the shop costs twice as much (hats, outfits, skins, karts, underglow), and races pay about two thirds of what they did: a win is 65 coins plus bonuses, a Grand Prix trophy 200 / 130 / 70. Filling the whole wardrobe now takes roughly three times as long.
+- Achievements pay the same as before, and coins you've already saved and items you own are untouched.
+
 ## 0.16.0 — Replays, photo mode and BRAG certificates (6 Dec 2026)
 - **Replays:** ▶ REPLAY on the results screen plays the race back from just before GO, with a TV director cutting between chase, trackside (zooming like a real camera operator), helicopter and head-on shots. Pause, restart, ½×/1×/2×, pick a camera, or follow any racer. Works after online races too.
 - **Photo mode:** 📸 from the pause menu or a replay. Drag to orbit, pinch or scroll to zoom, switch racers, and snap a picture (with a CAPY KART mark) to share or save.

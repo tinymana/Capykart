@@ -1,3 +1,4 @@
+import { PRICE_SCALE } from './cosmetics';
 import type { KartId } from './cosmetics';
 import type { KartStats } from './kart';
 
@@ -28,7 +29,7 @@ export interface KartDef {
 
 export const RATING_BUDGET = 21;
 
-export const KARTS: KartDef[] = [
+export const KARTS: KartDef[] = ([
   { id: 'chillmobile', name: 'The Chillmobile', blurb: 'Balanced starter kart', price: 0, ratings: { speed: 3, accel: 3, handling: 3, drift: 3, traction: 3, weight: 3, boost: 3 } },
   { id: 'coconut', name: 'Coconut Cruiser', blurb: 'Tropical beach buggy', price: 0, ratings: { speed: 3, accel: 4, handling: 3, drift: 2, traction: 4, weight: 2, boost: 3 } },
   { id: 'hottub', name: 'Hot Tub Express', blurb: 'A motorized wooden hot tub', price: 300, ratings: { speed: 2, accel: 3, handling: 3, drift: 4, traction: 3, weight: 4, boost: 2 } },
@@ -43,7 +44,7 @@ export const KARTS: KartDef[] = [
     ratings: { speed: 4, accel: 3, handling: 3, drift: 3, traction: 3, weight: 2, boost: 3 },
     requires: { license: 3, text: 'Gold license' },
   },
-];
+] as KartDef[]).map((k): KartDef => ({ ...k, price: k.price * PRICE_SCALE }) as KartDef);
 
 export const KART_BY_ID = Object.fromEntries(KARTS.map((k) => [k.id, k])) as Record<KartId, KartDef>;
 

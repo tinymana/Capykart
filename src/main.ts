@@ -311,7 +311,7 @@ $('opts').addEventListener('click', () => openOptions());
 const records = new Records();
 const picker = new CoursePicker(profile, records, sfx);
 const GP_POINTS = [15, 12, 10, 8, 6, 4, 3, 2];
-const GP_COINS = [300, 200, 100];
+const GP_COINS = [200, 130, 70];
 let gp: { cup: string; cc: SpeedClass; i: number; pts: Map<string, number> } | null = null;
 let podium: Podium | null = null;
 const cupCourses = (cup: string) => COURSES.filter((c) => c.cup === cup);

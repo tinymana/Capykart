@@ -77,7 +77,12 @@ export interface Option<T extends string = string> {
   price: number;
 }
 
-const o = <T extends string>(id: T, label: string, price = 0): Option<T> => ({ id, label, price });
+/**
+ * Every shop price is written at its launch value and scaled here (Dec 2026 rebalance: prices ×2
+ * and race pay about ⅔, so the full shop takes about three times as long; see DECISIONS).
+ */
+export const PRICE_SCALE = 2;
+const o = <T extends string>(id: T, label: string, price = 0): Option<T> => ({ id, label, price: price * PRICE_SCALE });
 
 export const CAPY_OPTIONS = {
   pattern: [o('none', 'Plain'), o('socks', 'Socks'), o('mask', 'Mask'), o('spots', 'Spots'), o('stripe', 'Stripe')],
@@ -142,7 +147,7 @@ export const KART_OPTIONS = {
 } as const;
 
 /** Underglow is one purchase; after that every colour is free. */
-export const GLOW_PRICE = 150;
+export const GLOW_PRICE = 150 * PRICE_SCALE;
 
 /** Key used in Profile.owned for a priced option. */
 export const ownKey = (slot: string, id: string) => `${slot}:${id}`;
