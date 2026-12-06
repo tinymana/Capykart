@@ -1,3 +1,4 @@
+import type { Weather } from '../game/weather';
 /**
  * How each course looks: sky and light, ground and water, road dressing, the tree set and the
  * landmarks. Pure data; world.ts builds it. PLACEHOLDER procedural art in a consistent palette.
@@ -55,4 +56,24 @@ export const THEMES: Record<string, Theme> = {
 
 export function themeOf(id: string): Theme {
   return THEMES[id] ?? THEMES.coconut;
+}
+
+/** A theme re-lit for the weather (see src/game/weather.ts). Ground and scenery colours stay. */
+export function weatherTheme(t: Theme, wx: Weather | 'snow'): Theme {
+  const near = (k: number) => Math.round(t.fog[1] * k);
+  const far = (k: number) => Math.round(t.fog[2] * k);
+  switch (wx) {
+    case 'sunset':
+      return { ...t, sky: ['#3a2f7a', '#ff7a5a', '#ffd38a'], fog: ['#f2a07c', near(0.9), far(0.9)], hemi: ['#ffd0b0', t.hemi[1], t.hemi[2] * 0.85], sun: ['#ffae6a', t.sun[1] * 0.9] };
+    case 'night':
+      return { ...t, night: true, sky: ['#04061a', '#0c1840', '#24306a'], fog: ['#0e1530', near(0.6), far(0.7)], hemi: ['#8aa0f0', '#1a1a30', 0.8], sun: ['#a8baff', 0.75], line: t.line === '#ffffff' || t.line === '#fff8e6' ? '#ffe28a' : t.line };
+    case 'rain':
+      return t.night
+        ? { ...t, fog: [t.fog[0], near(0.6), far(0.6)] }
+        : { ...t, sky: ['#4c5866', '#7d8a98', '#aab4be'], fog: ['#8e9aa6', near(0.5), far(0.55)], hemi: ['#c8d2dc', '#4a5050', t.hemi[2] * 0.85], sun: ['#dfe6ee', t.sun[1] * 0.45] };
+    case 'snow':
+      return { ...t, sky: ['#9aa8b8', '#c8d2dc', '#e8eef4'], fog: ['#dde4ec', near(0.5), far(0.55)], sun: ['#ffffff', t.sun[1] * 0.6] };
+    default:
+      return t;
+  }
 }

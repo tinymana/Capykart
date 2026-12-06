@@ -9,6 +9,7 @@ import { ACHIEVEMENTS, applyRace, licenseOf, LICENSES, sanitizeProfile, wearable
 import { courseKey, MIRROR, Race, speedClass, type SpeedClass, type Entrant, type RacerLook } from './game/race';
 import { Track } from './game/track';
 import { courseFor, COURSES } from './game/courses';
+import { effectiveWeather, rollWeather, type Weather } from './game/weather';
 import { Input } from './input/input';
 import { AttractCamera, ChaseCamera } from './render/camera';
 import { Effects } from './render/effects';
@@ -119,15 +120,19 @@ const puView = new PowerUpView(scene, effects);
 let hazardView = new HazardView(track);
 scene.add(hazardView.group);
 
-function loadCourse(id: string, cc: number = settings.cc): void {
+/** The weather the current world was built for (cosmetic only). */
+let weatherNow: Weather = 'day';
+function loadCourse(id: string, cc: number = settings.cc, wx: Weather = rollWeather(settings.weather, Math.random())): void {
   const def = courseFor(id, cc);
-  if (track.def === def) return;
+  if (track.def === def && wx === weatherNow) return;
+  const same = track.def === def;
   scene.remove(world.root);
   world.dispose();
-  track = new Track(def);
-  world = buildWorld(track, 'high');
+  weatherNow = wx;
+  world = buildWorld(same ? track : (track = new Track(def)), 'high', wx);
   world.sun.castShadow = renderer.shadowMap.enabled;
   mountWorld();
+  if (same) return;
   hud.setTrack(track);
   scene.remove(hazardView.group);
   hazardView.dispose();
@@ -312,6 +317,11 @@ function openPicker(): void {
     cc: settings.cc,
     setCc: (cc) => {
       settings.cc = cc;
+      saveSettings(settings);
+    },
+    weather: settings.weather,
+    setWeather: (w) => {
+      settings.weather = w;
       saveSettings(settings);
     },
     pick: (id) => {
@@ -500,10 +510,10 @@ const mp = new Multiplayer({
   },
   customize: () => openCreator('mp'),
   joined: () => say('online_join', 1),
-  preload(course, cc) {
+  preload(course, cc, wx) {
     // Build the host's chosen course behind the lobby so the race starts without a long load.
-    if (courseFor(course, cc) !== track.def) {
-      loadCourse(course, cc);
+    if (courseFor(course, cc) !== track.def || (wx ?? 'day') !== weatherNow) {
+      loadCourse(course, cc, wx ?? 'day');
       setupRace(true);
     }
   },
@@ -513,7 +523,7 @@ const mp = new Multiplayer({
   start(m) {
     unlockAudio();
     music.play('race');
-    loadCourse(m.course, m.cc);
+    loadCourse(m.course, m.cc, m.weather ?? 'day');
     online = new OnlineRace(track, m, mp.pid, { assist: settings.assist, autoRecover: settings.autoRecover }, (msg) => mp.net?.send(msg), performance.now());
     race = online.race;
     buildModels();
@@ -1275,6 +1285,7 @@ function updateRaceHud(dt: number): void {
   }
   sound.engine(me.kart.speed, me.kart.boost > 0, me.kart.drifting && !me.kart.air, mode === 'race');
   const loopPlaying = sound.chillLoop(mode === 'race' && me.kart.chillTime > 0);
+  sound.rainLoop(mode === 'race' && effectiveWeather(track.def.theme, weatherNow) === 'rain');
   if (mode === 'race') {
     chillBeat -= dt;
     if (chillBeat <= 0) {

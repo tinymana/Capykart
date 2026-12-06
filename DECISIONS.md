@@ -54,6 +54,7 @@
 | 50 | 2026-12-06 | Mirror mode is a fourth speed class (150cc speed, course flipped left-to-right), unlocked by any 150cc trophy; records keyed `course@mirror` | Mario Kart-style reward for finishing 150cc |
 | 51 | 2026-12-06 | Track coins: 30 per course, each held adds 0.8% top speed (max 10 = +8%), drop 2 when hit or rescued, worth 2 Capy Coins each (max 60) at the finish; none in Time Trials or Battle | A small, readable bonus that also feeds the shop |
 | 52 | 2026-12-06 | The announcer talks one line at a time by priority (finish and records beat item hits), skips the 3-2-1 when it opened with a welcome line, rations repeat lines (gotcha, boost pad) with cooldowns and odds, ducks the music while talking, and can be turned off in Options | Fun, not chatty |
+| 53 | 2026-12-06 | Weather (day, sunset, night, rain) is cosmetic only, so records and ghosts stay comparable; Surprise (default) is 50% day; indoor courses ignore it, night courses stay at night, rain is snow on snowy courses; online the server rolls it in the lobby so every device preloads the same sky | Variety without changing the racing |
 
 ## Open questions for the CD
 1. Default CPU difficulty: Normal (current) or Easy for younger players?
