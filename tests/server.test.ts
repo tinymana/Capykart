@@ -87,6 +87,7 @@ describe('rooms', () => {
     const { m, a, b } = setup();
     m.message(a, { t: 'settings', settings: { laps: 1 } });
     m.message(a, { t: 'start' });
+    for (const c of [a, b]) m.message(c, { t: 'loaded' });
     const start = b.last('start')!;
     expect(start.entrants).toHaveLength(8);
     expect(start.entrants.filter((e) => e.pid).map((e) => e.name)).toEqual(['Ana', 'Ben']);
@@ -117,6 +118,7 @@ describe('rooms', () => {
   it('keeps a dropped player\'s seat, drives their kart with a CPU, and hands it back on reconnect', () => {
     const { m, a, b, code } = setup();
     m.message(a, { t: 'start' });
+    for (const c of [a, b]) m.message(c, { t: 'loaded' });
     for (let i = 0; i < 60 * 6; i++) m.advance(1 / 60);
     m.disconnect(b);
     expect(a.last('room')!.players[1].connected).toBe(false);
@@ -127,6 +129,7 @@ describe('rooms', () => {
     const b2 = new Fake();
     m.message(b2, { t: 'join', code, ...hello('player-bbbb', 'Ben') });
     expect(b2.last('start')).toBeDefined();
+    m.message(b2, { t: 'loaded' });
     expect(room.race!.racers[ib].ai).toBeNull();
     // Its input counter starts again from 1 and must not be mistaken for stale input.
     m.message(b2, { t: 'input', seq: 1, s: 0.5, th: 1, br: 0, d: false });
@@ -144,8 +147,9 @@ describe('rooms', () => {
   });
 
   it('ignores stale, replayed and malformed input', () => {
-    const { m, a, code } = setup();
+    const { m, a, b, code } = setup();
     m.message(a, { t: 'start' });
+    for (const c of [a, b]) m.message(c, { t: 'loaded' });
     const room = m.rooms.get(code)!;
     m.message(a, { t: 'input', seq: 5, s: 9, th: 'x' as unknown as number, br: -3, d: true });
     const p = room.players[0];
@@ -175,6 +179,7 @@ describe('course choice and world records', () => {
     m.message(b, { t: 'settings', settings: { course: 'cloud-nine' } });
     expect(a.last('room')!.settings.course).toBe('capy-castle');
     m.message(a, { t: 'start' });
+    for (const c of [a, b]) m.message(c, { t: 'loaded' });
     expect(b.last('start')!.course).toBe('capy-castle');
   });
 
@@ -199,5 +204,26 @@ describe('course choice and world records', () => {
     // Rate limit per address for solo submissions.
     for (let i = 0; i < 20; i++) await rs.submit({ course: 'banana-bay', name: 'Spam', lap: 60, laps: 3 }, false, 'spam');
     expect(await rs.submit({ course: 'banana-bay', name: 'Spam', lap: 60, laps: 3 }, false, 'spam')).toEqual({ error: 'busy' });
+  });
+});
+
+describe('countdown waits for slow devices', () => {
+  it('holds the countdown until everyone has loaded the course (or 10 seconds pass)', () => {
+    const { m, a, b, code } = setup();
+    m.message(a, { t: 'start' });
+    const room = m.rooms.get(code)!;
+    for (let i = 0; i < 60 * 3; i++) m.advance(1 / 60);
+    expect(room.race!.clock).toBeLessThan(-3);
+    m.message(a, { t: 'loaded' });
+    for (let i = 0; i < 60; i++) m.advance(1 / 60);
+    expect(room.race!.clock).toBeLessThan(-3);
+    m.message(b, { t: 'loaded' });
+    for (let i = 0; i < 60; i++) m.advance(1 / 60);
+    expect(room.race!.clock).toBeGreaterThan(-3);
+    // A device that never reports in only holds things up for 10 seconds.
+    const s2 = setup();
+    s2.m.message(s2.a, { t: 'start' });
+    for (let i = 0; i < 60 * 12; i++) s2.m.advance(1 / 60);
+    expect(s2.m.rooms.get(s2.code)!.race!.clock).toBeGreaterThan(-3);
   });
 });

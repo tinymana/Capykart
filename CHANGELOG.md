@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.1 — Online start fix (6 Dec 2026)
+- **Fixed:** a guest on a slower device could miss the countdown and start mid-race while the host was on the line. Building a new course (and compiling its materials on the first frame) froze the guest for several seconds while the server's countdown ran on. Now the server holds the countdown until every connected player reports the course is loaded (10 s at most), clients compile all materials before reporting, and the lobby preloads the host's chosen course while everyone waits.
+- If a player's connection drops mid-race, a CPU still drives their kart until they're back (they rejoin where their kart is).
+- Protocol 7.
+
 ## 0.12.0 — Hazards, shortcuts, Rescue Pelican (6 Dec 2026)
 - **A themed hazard on every course** (two sites per lap): rollers (snowballs, coconuts, barrels, melons, cabbages, beach balls, tumbleweeds) that you can jump over; bursts (lava, steam, geysers, falling pans and boulders, crystal spikes, lightning) with a flashing red warning, always one side clear; and crossings (capybara stampede, tram, bus, disco laser) with zebra stripes and flashing lights. A hit spins you out like an item (shields, the duck and Chill Mode protect you; in Battle it pops a balloon). Hazards run off the race clock, so online they're in sync without extra data.
 - **Hidden shortcuts** on 15 of 20 courses: a packed-dirt path across the inside of a big bend, entered through a gap in the fence. Dirt is 82% of road speed (boosts ignore that), saving 30–80 m of road. Found automatically from each layout and tested by driving every one.
