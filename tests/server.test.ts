@@ -74,7 +74,7 @@ describe('rooms', () => {
     m.message(b, { t: 'settings', settings: { laps: 1 } });
     expect(a.last('room')!.settings.laps).toBe(3);
     m.message(a, { t: 'settings', settings: { laps: 1, cpuFill: false, difficulty: 'easy' } });
-    expect(a.last('room')!.settings).toEqual({ laps: 1, cpuFill: false, difficulty: 'easy' });
+    expect(a.last('room')!.settings).toEqual({ laps: 1, cpuFill: false, difficulty: 'easy', items: true });
     m.message(b, { t: 'start' });
     expect(a.last('start')).toBeUndefined();
     const c = new Fake();
@@ -107,6 +107,10 @@ describe('rooms', () => {
     const snap = a.last('snap')!;
     expect(snap.r).toHaveLength(8);
     expect(snap.ack).toBeGreaterThan(0);
+    expect(typeof snap.b).toBe('number');
+    expect(Array.isArray(snap.o)).toBe(true);
+    // CPUs used items during the race, and clients were told.
+    expect(a.inbox.some((m) => m.t === 'snap' && m.ev.some(([, t]) => t.startsWith('use:')))).toBe(true);
   });
 
   it('keeps a dropped player\'s seat, drives their kart with a CPU, and hands it back on reconnect', () => {
@@ -144,7 +148,7 @@ describe('rooms', () => {
     const room = m.rooms.get(code)!;
     m.message(a, { t: 'input', seq: 5, s: 9, th: 'x' as unknown as number, br: -3, d: true });
     const p = room.players[0];
-    expect(p.input).toEqual({ steer: 1, throttle: 0, brake: 0, drift: true });
+    expect(p.input).toEqual({ steer: 1, throttle: 0, brake: 0, drift: true, item: false, chill: false });
     m.message(a, { t: 'input', seq: 4, s: -1, th: 1, br: 0, d: false });
     expect(p.input.steer).toBe(1);
     m.message(a, 'not json at all');

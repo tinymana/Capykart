@@ -1,5 +1,7 @@
 import { ordinal, type Race, type Racer } from '../game/race';
+import { ITEM_IDS, ITEMS, type ItemId } from '../game/items';
 import type { Track } from '../game/track';
+import { iconSvg } from './icons';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -30,6 +32,8 @@ export class Hud {
   private readonly toMap: (x: number, z: number) => [number, number];
   private bannerT = 0;
   private lastCount = '';
+  private lastIcon = '';
+  private nameT = 0;
 
   constructor(track: Track) {
     this.mapCtx = this.map.getContext('2d')!;
@@ -101,7 +105,42 @@ export class Hud {
       if (this.bannerT <= 0) e.banner.classList.remove('on');
     }
     this.drawMap(race, me);
+    this.items(me, dt);
     return changed;
+  }
+
+  /** Item slot (with roulette), uses left, Chill meter, and the touch ITEM/CHILL buttons. */
+  private items(me: Racer, dt: number): void {
+    const st = me.items;
+    let icon: string = st.item ?? '';
+    if (st.roulette > 0) icon = ITEM_IDS[Math.floor(performance.now() / 80) % ITEM_IDS.length];
+    if (icon !== this.lastIcon) {
+      this.lastIcon = icon;
+      const svg = iconSvg((icon || null) as ItemId | null);
+      $('itemIcon').innerHTML = svg;
+      $('itemIconT').innerHTML = svg;
+    }
+    $('itemSlot').classList.toggle('spin', st.roulette > 0);
+    const uses = st.item && st.uses > 1 ? String(st.uses) : '';
+    $('itemUses').textContent = uses;
+    $('itemUsesT').textContent = uses;
+    const chilling = me.kart.chillTime > 0;
+    $('chillFill').style.width = `${(chilling ? me.kart.chillTime / 5 : st.chill) * 100}%`;
+    $('chillBar').classList.toggle('full', st.chill >= 1 && !chilling);
+    $('chillBar').classList.toggle('active', chilling);
+    $('chillBtn').hidden = !(st.chill >= 1 && !chilling);
+    if (this.nameT > 0) {
+      this.nameT -= dt;
+      if (this.nameT <= 0) $('itemName').classList.remove('on');
+    }
+  }
+
+  itemName(me: Racer): void {
+    if (!me.items.item) return;
+    const el = $('itemName');
+    el.textContent = ITEMS[me.items.item].name;
+    el.classList.add('on');
+    this.nameT = 2;
   }
 
   private drawMap(race: Race, me: Racer): void {

@@ -1,5 +1,6 @@
 import { CpuDriver, type CpuProfile, type Difficulty } from './ai';
 import { CHILLMOBILE, createKart, NO_INPUT, respawn, stepKart, type KartInput, type KartState, type KartStats } from './kart';
+import { freshItemState, PowerUps, type ItemState } from './powerups';
 import type { Track } from './track';
 
 /** How a racer looks. Rendering reads this; the simulation ignores it. */
@@ -35,6 +36,8 @@ export interface Racer {
   input: KartInput;
   /** Steering assist for this racer (each human picks their own). */
   assist: boolean;
+  /** Power-ups and Chill meter. */
+  items: ItemState;
   /** Visual-only offset used to smooth network corrections. */
   ox: number;
   oy: number;
@@ -49,6 +52,8 @@ export interface RaceOptions {
   assist: boolean;
   autoRecover: boolean;
   seed: number;
+  /** Item boxes and power-ups (default on). */
+  items?: boolean;
 }
 
 export type RacePhase = 'countdown' | 'racing' | 'done';
@@ -90,6 +95,7 @@ export class Race {
   clock = -COUNTDOWN;
   playerFinishedAt = -1;
   events: RaceEvent[] = [];
+  readonly pu: PowerUps | null;
 
   constructor(track: Track, entrants: Entrant[], opts: RaceOptions) {
     this.track = track;
@@ -133,12 +139,14 @@ export class Race {
         wrongWay: 0,
         input: { ...NO_INPUT },
         assist: opts.assist,
+        items: freshItemState(),
         ox: 0,
         oy: 0,
         oz: 0,
       };
     });
     this.updatePlaces();
+    this.pu = opts.items === false ? null : new PowerUps(this);
   }
 
   get player(): Racer | undefined {
@@ -216,6 +224,7 @@ export class Race {
       if (r.ai && r.wrongWay > 2) respawn(r.kart, this.track, 0);
     }
 
+    this.pu?.step(dt, racing);
     this.collide();
     this.slipstream(dt);
     this.updatePlaces();

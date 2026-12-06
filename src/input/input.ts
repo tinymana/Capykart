@@ -1,6 +1,6 @@
 import type { KartInput } from '../game/kart';
 
-export type Act = 'left' | 'right' | 'drift' | 'brake' | 'gas';
+export type Act = 'left' | 'right' | 'drift' | 'brake' | 'gas' | 'item' | 'chill';
 export type SteerMode = 'buttons' | 'wheel' | 'tilt';
 
 /** Keyboard, multi-touch buttons and gamepads, merged into one KartInput. */
@@ -15,6 +15,9 @@ export class Input {
   private tiltRaw = 0;
   private tiltCenter = 0;
   private tiltOn = false;
+  /** Short taps are held for a moment so the 30 Hz network sampling never misses them. */
+  private itemUntil = 0;
+  private chillUntil = 0;
   /** Edge-triggered menu/system presses from any device. */
   private pressed: string[] = [];
   private padPrev: boolean[] = [];
@@ -146,7 +149,7 @@ export class Input {
   takePresses(): string[] {
     const p = this.pad();
     if (p) {
-      const map: [number, string][] = [[0, 'PadA'], [1, 'PadB'], [9, 'PadStart'], [12, 'PadUp'], [13, 'PadDown'], [3, 'PadY']];
+      const map: [number, string][] = [[0, 'PadA'], [1, 'PadB'], [9, 'PadStart'], [12, 'PadUp'], [13, 'PadDown'], [8, 'PadSelect']];
       for (const [i, name] of map) {
         const down = !!p.buttons[i]?.pressed;
         if (down && !this.padPrev[i]) this.pressed.push(name);
@@ -176,6 +179,8 @@ export class Input {
     let throttle = k.has('ArrowUp') || k.has('KeyW') || t.has('gas') ? 1 : 0;
     let brake = k.has('ArrowDown') || k.has('KeyS') || t.has('brake') ? 1 : 0;
     let drift = k.has('Space') || k.has('ShiftLeft') || k.has('ShiftRight') || t.has('drift');
+    let item = k.has('KeyE') || k.has('KeyX') || t.has('item');
+    let chill = k.has('KeyQ') || k.has('KeyC') || t.has('chill');
     const p = this.pad();
     if (p) {
       const ax = p.axes[0] ?? 0;
@@ -184,9 +189,16 @@ export class Input {
       if (p.buttons[15]?.pressed) steer += 1;
       throttle = Math.max(throttle, p.buttons[0]?.pressed ? 1 : 0, p.buttons[7]?.value ?? 0);
       brake = Math.max(brake, p.buttons[1]?.pressed ? 1 : 0, p.buttons[6]?.value ?? 0);
-      drift = drift || !!(p.buttons[5]?.pressed || p.buttons[4]?.pressed || p.buttons[2]?.pressed);
+      drift = drift || !!p.buttons[5]?.pressed;
+      item = item || !!(p.buttons[4]?.pressed || p.buttons[2]?.pressed);
+      chill = chill || !!p.buttons[3]?.pressed;
     }
+    const now = performance.now();
+    if (item) this.itemUntil = now + 120;
+    if (chill) this.chillUntil = now + 120;
+    item = now < this.itemUntil;
+    chill = now < this.chillUntil;
     if (this.autoAccel && brake < 0.5) throttle = 1;
-    return { steer: Math.max(-1, Math.min(1, steer)), throttle, brake, drift };
+    return { steer: Math.max(-1, Math.min(1, steer)), throttle, brake, drift, item, chill };
   }
 }

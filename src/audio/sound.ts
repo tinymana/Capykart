@@ -155,6 +155,47 @@ export const REGISTRY = {
   final: ((s, t) => notes(s, t, [659, 784, 988, 1318], 0.09)) as Synth,
   finish: ((s, t) => notes(s, t, [523, 659, 784, 1046, 784, 1046], 0.13, 'square', 0.15)) as Synth,
   wrong: ((s, t) => notes(s, t, [330, 262], 0.15, 'square', 0.12)) as Synth,
+  // Power-ups
+  box: ((s, t) => {
+    s.tone('triangle', 700, 1400, t, 0.12, 0.14);
+    s.tone('sine', 1400, 2100, t + 0.05, 0.1, 0.08);
+  }) as Synth,
+  tick: ((s, t) => s.tone('square', 1200, 1200, t, 0.03, 0.05)) as Synth,
+  item: ((s, t) => notes(s, t, [880, 1320], 0.07, 'triangle', 0.14)) as Synth,
+  throw: ((s, t) => {
+    s.hiss(t, 0.3, 3000, 0.2);
+    s.tone('sine', 600, 300, t, 0.25, 0.1);
+  }) as Synth,
+  drop: ((s, t) => s.tone('sine', 300, 140, t, 0.2, 0.18)) as Synth,
+  splat: ((s, t) => {
+    s.hiss(t, 0.35, 1800, 0.3);
+    s.tone('sine', 1500, 600, t + 0.05, 0.25, 0.08); // a startled squeak
+  }) as Synth,
+  burst: ((s, t) => {
+    s.hiss(t, 0.5, 4000, 0.35);
+    s.tone('sine', 180, 60, t, 0.35, 0.25);
+  }) as Synth,
+  quack: ((s, t) => {
+    s.tone('sawtooth', 420, 300, t, 0.12, 0.12);
+    s.tone('sawtooth', 380, 280, t + 0.14, 0.12, 0.1);
+  }) as Synth,
+  shield: ((s, t) => notes(s, t, [784, 988, 1175, 1568], 0.05, 'sine', 0.1)) as Synth,
+  freeze: ((s, t) => notes(s, t, [2093, 1760, 2349, 1976], 0.05, 'triangle', 0.08)) as Synth,
+  sleepy: ((s, t) => s.tone('sine', 520, 180, t, 0.9, 0.12)) as Synth,
+  pelican: ((s, t) => notes(s, t, [660, 990, 660], 0.08, 'square', 0.08)) as Synth,
+  stampede: ((s, t) => {
+    for (let i = 0; i < 6; i++) s.tone('sine', 90, 50, t + i * 0.08, 0.08, 0.25);
+  }) as Synth,
+  chillReady: ((s, t) => notes(s, t, [1046, 1318, 1568, 2093], 0.06, 'triangle', 0.1)) as Synth,
+  chill: ((s, t) => {
+    // A warm major chord swelling in: everything gets very relaxed.
+    for (const f of [262, 330, 392, 523]) s.tone('triangle', f, f, t, 1.2, 0.07);
+  }) as Synth,
+  chillNote: ((s, t) => {
+    const scale = [523, 587, 659, 784, 880, 1046];
+    const f = scale[Math.floor(Math.random() * scale.length)];
+    s.tone('sine', f, f, t, 0.3, 0.05);
+  }) as Synth,
 };
 
 export type SoundName = keyof typeof REGISTRY;

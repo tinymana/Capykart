@@ -3,7 +3,7 @@ import { stepKart, type KartEvent, type KartInput } from '../game/kart';
 import { presetLook } from '../game/looks';
 import { Race, type Entrant, type RaceEvent } from '../game/race';
 import type { Track } from '../game/track';
-import { FIELD, FINISHED_BIT, FLAGS, INPUT_HZ, unpackRacer, type C2S, type ResultRow, type S2C } from './protocol';
+import { FIELD, FINISHED_BIT, FLAGS, INPUT_HZ, unpackObject, unpackRacer, type C2S, type ResultRow, type S2C } from './protocol';
 
 const STEP = 1 / 120;
 /** Remote karts are drawn this far in the past so there are always two snapshots to blend. */
@@ -20,8 +20,9 @@ interface Snap {
 /** Events the client predicts for its own kart (instant feedback). */
 const LOCAL: Set<KartEvent> = new Set(['hop', 'drift-start', 'tier1', 'tier2', 'tier3', 'boost1', 'boost2', 'boost3', 'trick', 'trick-boost', 'land', 'wall']);
 /** Events the server is the authority on for the local player. */
-const FROM_SERVER_MINE = new Set(['lap', 'final-lap', 'finish', 'bump', 'respawn']);
-const FROM_SERVER_OTHERS = new Set(['boost1', 'boost2', 'boost3', 'trick-boost', 'land']);
+const FROM_SERVER_MINE = new Set(['lap', 'final-lap', 'finish', 'bump', 'respawn', 'box', 'roulette', 'item-get', 'hit', 'blocked', 'duck-saved', 'chill', 'chill-ready']);
+const FROM_SERVER_OTHERS = new Set(['boost1', 'boost2', 'boost3', 'trick-boost', 'land', 'hit', 'chill']);
+const mineToo = (t: string) => t.startsWith('use:') || t.startsWith('hit-by-me:');
 
 const lerpAngle = (a: number, b: number, t: number) => {
   let d = b - a;
@@ -67,7 +68,7 @@ export class OnlineRace {
       // Everyone except the local player is "driven" by the server; give them a CPU tag locally.
       cpu: e.pid === myPid ? null : (CPU_ROSTER.find((c) => c.name === e.cpu) ?? CPU_ROSTER[0]),
     }));
-    this.race = new Race(track, entrants, { laps: start.laps, difficulty: start.difficulty, attract: false, assist: opts.assist, autoRecover: opts.autoRecover, seed: start.seed });
+    this.race = new Race(track, entrants, { laps: start.laps, difficulty: start.difficulty, attract: false, assist: opts.assist, autoRecover: opts.autoRecover, seed: start.seed, items: start.items });
     this.me = start.entrants.findIndex((e) => e.pid === myPid);
     this.race.racers[this.me].assist = opts.assist;
     this.race.clock = start.clock;
@@ -97,7 +98,15 @@ export class OnlineRace {
     this.snaps.push({ clock: m.clock, recv: now, r: m.r });
     if (this.snaps.length > 40) this.snaps.shift();
     for (const [racer, type] of m.ev) {
-      if (racer === -1 || (racer === this.me ? FROM_SERVER_MINE.has(type) : FROM_SERVER_OTHERS.has(type))) this.pending.push({ racer, type });
+      if (racer === -1 || (racer === this.me ? FROM_SERVER_MINE.has(type) || mineToo(type) : FROM_SERVER_OTHERS.has(type))) this.pending.push({ racer, type });
+    }
+    // Power-up world state: boxes and every projectile and hazard.
+    const pu = this.race.pu;
+    if (pu) {
+      pu.boxes.forEach((b, i) => (b.respawn = m.b & (1 << i) ? 0 : Math.max(b.respawn, 0.31)));
+      this.objAge = 0;
+      pu.objects = m.o.map(unpackObject);
+      this.placeObjects(0);
     }
 
     // Reconcile the local kart.
@@ -158,7 +167,7 @@ export class OnlineRace {
     if (this.sendAcc >= 1 / INPUT_HZ) {
       this.sendAcc %= 1 / INPUT_HZ;
       this.seq++;
-      this.send({ t: 'input', seq: this.seq, s: round(input.steer), th: round(input.throttle), br: round(input.brake), d: input.drift });
+      this.send({ t: 'input', seq: this.seq, s: round(input.steer), th: round(input.throttle), br: round(input.brake), d: input.drift, it: !!input.item, ch: !!input.chill });
     }
     if (live) {
       this.acc = Math.min(this.acc + dt, 0.25);
@@ -176,6 +185,39 @@ export class OnlineRace {
     me.oz *= fade;
 
     this.interpolate(clock - INTERP_DELAY, live);
+    this.objAge += dt;
+    this.placeObjects(this.objAge);
+  }
+
+  private objAge = 0;
+  private objBase = new Map<number, { s: number; d: number }>();
+
+  /** Projectiles move between snapshots by their own speed (pelicans home on their target). */
+  private placeObjects(age: number): void {
+    const pu = this.race.pu;
+    if (!pu) return;
+    const tr = this.track;
+    if (age === 0) this.objBase = new Map(pu.objects.map((o) => [o.id, { s: o.s, d: o.d }]));
+    for (const o of pu.objects) {
+      const base = this.objBase.get(o.id);
+      if (!base) continue;
+      if (o.type === 'pelican') {
+        const t = this.race.racers[o.target];
+        if (t) {
+          o.s = t.kart.s - Math.max(0, 6 - age * 40);
+          o.d = t.kart.d;
+        }
+      } else {
+        o.s = tr.wrap(base.s + o.vs * age);
+        o.d = base.d + o.vd * age;
+      }
+      const smp = tr.at(o.s);
+      const lim = smp.w / 2 + (smp.bridge ? 0.3 : 2);
+      const d = Math.max(-lim, Math.min(lim, o.d));
+      o.x = smp.x + smp.rx * d;
+      o.z = smp.z + smp.rz * d;
+      o.y = smp.y + (o.type === 'pelican' ? 2.5 : 0);
+    }
   }
 
   private interpolate(at: number, live: boolean): void {

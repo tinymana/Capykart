@@ -11,6 +11,7 @@ import { Input } from './input/input';
 import { AttractCamera, ChaseCamera } from './render/camera';
 import { Effects } from './render/effects';
 import { buildRacer, poseRacer, rearTyres, type RacerModel } from './render/models';
+import { PowerUpView } from './render/powerups';
 import { buildWorld } from './render/world';
 import { OnlineRace } from './net/online';
 import { Hud } from './ui/hud';
@@ -47,6 +48,7 @@ const world = buildWorld(track, 'high');
 const effects = new Effects(world.scene);
 const chase = new ChaseCamera(camera);
 const attractCam = new AttractCamera(camera);
+const puView = new PowerUpView(world.scene, effects);
 
 // --- Graphics quality: Auto adapts resolution to hold the frame rate (older phones). ---
 let pixelCap = 1;
@@ -98,6 +100,7 @@ function setupRace(attract: boolean): void {
     assist: settings.assist,
     autoRecover: settings.autoRecover,
     seed: (Math.random() * 1e9) | 0,
+    items: attract ? true : settings.items,
   });
   if (attract) {
     // Fast-forward so the title opens mid-race with the pack spread out.
@@ -115,6 +118,7 @@ function buildModels(): void {
   });
   spins = race.racers.map(() => ({ a: 0 }));
   chase.reset();
+  puView.reset(race);
 }
 
 // --- Menus ---
@@ -324,6 +328,7 @@ const OPTS: OptDef[] = [
   { key: 'autoAccel', label: 'Auto-accelerate', vals: [{ v: true, l: 'On' }, { v: false, l: 'Off' }] },
   { key: 'assist', label: 'Steering assist', vals: [{ v: true, l: 'On' }, { v: false, l: 'Off' }] },
   { key: 'autoRecover', label: 'Auto recovery', vals: [{ v: true, l: 'On' }, { v: false, l: 'Off' }] },
+  { key: 'items', label: 'Items (Quick Race)', vals: [{ v: true, l: 'On' }, { v: false, l: 'Off' }] },
   { key: 'difficulty', label: 'CPU difficulty', vals: DIFFICULTIES.map((d) => ({ v: d.id as Difficulty, l: d.label })) },
   { key: 'quality', label: 'Graphics', vals: [{ v: 'auto', l: 'Auto' }, { v: 'high', l: 'High' }, { v: 'low', l: 'Battery saver' }] },
   { key: 'steering', label: 'Touch steering', vals: [{ v: 'buttons', l: 'Buttons' }, { v: 'wheel', l: 'Drag wheel' }, { v: 'tilt', l: 'Tilt' }] },
@@ -390,8 +395,21 @@ function handleEvents(): void {
         effects.burst(v3, r.kart.boostTier || 1);
       }
       if (ev.type === 'land') effects.landingPuff(v3.set(r.kart.x, r.kart.y, r.kart.z));
+      if (ev.type === 'hit') effects.stars(v3.set(r.kart.x, r.kart.y + 1.5, r.kart.z));
     }
-    if (mode !== 'race' || (!mine && ev.racer !== -1)) continue;
+    if (mode !== 'race') continue;
+    if (ev.type === 'burst' && me) sfx('burst');
+    if (!mine && ev.racer !== -1) continue;
+    if (ev.type.startsWith('use:')) {
+      const id = ev.type.slice(4);
+      sfx(id === 'duck' ? 'quack' : id === 'bubble' ? 'shield' : id === 'freeze' ? 'freeze' : id === 'sleepy' ? 'sleepy' : id === 'pelican' ? 'pelican' : id === 'stampede' ? 'stampede' : id === 'golden' ? 'boost' : id === 'slick' || id === 'bananas' ? 'drop' : 'throw');
+      if (id === 'golden' || id === 'stampede') chase.shake = 0.2;
+      continue;
+    }
+    if (ev.type.startsWith('hit-by-me:')) {
+      hud.banner('GOTCHA!', false, 1);
+      continue;
+    }
     switch (ev.type) {
       case 'go': sfx('go'); buzz(40); break;
       case 'hop': sfx('hop'); break;
@@ -404,6 +422,13 @@ function handleEvents(): void {
       case 'wall': sfx('wall'); chase.shake = 0.25; buzz(35); break;
       case 'bump': sfx('bump'); buzz(20); break;
       case 'respawn': hud.banner('Back on track!'); break;
+      case 'box': sfx('box'); break;
+      case 'item-get': sfx('item'); hud.itemName(me!); break;
+      case 'hit': sfx('splat'); chase.shake = 0.35; buzz([30, 30, 60]); break;
+      case 'blocked': sfx('shield'); hud.banner('BLOCKED!', false, 1); break;
+      case 'duck-saved': sfx('quack'); hud.banner('Saved by the duck!', false, 1.4); break;
+      case 'chill-ready': sfx('chillReady'); hud.banner('CHILL READY!', false, 1.4); break;
+      case 'chill': sfx('chill'); hud.banner('CHILL MODE', false, 1.8); chase.shake = 0.2; buzz(60); break;
       case 'lap': sfx('lap'); break;
       case 'final-lap': sfx('final'); hud.banner('FINAL LAP!'); break;
       case 'finish':
@@ -443,6 +468,7 @@ function displayKart(r: Race['racers'][number]): KartState {
 }
 
 let wrongShown = false;
+let chillBeat = 0;
 function updateRaceHud(dt: number): void {
   const me = race.player!;
   const changed = hud.update(race, me, dt);
@@ -456,6 +482,14 @@ function updateRaceHud(dt: number): void {
     if (me.wrongWay === 0) wrongShown = false;
   }
   sound.engine(me.kart.speed, me.kart.boost > 0, me.kart.drifting && !me.kart.air, mode === 'race');
+  if (mode === 'race') {
+    chillBeat -= dt;
+    if (chillBeat <= 0) {
+      chillBeat = 0.13;
+      if (me.kart.chillTime > 0) sfx('chillNote');
+      else if (me.items.roulette > 0) sfx('tick');
+    }
+  }
   $('rotate').hidden = !(isTouch && innerHeight > innerWidth && mode === 'race');
 }
 
@@ -516,7 +550,7 @@ function frame(now: number): void {
       else if (p === 'Escape' || p === 'Backspace' || p === 'KeyB' || p === 'PadB') closeHub();
     } else if (mode === 'race') {
       if (p === 'Escape' || p === 'KeyP' || p === 'PadStart') pause(true);
-      if (!online && (p === 'KeyR' || p === 'PadY') && race.phase === 'racing' && race.player && !race.player.finished) respawn(race.player.kart, track);
+      if (!online && (p === 'KeyR' || p === 'PadSelect') && race.phase === 'racing' && race.player && !race.player.finished) respawn(race.player.kart, track);
     } else if (mode === 'paused') {
       if (p === 'Escape' || p === 'KeyP' || p === 'PadStart' || p === 'PadB') pause(false);
     } else if (mode === 'results') {
@@ -542,6 +576,7 @@ function frame(now: number): void {
   }
 
   poseAll(t, dt);
+  puView.update(race, models, t, dt);
   effects.update(dt);
   const me = race.player;
   if (me && (mode === 'race' || mode === 'paused' || mode === 'results')) {

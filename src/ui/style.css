@@ -245,3 +245,33 @@ html, body { height: 100dvh; }
   .btns button { min-height: 40px; }
   .btns .go { min-height: 48px; }
 }
+
+/* Power-ups HUD */
+.itemhud { position: absolute; left: calc(18px + var(--safe-l)); top: calc(clamp(64px, 10vw, 104px) + var(--safe-t)); display: grid; gap: 8px; justify-items: start; }
+.itemslot { position: relative; width: 74px; height: 74px; border-radius: 18px; border: 4px solid #fff; background: rgba(29,18,64,.6); box-shadow: 0 4px 0 var(--ol); display: grid; place-items: center; }
+.itemslot .icon svg, .itembtn .icon svg { width: 52px; height: 52px; display: block; }
+.itemslot.spin .icon { animation: wob .12s linear infinite; }
+@keyframes wob { 50% { transform: scale(.85) rotate(12deg); } }
+.itemslot .uses, .itembtn .uses { position: absolute; right: -6px; bottom: -6px; min-width: 24px; height: 24px; border-radius: 12px; background: var(--yuzu); color: var(--ol); font-size: 16px; text-shadow: none; display: grid; place-items: center; border: 2px solid var(--ol); }
+.itemslot .uses:empty, .itembtn .uses:empty { display: none; }
+.itemhud kbd { position: absolute; left: -6px; top: -8px; font: 400 12px "Lilita One", sans-serif; background: #fff; color: var(--ol); border-radius: 6px; padding: 1px 5px; text-shadow: none; }
+.chillbar { position: relative; width: 150px; height: 22px; border-radius: 11px; border: 3px solid #fff; background: rgba(29,18,64,.6); overflow: hidden; }
+.chillbar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; background: linear-gradient(90deg, #ffcf4a, #ffe98a); }
+.chillbar span { position: relative; display: block; text-align: center; font-size: 14px; line-height: 16px; }
+.chillbar kbd { left: auto; right: -2px; top: -2px; }
+.chillbar.full { box-shadow: 0 0 14px #ffd23f; animation: glowp 0.8s ease-in-out infinite alternate; }
+.chillbar.active i { background: linear-gradient(90deg, #fff1a0, #ffd23f, #fff1a0); background-size: 200% 100%; animation: shimmer 0.6s linear infinite; }
+@keyframes glowp { to { box-shadow: 0 0 26px #ffd23f; } }
+@keyframes shimmer { to { background-position: 200% 0; } }
+.itemname { font-size: 15px; min-height: 1em; opacity: 0; transition: opacity .3s; white-space: nowrap; }
+.itemname.on { opacity: 1; }
+body.touchui .itemslot, body.touchui .itemhud kbd { display: none; }
+body.touchui .chillbar { width: 120px; }
+.touch .right { grid-template-columns: auto auto; }
+.touch .itembtn { position: relative; grid-column: 1; grid-row: 1; width: clamp(76px, 11vw, 96px); height: clamp(76px, 11vw, 96px); border-radius: 50%; display: grid; place-items: center; background: rgba(122,75,224,.5); }
+.touch .itembtn .icon svg { width: 60%; height: 60%; margin: auto; }
+.touch .small { grid-column: 1; }
+.touch .big { grid-column: 2; grid-row: 1 / span 3; align-self: end; }
+.touch .chillbtn { position: absolute; right: calc(16px + var(--safe-r)); bottom: calc(clamp(118px, 17vw, 150px) + var(--safe-b)); width: 104px; height: 52px; border-radius: 26px; background: linear-gradient(#ffe98a, #ffb31f); color: var(--ol); text-shadow: none; font-size: 22px; animation: glowp .8s ease-in-out infinite alternate; }
+@media (max-height: 400px) { .touch .itembtn { width: 72px; height: 72px; } .itemhud { top: calc(58px + var(--safe-t)); } }
+.touch .itembtn .icon:empty::after { content: "ITEM"; font: 400 16px "Lilita One", sans-serif; opacity: .8; }

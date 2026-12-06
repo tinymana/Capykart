@@ -5,7 +5,7 @@ import { Race, type Entrant, type Racer } from '../src/game/race';
 import { Track } from '../src/game/track';
 import { COCONUT_COAST } from '../src/game/tracks';
 import {
-  cleanName, CODE_ALPHABET, CODE_LENGTH, MAX_PLAYERS, packRacer, PROTOCOL, SNAP_HZ,
+  cleanName, CODE_ALPHABET, CODE_LENGTH, MAX_PLAYERS, packBoxes, packObject, packRacer, PROTOCOL, SNAP_HZ,
   type C2S, type EntrantInfo, type LobbyPlayer, type RoomSettings, type RoomState, type S2C,
 } from '../src/net/protocol';
 
@@ -52,7 +52,7 @@ export class Room {
   readonly code: string;
   readonly players: Player[] = [];
   state: RoomState = 'lobby';
-  settings: RoomSettings = { laps: 3, cpuFill: true, difficulty: 'normal' };
+  settings: RoomSettings = { laps: 3, cpuFill: true, difficulty: 'normal', items: true };
   race: Race | null = null;
   entrants: EntrantInfo[] = [];
   private seed = 0;
@@ -79,7 +79,7 @@ export class Room {
 
   private sendStart(p: Player): void {
     if (!this.race) return;
-    p.conn?.send({ t: 'start', seed: this.seed, entrants: this.entrants, laps: this.settings.laps, difficulty: this.settings.difficulty, clock: this.race.clock });
+    p.conn?.send({ t: 'start', seed: this.seed, entrants: this.entrants, laps: this.settings.laps, difficulty: this.settings.difficulty, clock: this.race.clock, items: this.settings.items });
   }
 
   /** Add or re-attach a player. Returns an error code or null. */
@@ -175,6 +175,7 @@ export class Room {
           if (s.laps !== undefined) this.settings.laps = [1, 3, 5].includes(Number(s.laps)) ? Number(s.laps) : this.settings.laps;
           if (s.cpuFill !== undefined) this.settings.cpuFill = !!s.cpuFill;
           if (s.difficulty !== undefined && DIFFICULTIES.some((d) => d.id === s.difficulty)) this.settings.difficulty = s.difficulty;
+          if (s.items !== undefined) this.settings.items = !!s.items;
           this.broadcastRoom();
         }
         break;
@@ -190,7 +191,7 @@ export class Room {
         const seq = num(m.seq, 0, 2 ** 31) | 0;
         if (seq <= p.lastSeq) break; // stale or replayed
         p.lastSeq = seq;
-        p.input = { steer: num(m.s, -1, 1), throttle: num(m.th, 0, 1), brake: num(m.br, 0, 1), drift: !!m.d };
+        p.input = { steer: num(m.s, -1, 1), throttle: num(m.th, 0, 1), brake: num(m.br, 0, 1), drift: !!m.d, item: !!m.it, chill: !!m.ch };
         break;
       }
       case 'leave':
@@ -225,6 +226,7 @@ export class Room {
       assist: true,
       autoRecover: true,
       seed: this.seed,
+      items: this.settings.items,
     });
     this.race.racers.forEach((r, i) => {
       const pid = this.entrants[i].pid;
@@ -296,16 +298,18 @@ export class Room {
     while (this.acc >= STEP) {
       this.acc -= STEP;
       race.step(STEP, (r) => byRacer.get(r.id)?.input ?? NONE);
-      for (const e of race.events) if (KEEP.has(e.type)) this.events.push([e.racer, e.type]);
+      for (const e of race.events) if (KEEP.has(e.type) || e.type.startsWith('use:') || e.type.startsWith('hit-by-me:')) this.events.push([e.racer, e.type]);
       if (race.phase === 'done') break;
     }
     this.snapAcc += dt;
     if (this.snapAcc >= SNAP_EVERY || race.phase === 'done') {
       this.snapAcc = 0;
       const r = race.racers.map(packRacer);
+      const o = race.pu ? race.pu.objects.map(packObject) : [];
+      const b = race.pu ? packBoxes(race.pu.boxes) : 0;
       const ev = this.events;
       this.events = [];
-      for (const p of byRacer.values()) p.conn?.send({ t: 'snap', clock: Math.round(race.clock * 1000) / 1000, ack: p.lastSeq, r, ev });
+      for (const p of byRacer.values()) p.conn?.send({ t: 'snap', clock: Math.round(race.clock * 1000) / 1000, ack: p.lastSeq, r, ev, o, b });
     }
     if (race.phase === 'done') {
       this.state = 'results';
@@ -318,7 +322,10 @@ export class Room {
 }
 
 /** Server-side events worth telling clients about (the rest they predict themselves). */
-const KEEP = new Set(['go', 'lap', 'final-lap', 'finish', 'bump', 'wall', 'respawn', 'boost1', 'boost2', 'boost3', 'trick-boost', 'land']);
+const KEEP = new Set([
+  'go', 'lap', 'final-lap', 'finish', 'bump', 'wall', 'respawn', 'boost1', 'boost2', 'boost3', 'trick-boost', 'land',
+  'box', 'roulette', 'item-get', 'hit', 'blocked', 'duck-saved', 'chill', 'chill-ready', 'burst', 'cleared',
+]);
 
 export class RoomManager {
   readonly rooms = new Map<string, Room>();

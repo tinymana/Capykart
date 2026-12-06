@@ -98,6 +98,11 @@ function dot(): THREE.Texture {
 export const TIER_COLORS = [new THREE.Color('#ffffff'), new THREE.Color('#4fc3ff'), new THREE.Color('#ffa41c'), new THREE.Color('#ff4fd8')];
 const SAND = new THREE.Color('#e9cf94');
 const SMOKE = new THREE.Color('#f4f1ea');
+const CITRUS = new THREE.Color('#ffa41c');
+const LEAF = new THREE.Color('#7ee06a');
+const MIST = new THREE.Color('#ffe0a0');
+const STAR = new THREE.Color('#fff36a');
+const GOLD = new THREE.Color('#ffd23f');
 const CONFETTI = ['#ffd23f', '#ff4f6d', '#4fc3ff', '#7ee06a', '#b98bff'].map((c) => new THREE.Color(c));
 
 export class Effects {
@@ -136,6 +141,25 @@ export class Effects {
       const q = p.clone().add(new THREE.Vector3((Math.random() - 0.5) * 10, 6 + Math.random() * 4, (Math.random() - 0.5) * 10));
       this.confetti.emit(q, c, 0, 2, 0, 3, 3.5);
     }
+  }
+
+  /** Orange Bomb burst: a puff of citrus. */
+  citrus(p: THREE.Vector3): void {
+    for (let i = 0; i < 40; i++) this.sparks.emit(p, i % 3 ? CITRUS : LEAF, 0, 4, 0, 7, 0.6);
+    for (let i = 0; i < 10; i++) this.dust.emit(p, MIST, 0, 1.5, 0, 3, 0.9);
+  }
+
+  poof(p: THREE.Vector3): void {
+    for (let i = 0; i < 12; i++) this.dust.emit(p, SMOKE, 0, 1.5, 0, 2.5, 0.6);
+  }
+
+  /** Stars when a kart is hit. */
+  stars(p: THREE.Vector3): void {
+    for (let i = 0; i < 18; i++) this.sparks.emit(p, STAR, 0, 5, 0, 4, 0.7);
+  }
+
+  sparkle(p: THREE.Vector3): void {
+    this.sparks.emit(p, GOLD, 0, 1.5, 0, 0.6, 0.6);
   }
 
   update(dt: number): void {

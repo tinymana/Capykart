@@ -68,7 +68,7 @@ export class Multiplayer {
       if (!b || !this.isHost) return;
       const k = b.dataset.k!;
       const v = b.dataset.v!;
-      this.net?.send({ t: 'settings', settings: k === 'laps' ? { laps: Number(v) } : k === 'cpuFill' ? { cpuFill: v === '1' } : { difficulty: v as never } });
+      this.net?.send({ t: 'settings', settings: k === 'laps' ? { laps: Number(v) } : k === 'cpuFill' ? { cpuFill: v === '1' } : k === 'items' ? { items: v === '1' } : { difficulty: v as never } });
       this.hooks.sfx('menu');
     });
     for (const id of ['mpLooks', 'lobbyLooks']) {
@@ -270,6 +270,7 @@ export class Multiplayer {
       `<div class="seg">${opts.map(([v, l]) => `<button data-k="${k}" data-v="${v}" class="${v === cur ? 'on' : ''}" ${host ? '' : 'disabled'}>${l}</button>`).join('')}</div>`;
     $('lobbyOpts').innerHTML = [
       `<div class="opt"><span>Laps</span>${seg('laps', [['1', '1'], ['3', '3'], ['5', '5']], String(r.settings.laps))}</div>`,
+      `<div class="opt"><span>Items</span>${seg('items', [['1', 'On'], ['0', 'Off']], r.settings.items ? '1' : '0')}</div>`,
       `<div class="opt"><span>Fill seats with CPUs</span>${seg('cpuFill', [['1', 'On'], ['0', 'Off']], r.settings.cpuFill ? '1' : '0')}</div>`,
       `<div class="opt"><span>CPU difficulty</span>${seg('difficulty', DIFFICULTIES.map((d) => [d.id, d.label]), r.settings.difficulty)}</div>`,
     ].join('');
