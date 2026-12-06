@@ -102,6 +102,9 @@ export class NetClient {
   }
 }
 
+/** The studio's hosted room server (Render). */
+export const LIVE_SERVER = 'wss://capykart-server.onrender.com';
+
 /** Where the room server lives: ?server= override, saved choice, build setting, or local dev. */
 export function serverUrl(): string {
   try {
@@ -119,7 +122,7 @@ export function serverUrl(): string {
   if (built) return built;
   const h = location.hostname;
   if (h === 'localhost' || h === '127.0.0.1' || /^\d+\.\d+\.\d+\.\d+$/.test(h) || h.endsWith('.local')) return `ws://${h}:8787`;
-  return '';
+  return LIVE_SERVER;
 }
 
 /** A stable anonymous id for this device, so a dropped player gets their seat back. */

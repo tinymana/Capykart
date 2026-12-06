@@ -24,6 +24,8 @@ Phones on the same Wi-Fi: open the dev URL that Vite prints with `--host`; the g
 
 ## Hosting the room server
 
+**Live:** `wss://capykart-server.onrender.com` (Render, free plan; health check at https://capykart-server.onrender.com/health). The game uses it by default (`LIVE_SERVER` in `src/net/client.ts`); the `CAPYKART_SERVER_URL` repository variable overrides it.
+
 The game itself stays on GitHub Pages. The room server is one small Node process holding rooms in memory.
 
 1. **Deploy the server.**

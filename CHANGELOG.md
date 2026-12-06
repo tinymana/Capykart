@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.1 — Online switched on (5 Dec 2026)
+- The live game now connects to the studio's room server at `capykart-server.onrender.com`. Multiplayer rooms work from any device.
+
 ## 0.4.0 — Power-ups and Chill Mode (5 Dec 2026)
 - **Item boxes:** floating, spinning Mana Crystals (an original design) in four rows around Coconut Coast; they pop back three seconds after you take one.
 - **All 12 power-ups from the brief:** Orange Bomb (rolls ahead and bursts), Coconut Cannon (bounces fence to fence), Watermelon Slick, Emotional Support Duck (takes one hit), Hot Spring Shield, Golden Orange (huge boost), Pelican Patrol (swoops on the racer ahead), Capy Stampede (charge with the herd, clearing hazards and bumping karts), Banana Bunch (×3), Sleepy Cloud (everyone ahead gets drowsy), Bamboo Barrage (×3), Chill Freeze (slows racers near you). Hits spin a kart out; nobody gets hurt.
