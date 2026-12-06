@@ -10,12 +10,14 @@ import type { Racer } from '../game/race';
  * and steering input. Everything about the race comes from the server.
  */
 
-export const PROTOCOL = 3;
+export const PROTOCOL = 4;
 export const MAX_PLAYERS = 8;
 export const SNAP_HZ = 20;
 export const INPUT_HZ = 30;
 
 export interface RoomSettings {
+  /** Course id (see src/game/courses.ts). */
+  course: string;
   laps: number;
   cpuFill: boolean;
   difficulty: Difficulty;
@@ -62,7 +64,7 @@ export type C2S =
 
 export type S2C =
   | { t: 'room'; code: string; you: string; state: RoomState; players: LobbyPlayer[]; settings: RoomSettings }
-  | { t: 'start'; seed: number; entrants: EntrantInfo[]; laps: number; difficulty: Difficulty; clock: number; items: boolean }
+  | { t: 'start'; seed: number; course: string; entrants: EntrantInfo[]; laps: number; difficulty: Difficulty; clock: number; items: boolean }
   | { t: 'snap'; clock: number; ack: number; r: number[][]; ev: [number, string][]; o: number[][]; b: number }
   | { t: 'results'; rows: ResultRow[] }
   | { t: 'error'; code: 'no-room' | 'full' | 'started' | 'bad' | 'version' | 'busy'; msg: string }

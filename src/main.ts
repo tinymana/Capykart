@@ -8,7 +8,7 @@ import { cpuLook } from './game/looks';
 import { ACHIEVEMENTS, applyRace, licenseOf, LICENSES, sanitizeProfile, wearable, type Profile, type RaceSummary } from './game/profile';
 import { Race, type Entrant, type RacerLook } from './game/race';
 import { Track } from './game/track';
-import { COCONUT_COAST } from './game/tracks';
+import { courseById, COURSES } from './game/courses';
 import { Input } from './input/input';
 import { AttractCamera, ChaseCamera } from './render/camera';
 import { Effects } from './render/effects';
@@ -18,8 +18,10 @@ import { Studio } from './render/studio';
 import { buildWorld } from './render/world';
 import { Creator } from './ui/creator';
 import { Cloud, CLOUD_ERRORS } from './net/cloud';
+import { Records } from './net/records';
+import { CoursePicker } from './ui/courses';
 import { OnlineRace } from './net/online';
-import { Hud } from './ui/hud';
+import { fmtTime, Hud } from './ui/hud';
 import { Multiplayer } from './ui/multiplayer';
 import { loadSettings, saveSettings, type Settings } from './ui/settings';
 
@@ -66,7 +68,7 @@ const playerLook = (): RacerLook => wearable(profile);
 // --- Boot ---
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 const settings: Settings = loadSettings(isTouch);
-const track = new Track(COCONUT_COAST);
+let track = new Track(COURSES[0]);
 const input = new Input();
 input.autoAccel = settings.autoAccel;
 input.steerMode = settings.steering;
@@ -91,11 +93,31 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 const camera = new THREE.PerspectiveCamera(66, 1, 0.3, 2400);
-const world = buildWorld(track, 'high');
-const effects = new Effects(world.scene);
+/** One scene for the whole game; each course's scenery is a group that is swapped in and out. */
+const scene = new THREE.Scene();
+let world = buildWorld(track, 'high');
+function mountWorld(): void {
+  scene.add(world.root);
+  scene.background = world.background;
+  scene.fog = world.fog;
+}
+mountWorld();
+const effects = new Effects(scene);
 const chase = new ChaseCamera(camera);
 const attractCam = new AttractCamera(camera);
-const puView = new PowerUpView(world.scene, effects);
+const puView = new PowerUpView(scene, effects);
+
+/** Switch courses: new track, scenery and minimap. Karts and effects carry over. */
+function loadCourse(id: string): void {
+  if (track.def.id === id) return;
+  scene.remove(world.root);
+  world.dispose();
+  track = new Track(courseById(id));
+  world = buildWorld(track, 'high');
+  world.sun.castShadow = renderer.shadowMap.enabled;
+  mountWorld();
+  hud.setTrack(track);
+}
 
 // --- Graphics quality: Auto adapts resolution to hold the frame rate (older phones). ---
 let pixelCap = 1;
@@ -109,7 +131,7 @@ function applyQuality(): void {
   const shadows = q === 'high' || (q === 'auto' && !isTouch);
   renderer.shadowMap.enabled = shadows;
   world.sun.castShadow = shadows;
-  world.scene.traverse((o) => {
+  scene.traverse((o) => {
     const m = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
     if (m) (Array.isArray(m) ? m : [m]).forEach((x) => (x.needsUpdate = true));
   });
@@ -136,7 +158,7 @@ let spins: { a: number }[] = [];
 const tyres = [new THREE.Vector3(), new THREE.Vector3()];
 
 function setupRace(attract: boolean): void {
-  for (const m of models) world.scene.remove(m.root);
+  for (const m of models) scene.remove(m.root);
   const cpus = attract ? CPU_ROSTER.slice(0, 5) : CPU_ROSTER.slice(0, 4);
   const entrants: Entrant[] = cpus.map((cpu) => ({ name: cpu.name, look: cpuLook(cpu.name), cpu }));
   if (!attract) entrants.push({ name: profile.name, look: playerLook(), cpu: null });
@@ -157,10 +179,10 @@ function setupRace(attract: boolean): void {
 }
 
 function buildModels(): void {
-  for (const m of models) world.scene.remove(m.root);
+  for (const m of models) scene.remove(m.root);
   models = race.racers.map((r) => {
     const m = buildRacer(r.look);
-    world.scene.add(m.root);
+    scene.add(m.root);
     return m;
   });
   spins = race.racers.map(() => ({ a: 0 }));
@@ -207,7 +229,7 @@ function closeHub(): void {
   title.focus({ preventScroll: true });
 }
 function choose(i: number): void {
-  if (i === 0) startRace();
+  if (i === 0) openPicker();
   else if (i === 1) {
     sfx('menu');
     openCreator('hub');
@@ -225,7 +247,32 @@ btns.forEach((b, i) => {
 $('back').addEventListener('click', closeHub);
 $('opts').addEventListener('click', () => openOptions());
 
-function startRace(): void {
+// --- Courses, Grand Prix and records ---
+const records = new Records();
+const picker = new CoursePicker(profile, records, sfx);
+const GP_POINTS = [15, 12, 10, 8, 6, 4, 3, 2];
+const GP_COINS = [300, 200, 100];
+let gp: { cup: string; i: number; pts: Map<string, number> } | null = null;
+const cupCourses = (cup: string) => COURSES.filter((c) => c.cup === cup);
+function openPicker(): void {
+  picker.open({
+    mode: 'solo',
+    current: track.def.id,
+    pick: (id) => {
+      gp = null;
+      startRace(id);
+    },
+    grandPrix: (cup) => {
+      gp = { cup, i: 0, pts: new Map() };
+      startRace(cupCourses(cup)[0].id);
+    },
+    close: () => btns[sel]?.focus({ preventScroll: true }),
+  });
+}
+void records.refresh();
+
+function startRace(courseId?: string): void {
+  if (courseId) loadCourse(courseId);
   online = null;
   unlockAudio();
   sfx('go');
@@ -304,10 +351,26 @@ function pause(on: boolean): void {
 }
 $('pause').addEventListener('click', () => pause(true));
 $('resume').addEventListener('click', () => pause(false));
-$('restart').addEventListener('click', startRace);
-$('quit').addEventListener('click', () => (online ? mp.leave() : toMenu()));
-$('again').addEventListener('click', () => (online ? mp.backToLobby() : startRace()));
-$('menuBtn').addEventListener('click', () => (online ? mp.leave() : toMenu()));
+$('restart').addEventListener('click', () => startRace());
+$('quit').addEventListener('click', () => {
+  gp = null;
+  if (online) mp.leave();
+  else toMenu();
+});
+$('again').addEventListener('click', () => {
+  if (online) mp.backToLobby();
+  else if (gp && gp.i >= 4) {
+    gp = null;
+    toMenu();
+    openPicker();
+  } else if (gp) startRace(cupCourses(gp.cup)[gp.i].id);
+  else startRace();
+});
+$('menuBtn').addEventListener('click', () => {
+  gp = null;
+  if (online) mp.leave();
+  else toMenu();
+});
 
 // --- Multiplayer ---
 function showRaceScreen(): void {
@@ -360,9 +423,13 @@ const mp = new Multiplayer({
     saveProfile();
   },
   customize: () => openCreator('mp'),
+  pickCourse(cur, done) {
+    picker.open({ mode: 'lobby', current: cur, pick: done, close: () => undefined });
+  },
   start(m) {
     unlockAudio();
     music.play('race');
+    loadCourse(m.course);
     online = new OnlineRace(track, m, mp.pid, { assist: settings.assist, autoRecover: settings.autoRecover }, (msg) => mp.net?.send(msg), performance.now());
     race = online.race;
     buildModels();
@@ -516,6 +583,7 @@ function giveRewards(): void {
     online: !!online,
     clean: tally.walls === 0,
     bestLap: me.lapTimes.length ? Math.min(...me.lapTimes) : 0,
+    raceTime: race.opts.laps === 3 && me.lapTimes.length === 3 ? me.lapTimes.reduce((a, b) => a + b, 0) : 0,
     ...tally,
   };
   const r = applyRace(profile, summary);
@@ -527,6 +595,67 @@ function giveRewards(): void {
     (r.licenseUp ? `<div class="up">${esc(r.licenseUp)} license unlocked!</div>` : '');
   sfx('coin');
   if (r.achievements.length || r.licenseUp) setTimeout(() => sfx('chillReady'), 400);
+}
+
+// --- World records and Grand Prix results ---
+function recordHtml(lapNew: boolean, raceNew: boolean): string {
+  const wr = records.get(track.def.id);
+  const out: string[] = [];
+  if (lapNew) out.push('<span class="new">NEW WORLD RECORD LAP!</span>');
+  if (raceNew) out.push('<span class="new">NEW WORLD RECORD RACE!</span>');
+  if (wr.lap) out.push(`<div class="line">World record lap: ${fmtTime(wr.lap.time)} · ${escHtml(wr.lap.name)}</div>`);
+  if (wr.race) out.push(`<div class="line">World record race: ${fmtTime(wr.race.time)} · ${escHtml(wr.race.name)}</div>`);
+  return out.join('');
+}
+function showRecords(): void {
+  const el = $('recordLine');
+  el.innerHTML = recordHtml(false, false);
+  const me = race.player;
+  if (!me || !me.lapTimes.length) return;
+  const lap = Math.min(...me.lapTimes);
+  const total = race.opts.laps === 3 && me.lapTimes.length === 3 ? me.lapTimes.reduce((a, b) => a + b, 0) : 0;
+  const course = track.def.id;
+  const celebrate = (l: boolean, r: boolean) => {
+    if (track.def.id !== course) return;
+    el.innerHTML = recordHtml(l, r);
+    if (l || r) {
+      sfx('chillReady');
+      buzz([40, 60, 40, 60, 120]);
+    }
+  };
+  if (online) {
+    // The server records online races itself; check back once it has.
+    setTimeout(() => void records.refresh(true).then(() => {
+      const wr = records.get(course);
+      const mine = (w?: { name: string; time: number }, t = 0) => !!w && !!t && w.name === me.name && Math.abs(w.time - t) < 0.005;
+      celebrate(mine(wr.lap, lap), mine(wr.race, total));
+    }), 1200);
+  } else void records.submit(course, profile.name, lap, total, race.opts.laps).then((r) => r && celebrate(r.lap, r.race));
+}
+function showGrandPrix(): void {
+  const el = $('gpTable');
+  el.hidden = !gp || !!online;
+  if (!gp || online) return;
+  for (const r of race.standings()) gp.pts.set(r.name, (gp.pts.get(r.name) ?? 0) + (GP_POINTS[r.place - 1] ?? 1));
+  gp.i++;
+  const rows = [...gp.pts.entries()].sort((a, b) => b[1] - a[1]);
+  const myRank = rows.findIndex(([n]) => n === race.player?.name) + 1;
+  let head = `<h3>${escHtml(gp.cup)} · race ${gp.i} of 4</h3>`;
+  if (gp.i >= 4) {
+    head = `<div class="trophy">${['🏆', '🥈', '🥉'][myRank - 1] ?? '🏁'}</div><h3>${escHtml(gp.cup)}: ${myRank <= 3 ? ['Champion!', '2nd place', '3rd place'][myRank - 1] : `${myRank}th place`}</h3>`;
+    if (myRank <= 3) {
+      const coins = GP_COINS[myRank - 1];
+      profile.coins += coins;
+      const prev = profile.stats.cups[gp.cup];
+      if (!prev || myRank < prev) profile.stats.cups[gp.cup] = myRank;
+      saveProfile();
+      head += `<div class="reward"><div class="line total"><span>Cup bonus</span><b>+${coins}</b></div></div>`;
+      setTimeout(() => sfx('coin'), 700);
+    }
+  }
+  el.innerHTML = head + `<table class="table"><thead><tr><th>#</th><th>Racer</th><th class="n">Points</th></tr></thead><tbody>${rows
+    .map(([n, p], i) => `<tr class="${n === race.player?.name ? 'me' : ''}"><td>${i + 1}</td><td>${escHtml(n)}</td><td class="n">${p}</td></tr>`)
+    .join('')}</tbody></table>`;
 }
 
 // --- Options ---
@@ -832,7 +961,9 @@ function frame(now: number): void {
     mode = 'results';
     hud.results(race);
     giveRewards();
-    $('again').textContent = online ? (mp.isHost ? 'BACK TO LOBBY' : 'WAITING FOR HOST') : 'RACE AGAIN';
+    showRecords();
+    showGrandPrix();
+    $('again').textContent = online ? (mp.isHost ? 'BACK TO LOBBY' : 'WAITING FOR HOST') : gp ? (gp.i >= 4 ? 'PICK A CUP' : `NEXT: ${cupCourses(gp.cup)[gp.i].name.toUpperCase()}`) : 'RACE AGAIN';
     ($('again') as HTMLButtonElement).disabled = !!online && !mp.isHost;
     $('menuBtn').textContent = online ? 'LEAVE ROOM' : 'MAIN MENU';
     $('results').hidden = false;
@@ -846,8 +977,22 @@ function frame(now: number): void {
   // Music sits back when paused, during Chill Mode's own melody, and on the results screen.
   const chilling = !!me && me.kart.chillTime > 0 && mode === 'race';
   music.duck(mode === 'paused' ? 0.35 : chilling ? 0.45 : mode === 'results' ? 0.7 : 1);
-  renderer.render(world.scene, camera);
+  if (aerial) {
+    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    for (const smp of track.samples) {
+      minX = Math.min(minX, smp.x);
+      maxX = Math.max(maxX, smp.x);
+      minZ = Math.min(minZ, smp.z);
+      maxZ = Math.max(maxZ, smp.z);
+    }
+    const size = Math.max(maxX - minX, maxZ - minZ);
+    camera.position.set((minX + maxX) / 2, size * 0.75, minZ - size * 0.55);
+    camera.lookAt((minX + maxX) / 2, 0, (minZ + maxZ) / 2);
+  }
+  renderer.render(scene, camera);
 }
+/** Debug: a bird's-eye view of the whole course (used to check scenery). */
+let aerial = false;
 
 // --- Go ---
 updateHubCard();
@@ -875,6 +1020,8 @@ requestAnimationFrame((n) => {
   get race() { return race; },
   startRace,
   toMenu,
+  loadCourse,
+  set aerial(v: boolean) { aerial = v; },
   get online() { return online; },
   get music() { return music; },
   get mp() { return mp; },

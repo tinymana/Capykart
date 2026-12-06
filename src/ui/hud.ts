@@ -28,8 +28,8 @@ export class Hud {
   };
   private readonly map: HTMLCanvasElement = $('minimap');
   private readonly mapCtx: CanvasRenderingContext2D;
-  private readonly path: Path2D;
-  private readonly toMap: (x: number, z: number) => [number, number];
+  private path = new Path2D();
+  private toMap: (x: number, z: number) => [number, number] = () => [0, 0];
   private bannerT = 0;
   private lastCount = '';
   private lastIcon = '';
@@ -37,6 +37,11 @@ export class Hud {
 
   constructor(track: Track) {
     this.mapCtx = this.map.getContext('2d')!;
+    this.setTrack(track);
+  }
+
+  /** Rebuild the minimap for a new course. */
+  setTrack(track: Track): void {
     let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
     for (const s of track.samples) {
       minX = Math.min(minX, s.x);

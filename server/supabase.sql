@@ -12,3 +12,15 @@ create table if not exists public.capykart_profiles (
 create index if not exists capykart_profiles_token on public.capykart_profiles (token);
 -- Only the server (service key) touches this table; no public access.
 alter table public.capykart_profiles enable row level security;
+
+-- World records: fastest lap and fastest 3-lap race per course.
+create table if not exists public.capykart_records (
+  course text not null,
+  kind text not null check (kind in ('lap', 'race')),
+  name text not null,
+  time double precision not null,
+  online boolean not null default false,
+  at bigint not null,
+  primary key (course, kind)
+);
+alter table public.capykart_records enable row level security;

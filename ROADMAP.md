@@ -30,7 +30,10 @@ Follows the phases in `MASTER_PROMPT.md`. Each phase stops for the creative dire
 ## Phase 4 — Arcade features (power-ups pulled forward)
 - [x] Power-ups (all 12) and floating item boxes
 - [x] Chill Mode
-- [ ] Grand Prix, more tracks, time trials
+- [x] Grand Prix (4 races per cup) and 20 courses in 5 cups
+- [x] World records per course (fastest lap and 3-lap race)
+- [ ] Time trials with ghosts
+- [ ] Final art pass for the scenery of the 19 new courses (currently placeholder)
 
 ## Phase 5 — Commercial polish
 - Final models and animation, lighting, music, celebrations, performance tuning, accessibility, device testing

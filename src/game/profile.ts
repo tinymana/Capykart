@@ -22,6 +22,10 @@ export interface CareerStats {
   /** License points: earned by finishing positions. */
   points: number;
   bestLaps: Record<string, number>;
+  /** Best 3-lap race time per course. */
+  bestRaces: Record<string, number>;
+  /** Grand Prix trophies: cup name → best finish (1 gold, 2 silver, 3 bronze). */
+  cups: Record<string, number>;
 }
 
 export interface Profile {
@@ -83,6 +87,8 @@ export interface RaceSummary {
   online: boolean;
   clean: boolean;
   bestLap: number;
+  /** Total time for a full 3-lap race (0 otherwise). */
+  raceTime?: number;
   tier3: number;
   tricks: number;
   chills: number;
@@ -108,7 +114,7 @@ export function newProfile(name = 'CapyRacer'): Profile {
     look: structuredClone(DEFAULT_LOOK),
     owned: [],
     coins: 0,
-    stats: { races: 0, wins: 0, podiums: 0, clean: 0, tier3: 0, tricks: 0, chills: 0, items: 0, hitsLanded: 0, online: 0, winStreak: 0, bestStreak: 0, points: 0, bestLaps: {} },
+    stats: { races: 0, wins: 0, podiums: 0, clean: 0, tier3: 0, tricks: 0, chills: 0, items: 0, hitsLanded: 0, online: 0, winStreak: 0, bestStreak: 0, points: 0, bestLaps: {}, bestRaces: {}, cups: {} },
     achievements: [],
   };
 }
@@ -143,6 +149,8 @@ export function applyRace(p: Profile, r: RaceSummary): Reward {
   if (r.online) s.online++;
   s.points += PLACE_POINTS[Math.min(PLACE_POINTS.length, r.place) - 1] ?? 1;
   if (newBestLap) s.bestLaps[r.track] = Math.round(r.bestLap * 1000) / 1000;
+  const prevRace = s.bestRaces[r.track];
+  if (r.raceTime && r.raceTime > 0 && (!prevRace || r.raceTime < prevRace)) s.bestRaces[r.track] = Math.round(r.raceTime * 1000) / 1000;
 
   const achievements = ACHIEVEMENTS.filter((a) => !p.achievements.includes(a.id) && a.test(s, r));
   for (const a of achievements) {
@@ -202,17 +210,21 @@ export function sanitizeProfile(v: unknown): Profile {
     look: sanitizeLook(x.look),
     owned: Array.isArray(x.owned) ? [...new Set(x.owned.filter((k) => typeof k === 'string' && k.length < 40))].slice(0, 300) : [],
     coins: Math.max(0, Math.min(1e7, Math.floor(Number(x.coins) || 0))),
-    stats: { ...base.stats },
+    stats: { ...base.stats, bestLaps: {}, bestRaces: {}, cups: {} },
     achievements: Array.isArray(x.achievements) ? x.achievements.filter((a) => ACHIEVEMENTS.some((d) => d.id === a)) : [],
   };
   if (x.stats && typeof x.stats === 'object') {
     for (const key of Object.keys(base.stats) as (keyof CareerStats)[]) {
-      if (key === 'bestLaps') continue;
+      if (key === 'bestLaps' || key === 'bestRaces' || key === 'cups') continue;
       const n = Number((x.stats as unknown as Record<string, unknown>)[key]);
       (p.stats as unknown as Record<string, number>)[key] = Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0;
     }
     const bl = (x.stats as CareerStats).bestLaps;
     if (bl && typeof bl === 'object') for (const [t, s] of Object.entries(bl)) if (Number(s) > 5 && Number(s) < 600) p.stats.bestLaps[t.slice(0, 40)] = Number(s);
+    const br = (x.stats as CareerStats).bestRaces;
+    if (br && typeof br === 'object') for (const [t, s] of Object.entries(br)) if (Number(s) > 15 && Number(s) < 1800) p.stats.bestRaces[t.slice(0, 40)] = Number(s);
+    const cups = (x.stats as CareerStats).cups;
+    if (cups && typeof cups === 'object') for (const [t, s] of Object.entries(cups)) if ([1, 2, 3].includes(Number(s))) p.stats.cups[t.slice(0, 40)] = Number(s);
   }
   return p;
 }

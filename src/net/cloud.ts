@@ -21,12 +21,12 @@ export const CLOUD_ERRORS: Record<string, string> = {
   offline: "Can't reach the server. Check your connection; progress is still saved on this device.",
 };
 
-function apiBase(): string {
+export function apiBase(): string {
   const ws = serverUrl();
   return ws ? ws.replace(/^ws/, 'http').replace(/\/$/, '') : '';
 }
 
-async function post<T>(path: string, body: unknown): Promise<T | { error: string }> {
+export async function post<T>(path: string, body: unknown): Promise<T | { error: string }> {
   const base = apiBase();
   if (!base) return { error: 'offline' };
   try {

@@ -75,7 +75,7 @@ describe('rooms', () => {
     m.message(b, { t: 'settings', settings: { laps: 1 } });
     expect(a.last('room')!.settings.laps).toBe(3);
     m.message(a, { t: 'settings', settings: { laps: 1, cpuFill: false, difficulty: 'easy' } });
-    expect(a.last('room')!.settings).toEqual({ laps: 1, cpuFill: false, difficulty: 'easy', items: true });
+    expect(a.last('room')!.settings).toEqual({ course: 'coconut-coast', laps: 1, cpuFill: false, difficulty: 'easy', items: true });
     m.message(b, { t: 'start' });
     expect(a.last('start')).toBeUndefined();
     const c = new Fake();
@@ -162,5 +162,42 @@ describe('rooms', () => {
     m.disconnect(b);
     for (let i = 0; i < 125; i++) m.advance(1);
     expect(m.rooms.has(code)).toBe(false);
+  });
+});
+
+describe('course choice and world records', () => {
+  it('the host picks the course; the start message names it', async () => {
+    const { m, a, b } = setup();
+    m.message(a, { t: 'settings', settings: { course: 'capy-castle' } });
+    expect(a.last('room')!.settings.course).toBe('capy-castle');
+    m.message(a, { t: 'settings', settings: { course: 'not-a-course' } });
+    expect(a.last('room')!.settings.course).toBe('capy-castle');
+    m.message(b, { t: 'settings', settings: { course: 'cloud-nine' } });
+    expect(a.last('room')!.settings.course).toBe('capy-castle');
+    m.message(a, { t: 'start' });
+    expect(b.last('start')!.course).toBe('capy-castle');
+  });
+
+  it('keeps the fastest lap and race per course and rejects impossible times', async () => {
+    const { RecordService, MemoryRecords, minLap } = await import('../server/records');
+    const store = new MemoryRecords();
+    const rs = new RecordService(store, () => 1000);
+    const floor = minLap('banana-bay');
+    expect(floor).toBeGreaterThan(20);
+    expect(await rs.submit({ course: 'banana-bay', name: 'Ana', lap: floor - 1, race: 0, laps: 3 }, false, 'x')).toEqual({ error: 'bad' });
+    expect(await rs.submit({ course: 'nope', name: 'Ana', lap: 50, laps: 3 }, false, 'x')).toEqual({ error: 'bad' });
+    const first = await rs.submit({ course: 'banana-bay', name: 'Ana', lap: 50, race: 160, laps: 3 }, false, 'x');
+    expect(first).toMatchObject({ lap: true, race: true });
+    const slower = await rs.submit({ course: 'banana-bay', name: 'Ben', lap: 51, race: 155, laps: 3 }, false, 'x');
+    expect(slower).toMatchObject({ lap: false, race: true });
+    // A 5-lap race never counts as a 3-lap record.
+    expect(await rs.submit({ course: 'banana-bay', name: 'Cy', lap: 49, race: 100, laps: 5 }, true)).toMatchObject({ lap: true, race: false });
+    const book = await rs.all();
+    expect(book['banana-bay'].lap).toMatchObject({ name: 'Cy', time: 49 });
+    expect(book['banana-bay'].race).toMatchObject({ name: 'Ben', time: 155 });
+    expect((await store.all()).length).toBe(2);
+    // Rate limit per address for solo submissions.
+    for (let i = 0; i < 20; i++) await rs.submit({ course: 'banana-bay', name: 'Spam', lap: 60, laps: 3 }, false, 'spam');
+    expect(await rs.submit({ course: 'banana-bay', name: 'Spam', lap: 60, laps: 3 }, false, 'spam')).toEqual({ error: 'busy' });
   });
 });
