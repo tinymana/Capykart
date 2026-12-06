@@ -64,18 +64,18 @@ export function rng(seed: number) {
 }
 
 /** Split the closed loop into runs of one category; each run includes the next sample to close gaps. */
-function runs(track: Track, want: (c: Cat) => boolean): number[][] {
+function runs(track: Track, want: (c: Cat, s: Sample) => boolean): number[][] {
   const S = track.samples;
   const n = S.length;
   let start = 0;
-  while (start < n && catOf(S[start]) === catOf(S[(start - 1 + n) % n])) start++;
+  while (start < n && catOf(S[start]) === catOf(S[(start - 1 + n) % n]) && want(catOf(S[start]), S[start]) === want(catOf(S[(start - 1 + n) % n]), S[(start - 1 + n) % n])) start++;
   if (start === n) start = 0;
   const out: number[][] = [];
   let cur: number[] = [];
   for (let k = 0; k < n; k++) {
     const i = (start + k) % n;
     const c = catOf(S[i]);
-    if (!want(c)) {
+    if (!want(c, S[i])) {
       if (cur.length) {
         cur.push(i);
         out.push(cur);
@@ -309,12 +309,17 @@ export function buildWorld(track: Track, quality: 'high' | 'low'): World {
   add(strip(track, ramp, { a: (s) => -s.w / 2, b: (s) => s.w / 2, ya: Y(0.06), yb: Y(0.06), vScale: 6 }), rampMat);
   add(strip(track, bridge, { a: (s) => -s.w / 2 - 0.6, b: (s) => s.w / 2 + 0.6, ya: Y(0.06), yb: Y(0.06), vScale: 4 }), plankMat);
   const glow = theme.night ? own(new THREE.MeshBasicMaterial({ color: theme.line })) : null;
+  // The shortcut's two mouths are gaps in the fence (and the embankment) on its side.
+  const sc = track.shortcut;
+  const inGap = (s: Sample, side: number) =>
+    !!sc && side === sc.side && [sc.sa, sc.sb].some((m) => Math.abs(track.wrap(s.s - m + track.length / 2) - track.length / 2) < sc.half + 1.5);
   for (const side of [-1, 1]) {
     const e = (o: number) => (s: Sample) => side * (s.w / 2 + o);
+    const fenced = runs(track, (c, s) => c !== 'bridge' && !inGap(s, side));
     add(strip(track, ground, { a: e(0), b: e(1.1), ya: Y(0.075), yb: Y(0.075), vScale: 2 }), kerbMat);
     add(strip(track, ground, { a: e(1.1), b: e(sh + 0.3), ya: Y(0.04), yb: Y(0.04), vScale: 12 }), shoulderMat);
-    add(strip(track, ground, { a: e(sh + 0.3), b: e(sh + 1.6), ya: Y(0.04), yb: () => -0.4, vScale: 8 }), wallMat);
-    add(strip(track, ground, { a: e(sh - 0.1), b: e(sh - 0.1), ya: Y(0.04), yb: Y(1.0), vScale: 4 }), fenceMat);
+    add(strip(track, fenced, { a: e(sh + 0.3), b: e(sh + 1.6), ya: Y(0.04), yb: () => -0.4, vScale: 8 }), wallMat);
+    add(strip(track, fenced, { a: e(sh - 0.1), b: e(sh - 0.1), ya: Y(0.04), yb: Y(1.0), vScale: 4 }), fenceMat);
     add(strip(track, bridge, { a: e(0.55), b: e(0.55), ya: Y(0.06), yb: Y(1.1), vScale: 4 }), fenceMat);
     add(strip(track, bridge, { a: e(0.6), b: e(0.6), ya: Y(0.06), yb: Y(-0.8), vScale: 4 }), plankMat);
     // Night courses: glowing edge lines.
@@ -368,6 +373,50 @@ export function buildWorld(track: Track, quality: 'high' | 'low'): World {
     root.add(padMesh);
     ctx.keep.add(padMesh);
     ctx.updates.push((_t, dt) => (padTex.offset.y -= dt * 2.2));
+  }
+
+  // --- Shortcut: a packed-dirt path across the bend, raised to road height on a little bank ---
+  if (sc) {
+    const dirtTex = tex.sand('#b08a5a');
+    dirtTex.repeat.set(1, sc.len / 6);
+    const dirt = own(new THREE.MeshStandardMaterial({ map: dirtTex, roughness: 0.95, side: THREE.DoubleSide }));
+    const vx = sc.bx - sc.ax;
+    const vz = sc.bz - sc.az;
+    const ang = Math.atan2(vz, vx);
+    const pos: number[] = [];
+    const uv: number[] = [];
+    const idx: number[] = [];
+    const N = Math.max(2, Math.round(sc.len / 4));
+    const px = -Math.sin(ang);
+    const pz = Math.cos(ang);
+    for (let i = 0; i <= N; i++) {
+      const t = i / N;
+      const x = sc.ax + vx * t;
+      const z = sc.az + vz * t;
+      const y = sc.ay + (sc.by - sc.ay) * t + 0.05;
+      // Top: two edges; skirts: down to the ground on both sides.
+      for (const [o, yy] of [[-sc.half - 0.8, -0.4], [-sc.half, y], [sc.half, y], [sc.half + 0.8, -0.4]] as const) {
+        pos.push(x + px * o, yy, z + pz * o);
+        uv.push((o + sc.half) / (2 * sc.half), t * N / 2);
+      }
+    }
+    for (let i = 0; i < N; i++) {
+      const b = i * 4;
+      for (const k of [0, 1, 2]) idx.push(b + k, b + k + 4, b + k + 1, b + k + 1, b + k + 4, b + k + 5);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    const path = new THREE.Mesh(g, dirt);
+    path.receiveShadow = true;
+    root.add(path);
+    // Keep trees and landmarks off the path.
+    blockers.push((x, z, pr) => {
+      const t = Math.max(0, Math.min(1, ((x - sc.ax) * vx + (z - sc.az) * vz) / (vx * vx + vz * vz)));
+      return Math.hypot(x - (sc.ax + vx * t), z - (sc.az + vz * t)) < sc.half + 2.5 + pr;
+    });
   }
 
   // --- Start / finish ---

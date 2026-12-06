@@ -21,6 +21,9 @@ import { Cloud, CLOUD_ERRORS } from './net/cloud';
 import { Records } from './net/records';
 import { cupKey, CoursePicker } from './ui/courses';
 import { Podium } from './render/podium';
+import { HazardView } from './render/hazards';
+import { objectMesh } from './render/powerups';
+import { RESCUE_TIME } from './game/kart';
 import { mat } from './render/materials';
 import { sanitizeLook } from './game/cosmetics';
 import { GhostPlayer, GhostRecorder, type GhostData } from './game/ghost';
@@ -112,6 +115,9 @@ const attractCam = new AttractCamera(camera);
 const puView = new PowerUpView(scene, effects);
 
 /** Switch courses: new track, scenery and minimap. Karts and effects carry over. */
+let hazardView = new HazardView(track);
+scene.add(hazardView.group);
+
 function loadCourse(id: string): void {
   if (track.def.id === id) return;
   scene.remove(world.root);
@@ -121,6 +127,10 @@ function loadCourse(id: string): void {
   world.sun.castShadow = renderer.shadowMap.enabled;
   mountWorld();
   hud.setTrack(track);
+  scene.remove(hazardView.group);
+  hazardView.dispose();
+  hazardView = new HazardView(track);
+  scene.add(hazardView.group);
 }
 
 // --- Graphics quality: Auto adapts resolution to hold the frame rate (older phones). ---
@@ -631,6 +641,8 @@ function giveRewards(): void {
   if (r.achievements.length || r.licenseUp) setTimeout(() => sfx('chillReady'), 400);
 }
 
+const pelicans: (THREE.Object3D | undefined)[] = [];
+
 // --- Balloon Battle ---
 let battleMode = false;
 const BALLOON_COLORS = ['#ff4f6d', '#59c8ff', '#ffd23f', '#7ed06a', '#b98bff', '#ff9a1f', '#ff9ad0', '#ffffff'];
@@ -1017,7 +1029,8 @@ function handleEvents(): void {
       case 'land': sfx('land'); buzz(15); break;
       case 'wall': tally.walls++; sfx('wall'); chase.shake = 0.25; buzz(35); break;
       case 'bump': sfx('bump'); if (Math.random() < 0.5) setTimeout(() => sfx('squeak'), 120); buzz(20); break;
-      case 'respawn': hud.banner('Back on track!'); break;
+      case 'respawn': hud.banner('Pelican rescue!'); sfx('pelican'); break;
+      case 'hazard': sfx('slip'); buzz([30, 30, 60]); break;
       case 'box': sfx('box'); break;
       case 'item-get': sfx('item'); hud.itemName(me!); break;
       case 'hit': chase.shake = 0.35; buzz([30, 30, 60]); break;
@@ -1055,6 +1068,28 @@ function poseAll(t: number, dt: number): void {
         if (k.drifting && !k.air) effects.driftSparks(p, k.tier, j ? 1 : -1, fx, fz);
         else if (k.offroad && !k.air) effects.sandKick(p, Math.abs(k.speed));
       });
+    }
+    // The Rescue Pelican lowers the kart back onto the road.
+    let pel = pelicans[i];
+    if (k.rescue > 0) {
+      if (!pel) {
+        pel = pelicans[i] = objectMesh('pelican');
+        pel.scale.setScalar(1.6);
+        scene.add(pel);
+      }
+      const lift = (k.rescue / RESCUE_TIME) ** 2 * 9;
+      m.root.position.y += lift;
+      pel.visible = true;
+      pel.position.set(m.root.position.x, m.root.position.y + 2.6, m.root.position.z);
+      pel.rotation.y = -k.h;
+      pel.children.forEach((c) => c.name === 'wing' && (c.rotation.x = Math.sin(t * 14) * 0.6 * c.userData.side));
+    } else if (pel) {
+      // Flies off once it lets go.
+      pel.position.y += dt * 9;
+      pel.position.x += Math.cos(k.h) * dt * 6;
+      pel.position.z += Math.sin(k.h) * dt * 6;
+      pel.children.forEach((c) => c.name === 'wing' && (c.rotation.x = Math.sin(t * 14) * 0.6 * c.userData.side));
+      if (pel.position.y > m.root.position.y + 30) pel.visible = false;
     }
   });
 }
@@ -1200,6 +1235,7 @@ function frame(now: number): void {
     renderer.render(scene, camera);
     return;
   }
+  hazardView.update(race.clock);
   poseAll(t, dt);
   if (race.opts.battle) poseBalloons(t);
   if (tt) for (const g of tt.ghosts) {
@@ -1292,6 +1328,7 @@ requestAnimationFrame((n) => {
   toMenu,
   loadCourse,
   set aerial(v: boolean) { aerial = v; },
+  get hazardView() { return hazardView; },
   startBattle,
   /** Test: jump straight to a trophy ceremony with the current racers. */
   demoPodium() {

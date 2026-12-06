@@ -15,7 +15,7 @@ import { buildCapybara, mat, type RacerModel } from './models';
 
 const add = (c: string, opacity = 0.9) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false });
 
-function objectMesh(type: WorldObject['type']): THREE.Object3D {
+export function objectMesh(type: WorldObject['type']): THREE.Object3D {
   const g = new THREE.Group();
   const m = (geo: THREE.BufferGeometry, color: string, x = 0, y = 0, z = 0) => {
     const mesh = new THREE.Mesh(geo, mat(color));

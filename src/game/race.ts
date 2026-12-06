@@ -4,6 +4,8 @@ import { kartStats } from './karts';
 import { createKart, NO_INPUT, respawn, stepKart, type KartInput, type KartState, type KartStats, ROCKET_WINDOW } from './kart';
 import { freshItemState, PowerUps, type ItemState } from './powerups';
 import type { Track } from './track';
+import { hazardHits } from './hazards';
+import { SPIN_TIME } from './items';
 
 export type { RacerLook };
 
@@ -39,6 +41,7 @@ export interface Racer {
   gasAt: number;
   /** Time Trial: item button held last step. */
   ttHeld: boolean;
+  wasShortcut: boolean;
   /** Balloon Battle: balloons left, knocked out (and when), balloons popped. */
   balloons: number;
   out: boolean;
@@ -164,6 +167,7 @@ export class Race {
         outAt: -1,
         pops: 0,
         ttHeld: false,
+        wasShortcut: false,
         cp: 0,
         lap: 0,
         lapStart: 0,
@@ -268,7 +272,11 @@ export class Race {
       if (ds < -L / 2) ds += L;
       if (ds > L / 2) ds -= L;
       // A jump of more than a few metres in one step is a teleport, never driving: it earns nothing.
-      if (Math.abs(ds) > 30) ds = r.kart.events.includes('respawn') ? Math.max(ds, -40) : 0;
+      // The exception is a shortcut path, where the nearest bit of road leaps ahead.
+      const onShortcut = r.kart.inShortcut || r.wasShortcut;
+      r.wasShortcut = r.kart.inShortcut;
+      const maxJump = onShortcut && this.track.shortcut ? this.track.shortcut.roadLen + 20 : 30;
+      if (Math.abs(ds) > maxJump) ds = r.kart.events.includes('respawn') ? Math.max(ds, -40) : 0;
       r.dist += ds;
 
       // Checkpoints must be passed in order; distance is continuous so they cannot be skipped.
@@ -297,11 +305,12 @@ export class Race {
 
       // Wrong way: facing against the road while moving.
       const along = Math.cos(r.kart.h) * r.kart.trackTx + Math.sin(r.kart.h) * r.kart.trackTz;
-      if (along < -0.35 && Math.abs(r.kart.speed) > 3 && !this.opts.battle) r.wrongWay += dt;
+      if (along < -0.35 && Math.abs(r.kart.speed) > 3 && !this.opts.battle && !r.kart.inShortcut) r.wrongWay += dt;
       else r.wrongWay = 0;
       if (r.ai && r.wrongWay > 2) respawn(r.kart, this.track, 0);
     }
 
+    if (racing) this.hazards();
     this.pu?.step(dt, racing);
     this.collide();
     this.slipstream(dt);
@@ -319,6 +328,26 @@ export class Race {
   }
 
   private lastOut = 0;
+
+  /** Course hazards: anyone they catch spins out (shields, Chill Mode and the duck still help). */
+  private hazards(): void {
+    const hz = this.track.hazards;
+    if (!hz.length) return;
+    for (const r of this.racers) {
+      if (r.out || r.finished || r.kart.spin > 0 || r.kart.rescue > 0) continue;
+      const k = r.kart;
+      for (const h of hz) {
+        if (!hazardHits(h, this.clock, k.s, k.d, k.air, this.track.length)) continue;
+        this.events.push({ racer: r.id, type: 'hazard' });
+        if (this.pu) this.pu.hit(r, -1, 'hazard');
+        else {
+          k.spin = SPIN_TIME;
+          this.events.push({ racer: r.id, type: 'hit' });
+        }
+        break;
+      }
+    }
+  }
 
   /** A power-up hit landed in Balloon Battle: pop a balloon; the last one knocks you out. */
   battleHit(target: Racer, by: number): void {

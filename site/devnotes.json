@@ -2,6 +2,25 @@
   "_howto": "Newest first. Add an entry at the top each time you push an update; the website reads this file. tag: new | improved | fixed. Written for players, not developers.",
   "notes": [
     {
+      "version": "0.12",
+      "date": "2026-12-06",
+      "title": "Hazards, shortcuts and the Rescue Pelican",
+      "items": [
+        {
+          "tag": "new",
+          "text": "Every course has its own hazard: rolling snowballs, coconuts, barrels, melons, cabbages, beach balls and tumbleweeds (jump to sail over them); lava bursts, steam vents, geysers, falling frying pans, crystal spikes, lightning and catapult boulders (watch for the flashing warning); and a capybara stampede, trams, buses and disco lasers crossing the road (wait for the lights)."
+        },
+        {
+          "tag": "new",
+          "text": "Hidden shortcuts on 15 of the 20 courses: look for a gap in the fence on a big bend and take the dirt path across. It's a bit slower than the road, so use a boost to make the most of it."
+        },
+        {
+          "tag": "new",
+          "text": "The Rescue Pelican: get stuck or lost and a pelican swoops down and carries your kart back onto the road."
+        }
+      ]
+    },
+    {
       "version": "0.11.1",
       "date": "2026-12-06",
       "title": "Clearer online messages",

@@ -1,3 +1,4 @@
+import { findShortcut, inShortcut, placeHazards, type Hazard, type Shortcut } from './hazards';
 import { CatmullRomCurve3, Vector3 } from 'three';
 import type { TrackDef } from './tracks';
 
@@ -131,6 +132,18 @@ export class Track {
     }
     this.samples = samples;
     this.pads = this.placePads();
+    this.shortcut = findShortcut(this);
+    this.hazards = placeHazards(this, this.shortcut ? [this.shortcut.sa, this.shortcut.sb] : []);
+  }
+
+  /** The course's hidden shortcut (a dirt path across a big bend), if it has one. */
+  readonly shortcut: Shortcut | null;
+  /** Themed hazards (rolling snowballs, lava bursts, crossing herds…). */
+  readonly hazards: Hazard[];
+
+  /** Ground height if (x, z) is on the shortcut path, else null. */
+  shortcutAt(x: number, z: number): number | null {
+    return this.shortcut ? inShortcut(this.shortcut, x, z) : null;
   }
 
   /** Boost pads: placed on straights (never on a ramp, bridge or the start), alternating lanes,
