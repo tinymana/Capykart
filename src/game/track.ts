@@ -44,6 +44,14 @@ export const SAMPLE_STEP = 1;
 export const RAMP_RUN = 16;
 export const RAMP_RISE = 2.4;
 
+/** A boost pad on the road: centre distance along the lap and lateral offset. */
+export interface BoostPad {
+  s: number;
+  d: number;
+}
+export const PAD_LEN = 6;
+export const PAD_W = 3.6;
+
 export class Track {
   readonly def: TrackDef;
   readonly samples: Sample[];
@@ -122,6 +130,67 @@ export class Track {
       }
     }
     this.samples = samples;
+    this.pads = this.placePads();
+  }
+
+  /** Boost pads: placed on straights (never on a ramp, bridge or the start), alternating lanes,
+   *  plus one in the run-up to each jump. Deterministic from the layout. */
+  readonly pads: BoostPad[];
+  private placePads(): BoostPad[] {
+    const S = this.samples;
+    const n = S.length;
+    const L = this.length;
+    const pads: BoostPad[] = [];
+    const ok = (s: number) => {
+      for (let o = -PAD_LEN; o <= PAD_LEN + 8; o += 2) {
+        const p = this.at(s + o);
+        if (p.ramp || p.bridge || Math.abs(p.curv) > 0.02) return false;
+      }
+      const ss = this.wrap(s);
+      return ss > 60 && ss < L - 30 && pads.every((q) => Math.abs(this.wrap(q.s - s + L / 2) - L / 2) > 90);
+    };
+    // Before each jump.
+    for (let k = 0; k < n; k++) {
+      if (S[k].ramp && !S[(k - 1 + n) % n].ramp) {
+        for (let back = 22; back <= 40; back += 3) {
+          const s = S[k].s - back;
+          let fine = true;
+          for (let o = -PAD_LEN; o <= PAD_LEN; o += 2) if (this.at(s + o).bridge || Math.abs(this.at(s + o).curv) > 0.03) fine = false;
+          if (fine) {
+            pads.push({ s: this.wrap(s), d: 0 });
+            break;
+          }
+        }
+      }
+    }
+    // Long straights, rated by how straight the next 60 m are.
+    const scored = [];
+    for (let k = 0; k < n; k += 4) {
+      let c = 0;
+      for (let o = 0; o < 60; o += 4) c += Math.abs(this.at(S[k].s + o).curv);
+      scored.push({ s: S[k].s, c });
+    }
+    scored.sort((a, b) => a.c - b.c);
+    let lane = 1;
+    for (const { s } of scored) {
+      if (pads.length >= 4) break;
+      if (!ok(s)) continue;
+      const w = this.at(s).w;
+      pads.push({ s, d: lane * w * 0.22 });
+      lane = -lane;
+    }
+    return pads.sort((a, b) => a.s - b.s);
+  }
+
+  /** The pad under (s, d), if any. */
+  padAt(s: number, d: number): BoostPad | null {
+    for (const p of this.pads) {
+      let ds = s - p.s;
+      if (ds > this.length / 2) ds -= this.length;
+      if (ds < -this.length / 2) ds += this.length;
+      if (Math.abs(ds) <= PAD_LEN / 2 && Math.abs(d - p.d) <= PAD_W / 2) return p;
+    }
+    return null;
   }
 
   wrap(s: number): number {

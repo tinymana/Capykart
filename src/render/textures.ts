@@ -96,6 +96,30 @@ export function checker(): THREE.CanvasTexture {
   });
 }
 
+/** Boost pad: bright chevrons pointing along the road (scrolls while racing). */
+export function padArrows(): THREE.CanvasTexture {
+  const t = canvasTex(64, 64, (g) => {
+    const gr = g.createLinearGradient(0, 0, 64, 0);
+    gr.addColorStop(0, '#ff6a2a');
+    gr.addColorStop(0.5, '#ffd23f');
+    gr.addColorStop(1, '#ff6a2a');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 64, 64);
+    g.fillStyle = '#fff8e6';
+    g.beginPath();
+    g.moveTo(6, 44);
+    g.lineTo(32, 14);
+    g.lineTo(58, 44);
+    g.lineTo(48, 50);
+    g.lineTo(32, 32);
+    g.lineTo(16, 50);
+    g.closePath();
+    g.fill();
+  });
+  t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
 export function chevron(): THREE.CanvasTexture {
   return canvasTex(256, 128, (g) => {
     g.fillStyle = '#ffffff';

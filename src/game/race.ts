@@ -1,7 +1,7 @@
 import { CpuDriver, type CpuProfile, type Difficulty } from './ai';
 import type { RacerLook } from './cosmetics';
 import { kartStats } from './karts';
-import { createKart, NO_INPUT, respawn, stepKart, type KartInput, type KartState, type KartStats } from './kart';
+import { createKart, NO_INPUT, respawn, stepKart, type KartInput, type KartState, type KartStats, ROCKET_WINDOW } from './kart';
 import { freshItemState, PowerUps, type ItemState } from './powerups';
 import type { Track } from './track';
 
@@ -35,6 +35,8 @@ export interface Racer {
   ox: number;
   oy: number;
   oz: number;
+  /** Rocket start: clock time the gas went down during the countdown (NaN = not held). */
+  gasAt: number;
 }
 
 export interface RaceOptions {
@@ -47,7 +49,19 @@ export interface RaceOptions {
   seed: number;
   /** Item boxes and power-ups (default on). */
   items?: boolean;
+  /** Speed class (default 100cc): everyone's top speed and acceleration. */
+  cc?: SpeedClass;
 }
+
+export type SpeedClass = 50 | 100 | 150;
+export const SPEED_CLASSES: { cc: SpeedClass; label: string; speed: number; accel: number }[] = [
+  { cc: 50, label: '50cc', speed: 0.84, accel: 0.88 },
+  { cc: 100, label: '100cc', speed: 1, accel: 1 },
+  { cc: 150, label: '150cc', speed: 1.14, accel: 1.12 },
+];
+export const speedClass = (cc: number | undefined) => SPEED_CLASSES.find((c) => c.cc === cc) ?? SPEED_CLASSES[1];
+/** Per-class key for records and best times (100cc keeps the plain course id). */
+export const courseKey = (id: string, cc: number | undefined) => (!cc || cc === 100 ? id : `${id}@${cc}`);
 
 export type RacePhase = 'countdown' | 'racing' | 'done';
 
@@ -105,6 +119,9 @@ export class Race {
       const half = track.at(s).w / 2;
       const kart = createKart(track, s, col * half * 0.45);
       const stats: KartStats = kartStats(e.look.kart.kart);
+      const cls = speedClass(opts.cc);
+      stats.maxSpeed *= cls.speed;
+      stats.accel *= cls.accel;
       const ai = e.cpu ? new CpuDriver(e.cpu, opts.difficulty) : null;
       if (ai) {
         stats.maxSpeed *= ai.paceScale;
@@ -122,6 +139,7 @@ export class Race {
         kart,
         ai,
         dist: -back,
+        gasAt: NaN,
         cp: 0,
         lap: 0,
         lapStart: 0,
@@ -154,9 +172,38 @@ export class Race {
     const inputOf = typeof inputs === 'function' ? inputs : () => inputs;
     this.events.length = 0;
     this.clock += dt;
+    if (this.phase === 'countdown') {
+      // Rocket start: the moment the gas goes down is remembered; letting go forgets it.
+      for (const r of this.racers) {
+        if (r.ai) continue;
+        const gas = inputOf(r).throttle > 0.5;
+        if (!gas) r.gasAt = NaN;
+        else if (Number.isNaN(r.gasAt)) r.gasAt = this.clock;
+      }
+    }
     if (this.phase === 'countdown' && this.clock >= 0) {
       this.phase = 'racing';
       this.events.push({ racer: -1, type: 'go' });
+      for (const r of this.racers) {
+        const k = r.kart;
+        let rocket = false;
+        if (r.ai) rocket = this.rand() < r.ai.rocketChance;
+        else if (!Number.isNaN(r.gasAt)) {
+          if (r.gasAt >= ROCKET_WINDOW[0] && r.gasAt <= ROCKET_WINDOW[1]) rocket = true;
+          else if (r.gasAt < ROCKET_WINDOW[0] - 0.5) {
+            // Floored it far too early: the engine bogs down for a moment.
+            k.slow = 0.9;
+            this.events.push({ racer: r.id, type: 'stall' });
+          }
+        }
+        if (rocket) {
+          k.boost = 1.1;
+          k.boostMul = 1.38;
+          k.boostTier = 2;
+          k.speed = r.stats.maxSpeed * 0.6;
+          this.events.push({ racer: r.id, type: 'boost-rocket' });
+        }
+      }
     }
     const racing = this.phase !== 'countdown';
     const L = this.track.length;

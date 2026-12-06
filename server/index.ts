@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { WebSocketServer, type WebSocket } from 'ws';
 import type { S2C } from '../src/net/protocol';
 import { ProfileService, storeFromEnv } from './profiles';
+import { courseKey } from '../src/game/race';
 import { recordStoreFromEnv, RecordService } from './records';
 import { finishHooks, RoomManager, type Conn } from './rooms';
 
@@ -17,11 +18,11 @@ const { store, kind } = storeFromEnv();
 const profiles = new ProfileService(store);
 const records = new RecordService(recordStoreFromEnv());
 // Online races are run by this server, so their times count as records without further checks.
-finishHooks.push((course, laps, race) => {
+finishHooks.push((course, laps, race, cc) => {
   for (const r of race.racers) {
     if (!r.isPlayer || !r.lapTimes.length) continue;
     const total = r.lapTimes.length === laps ? r.lapTimes.reduce((a, b) => a + b, 0) : 0;
-    void records.submit({ course, name: r.name, lap: Math.min(...r.lapTimes), race: total, laps }, true);
+    void records.submit({ course: courseKey(course, cc), name: r.name, lap: Math.min(...r.lapTimes), race: total, laps }, true);
   }
 });
 

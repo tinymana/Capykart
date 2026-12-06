@@ -68,7 +68,7 @@ export class OnlineRace {
       // Everyone except the local player is "driven" by the server; give them a CPU tag locally.
       cpu: e.pid === myPid ? null : (CPU_ROSTER.find((c) => c.name === e.cpu) ?? CPU_ROSTER[0]),
     }));
-    this.race = new Race(track, entrants, { laps: start.laps, difficulty: start.difficulty, attract: false, assist: opts.assist, autoRecover: opts.autoRecover, seed: start.seed, items: start.items });
+    this.race = new Race(track, entrants, { laps: start.laps, difficulty: start.difficulty, attract: false, assist: opts.assist, autoRecover: opts.autoRecover, seed: start.seed, items: start.items, cc: start.cc });
     this.me = start.entrants.findIndex((e) => e.pid === myPid);
     this.race.racers[this.me].assist = opts.assist;
     this.race.clock = start.clock;

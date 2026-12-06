@@ -1,6 +1,7 @@
 import { promises as fs } from 'node:fs';
 import { dirname } from 'node:path';
 import { COURSE_BY_ID } from '../src/game/courses';
+import { speedClass } from '../src/game/race';
 import { cleanName } from '../src/net/protocol';
 import { trackFor } from './rooms';
 
@@ -92,9 +93,17 @@ export function recordStoreFromEnv(): RecordStore {
 }
 
 /** Fastest a kart can cover the course: top speed with a constant boost and a little slack. */
-const FASTEST_MPS = 42;
-export function minLap(course: string): number {
-  return trackFor(course).length / FASTEST_MPS;
+const FASTEST_MPS = 46;
+/** Record keys are a course id, with "@50" or "@150" for the other speed classes. */
+export function parseKey(key: string): { course: string; cc: number } | null {
+  const [course, cls] = key.split('@');
+  const cc = cls === undefined ? 100 : Number(cls);
+  if (!COURSE_BY_ID[course] || ![50, 150].includes(cc) && !(cls === undefined)) return null;
+  return { course, cc };
+}
+export function minLap(key: string): number {
+  const k = parseKey(key)!;
+  return trackFor(k.course).length / (FASTEST_MPS * speedClass(k.cc).speed);
 }
 
 export class RecordService {
@@ -122,7 +131,7 @@ export class RecordService {
   async submit(m: { course?: unknown; name?: unknown; lap?: unknown; race?: unknown; laps?: unknown }, trusted: boolean, addr = ''): Promise<{ lap: boolean; race: boolean; records: RecordBook[string] } | { error: 'bad' | 'busy' }> {
     await this.loaded;
     const course = String(m.course ?? '');
-    if (!COURSE_BY_ID[course]) return { error: 'bad' };
+    if (!parseKey(course)) return { error: 'bad' };
     if (!trusted) {
       const t = this.now();
       const recent = (this.tries.get(addr) ?? []).filter((x) => t - x < 60_000);

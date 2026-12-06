@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Sample, Track } from '../game/track';
+import { PAD_LEN, PAD_W, type Sample, type Track } from '../game/track';
 import { mergeStatic } from './batch';
 import { LANDMARKS } from './landmarks';
 import { mat } from './materials';
@@ -333,6 +333,41 @@ export function buildWorld(track: Track, quality: 'high' | 'low'): World {
         root.add(p);
       }
     }
+  }
+
+  // --- Boost pads ---
+  if (track.pads.length) {
+    const padTex = tex.padArrows();
+    padTex.repeat.set(1, 3);
+    const padMat = own(new THREE.MeshBasicMaterial({ map: padTex }));
+    const pos: number[] = [];
+    const uv: number[] = [];
+    const idx: number[] = [];
+    for (const pad of track.pads) {
+      const base = pos.length / 3;
+      const N = 4;
+      for (let k = 0; k <= N; k++) {
+        const smp = track.at(pad.s - PAD_LEN / 2 + (k / N) * PAD_LEN);
+        for (const side of [-1, 1]) {
+          const o = pad.d + (side * PAD_W) / 2;
+          pos.push(smp.x + smp.rx * o, smp.y + 0.1, smp.z + smp.rz * o);
+          uv.push(side < 0 ? 0 : 1, k / N);
+        }
+      }
+      for (let k = 0; k < N; k++) {
+        const p = base + k * 2;
+        idx.push(p, p + 2, p + 1, p + 1, p + 2, p + 3);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx);
+    const padMesh = new THREE.Mesh(g, padMat);
+    padMat.side = THREE.DoubleSide;
+    root.add(padMesh);
+    ctx.keep.add(padMesh);
+    ctx.updates.push((_t, dt) => (padTex.offset.y -= dt * 2.2));
   }
 
   // --- Start / finish ---

@@ -378,7 +378,7 @@ button.player { color: inherit; font: inherit; cursor: pointer; text-align: left
 /* --- Course select --- */
 .coursepanel { width: min(860px, 100%); padding: 14px 16px 18px; }
 .chead { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
-.chead h2 { margin: 0; flex: 1; text-align: center; font-size: 34px; padding-right: 80px; }
+.chead h2 { margin: 0; flex: 1; text-align: center; font-size: 34px; }
 .cups { justify-content: center; margin-bottom: 12px; }
 .cups button { flex: 1 1 0; min-width: 0; }
 .cups .tro { font-size: 14px; }
@@ -394,7 +394,7 @@ button.player { color: inherit; font: inherit; cursor: pointer; text-align: left
 .ccard .wr, .ccard .pb { font: 400 13px "Lilita One", sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ccard .wr b { color: #ff9ad0; } .ccard .pb b { color: #7fe9ff; }
 .ccard .wr span { opacity: .8; }
-@media (max-width: 700px) and (orientation: portrait) { .ccards { grid-template-columns: repeat(2, 1fr); } .chead h2 { font-size: 26px; padding-right: 60px; } }
+@media (max-width: 700px) and (orientation: portrait) { .ccards { grid-template-columns: repeat(2, 1fr); } .chead { flex-wrap: wrap; } .chead h2 { font-size: 26px; } .ccs { order: 3; width: 100%; justify-content: center; } }
 @media (orientation: landscape) and (max-height: 520px) {
   .coursepanel { padding: 8px 12px 10px; }
   .chead { margin-bottom: 6px; } .chead h2 { font-size: 26px; }
@@ -411,5 +411,26 @@ button.player { color: inherit; font: inherit; cursor: pointer; text-align: left
 .gp h3 { margin: 4px 0; font: 400 22px "Lilita One", sans-serif; color: var(--yuzu); }
 .gp .trophy { font-size: 44px; line-height: 1; }
 #courses { z-index: 7; }
-#gpBtn { white-space: nowrap; }
+#gpBtn { white-space: nowrap; width: auto; max-width: 100%; padding-left: 26px; padding-right: 26px; font-size: clamp(15px, 3.4vw, 22px); }
 @media (max-width: 700px) and (orientation: portrait) { .cups { flex-wrap: nowrap; gap: 4px; } .cups button { padding: 6px 2px; font-size: 13px; } }
+
+.ccs { margin: 0; flex-wrap: nowrap; gap: 4px; }
+.ccs button { min-width: 0; padding: 6px 10px; font-size: 15px; }
+.ccs[hidden] { display: none; }
+.ccard.locked { filter: grayscale(.85) brightness(.7); cursor: default; }
+.ccard.locked path { stroke-dasharray: 4 5; }
+.cups button.locked { opacity: .7; }
+#gpBtn:disabled { filter: grayscale(.8); opacity: .8; }
+@media (orientation: landscape) and (max-height: 520px) { .ccs { margin-bottom: 6px; } .ccs button { min-height: 34px; font-size: 14px; } }
+
+/* --- Trophy ceremony --- */
+.podiumui { position: fixed; inset: 0; z-index: 6; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: calc(14px + var(--safe-t)) calc(16px + var(--safe-r)) calc(14px + var(--safe-b)) calc(16px + var(--safe-l)); }
+.podiumui[hidden] { display: none; }
+.ptop { text-align: center; }
+.pcup { font: 400 22px "Lilita One", sans-serif; color: #fff; text-shadow: 0 3px 0 var(--ol); }
+.pmsg { font: 400 clamp(34px, 7vw, 64px)/1 "Lilita One", sans-serif; color: var(--yuzu); text-shadow: 0 4px 0 var(--ol), 0 0 18px rgba(255,210,63,.5); animation: pop2 .6s cubic-bezier(.2,1.5,.4,1); }
+.pbottom { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.plist { background: rgba(29,18,64,.82); border: 3px solid var(--ol); border-radius: 16px; padding: 8px 14px; font: 400 18px "Lilita One", sans-serif; color: #fff; }
+.plist div { display: flex; gap: 8px; align-items: center; } .plist span { opacity: .8; margin-left: auto; padding-left: 14px; }
+.plist .me { color: var(--yuzu); }
+.pbottom .pbtn { pointer-events: auto; min-width: 200px; }
