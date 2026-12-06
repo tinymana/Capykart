@@ -44,6 +44,8 @@ export interface TrackDef {
   };
   /** A Balloon Battle arena (wide ring, no laps). */
   arena?: boolean;
+  /** Mirror mode: this is a left-right flipped copy. */
+  mirror?: boolean;
 }
 
 export const COCONUT_COAST: TrackDef = {

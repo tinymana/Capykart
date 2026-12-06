@@ -6,9 +6,9 @@ import { CPU_ROSTER, DIFFICULTIES, type Difficulty } from './game/ai';
 import { NO_INPUT, respawn, type KartState } from './game/kart';
 import { cpuLook } from './game/looks';
 import { ACHIEVEMENTS, applyRace, licenseOf, LICENSES, sanitizeProfile, wearable, type Profile, type RaceSummary } from './game/profile';
-import { courseKey, Race, type SpeedClass, type Entrant, type RacerLook } from './game/race';
+import { courseKey, Race, speedClass, type SpeedClass, type Entrant, type RacerLook } from './game/race';
 import { Track } from './game/track';
-import { courseById, COURSES } from './game/courses';
+import { courseFor, COURSES } from './game/courses';
 import { Input } from './input/input';
 import { AttractCamera, ChaseCamera } from './render/camera';
 import { Effects } from './render/effects';
@@ -118,11 +118,12 @@ const puView = new PowerUpView(scene, effects);
 let hazardView = new HazardView(track);
 scene.add(hazardView.group);
 
-function loadCourse(id: string): void {
-  if (track.def.id === id) return;
+function loadCourse(id: string, cc: number = settings.cc): void {
+  const def = courseFor(id, cc);
+  if (track.def === def) return;
   scene.remove(world.root);
   world.dispose();
-  track = new Track(courseById(id));
+  track = new Track(def);
   world = buildWorld(track, 'high');
   world.sun.castShadow = renderer.shadowMap.enabled;
   mountWorld();
@@ -200,6 +201,8 @@ function setupRace(attract: boolean): void {
 
 function buildModels(): void {
   for (const m of models) scene.remove(m.root);
+  bubbles.length = 0;
+  $('emoteBar').hidden = true;
   models = race.racers.map((r) => {
     const m = buildRacer(r.look);
     scene.add(m.root);
@@ -467,10 +470,10 @@ const mp = new Multiplayer({
     saveProfile();
   },
   customize: () => openCreator('mp'),
-  preload(course) {
+  preload(course, cc) {
     // Build the host's chosen course behind the lobby so the race starts without a long load.
-    if (courseById(course).id !== track.def.id) {
-      loadCourse(course);
+    if (courseFor(course, cc) !== track.def) {
+      loadCourse(course, cc);
       setupRace(true);
     }
   },
@@ -480,7 +483,7 @@ const mp = new Multiplayer({
   start(m) {
     unlockAudio();
     music.play('race');
-    loadCourse(m.course);
+    loadCourse(m.course, m.cc);
     online = new OnlineRace(track, m, mp.pid, { assist: settings.assist, autoRecover: settings.autoRecover }, (msg) => mp.net?.send(msg), performance.now());
     race = online.race;
     buildModels();
@@ -621,10 +624,10 @@ $('profDone').addEventListener('click', () => {
 });
 
 // --- Race rewards ---
-let tally = { tier3: 0, tricks: 0, chills: 0, items: 0, hitsLanded: 0, walls: 0 };
+let tally = { tier3: 0, tricks: 0, chills: 0, items: 0, hitsLanded: 0, walls: 0, coins: 0 };
 let rewarded = true;
 function resetTally(): void {
-  tally = { tier3: 0, tricks: 0, chills: 0, items: 0, hitsLanded: 0, walls: 0 };
+  tally = { tier3: 0, tricks: 0, chills: 0, items: 0, hitsLanded: 0, walls: 0, coins: 0 };
   rewarded = false;
 }
 function giveRewards(): void {
@@ -653,6 +656,84 @@ function giveRewards(): void {
 }
 
 const pelicans: (THREE.Object3D | undefined)[] = [];
+
+// --- Quick emotes: four bubbles anyone can pop over their kart (no typing, kid-safe) ---
+const EMOTES = ['🐹', '👍', '💤', '🎉'];
+const emoteTex: THREE.Texture[] = EMOTES.map((e) => {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#fff6e2';
+  g.strokeStyle = '#1d1240';
+  g.lineWidth = 7;
+  g.beginPath();
+  g.arc(64, 58, 50, 0, Math.PI * 2);
+  g.fill();
+  g.stroke();
+  g.beginPath();
+  g.moveTo(50, 102);
+  g.lineTo(64, 124);
+  g.lineTo(76, 100);
+  g.fill();
+  g.font = '62px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(e, 64, 62);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+});
+const bubbles: { sprite: THREE.Sprite; racer: number; t: number }[] = [];
+let lastEmote = -9;
+function showEmote(racer: number, e: number): void {
+  const m = models[racer];
+  if (!m || e < 0 || e > 3) return;
+  for (const b of bubbles.filter((x) => x.racer === racer)) b.t = 9;
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: emoteTex[e], depthTest: false, transparent: true }));
+  sprite.renderOrder = 10;
+  sprite.position.set(0, 3.4, 0);
+  m.root.add(sprite);
+  bubbles.push({ sprite, racer, t: 0 });
+  const me = race.player;
+  const near = me && Math.hypot(race.racers[racer].kart.x - me.kart.x, race.racers[racer].kart.z - me.kart.z) < 45;
+  if (racer === me?.id || near) sfx(e === 0 ? 'squeak' : e === 2 ? 'sleepy' : e === 3 ? hornSound('fanfare') : 'coin');
+}
+function myEmote(e: number): void {
+  const me = race.player;
+  if (!me || mode !== 'race' || performance.now() - lastEmote < 1200) return;
+  lastEmote = performance.now();
+  showEmote(me.id, e);
+  if (online) mp.net?.send({ t: 'emote', e });
+  $('emoteBar').hidden = true;
+}
+function poseBubbles(dt: number): void {
+  for (let i = bubbles.length - 1; i >= 0; i--) {
+    const b = bubbles[i];
+    b.t += dt;
+    const pop = Math.min(1, b.t * 6);
+    const s = 1.9 * (pop < 1 ? 0.4 + pop * 0.75 : 1 + Math.sin(b.t * 6) * 0.04);
+    b.sprite.scale.set(s, s, 1);
+    b.sprite.position.y = 3.4 + Math.min(0.5, b.t * 0.3);
+    (b.sprite.material as THREE.SpriteMaterial).opacity = b.t > 2 ? Math.max(0, 1 - (b.t - 2) * 3) : 1;
+    if (b.t > 2.4) {
+      b.sprite.removeFromParent();
+      b.sprite.material.dispose();
+      bubbles.splice(i, 1);
+    }
+  }
+}
+$('emoteBtn').addEventListener('click', () => {
+  $('emoteBar').hidden = !$('emoteBar').hidden;
+  sfx('menu');
+});
+$('emoteBar').addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-e]');
+  if (b) myEmote(Number(b.dataset.e));
+});
+addEventListener('keydown', (e) => {
+  const n = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code);
+  if (n >= 0 && mode === 'race') myEmote(n);
+});
 
 // --- Balloon Battle ---
 let battleMode = false;
@@ -822,7 +903,7 @@ function startPodium(): void {
   podium = new Podium(scene, track, top);
   const myRank = rows.findIndex(([n]) => n === profile.name) + 1;
   const places = ['1st', '2nd', '3rd'];
-  $('podiumCup').textContent = `${gp.cup} · ${gp.cc}cc`;
+  $('podiumCup').textContent = `${gp.cup} · ${speedClass(gp.cc).label}`;
   $('podiumMsg').textContent = myRank === 1 ? 'Champion!' : myRank <= 3 ? `${places[myRank - 1]} place: trophy won!` : `You finished ${myRank}th`;
   $('podiumList').innerHTML = rows
     .slice(0, 3)
@@ -891,7 +972,7 @@ function showGrandPrix(): void {
   gp.i++;
   const rows = [...gp.pts.entries()].sort((a, b) => b[1] - a[1]);
   const myRank = rows.findIndex(([n]) => n === race.player?.name) + 1;
-  let head = `<h3>${escHtml(gp.cup)} ${gp.cc}cc · race ${gp.i} of 4</h3>`;
+  let head = `<h3>${escHtml(gp.cup)} ${speedClass(gp.cc).label} · race ${gp.i} of 4</h3>`;
   if (gp.i >= 4) {
     head = `<div class="trophy">${['🏆', '🥈', '🥉'][myRank - 1] ?? '🏁'}</div><h3>${escHtml(gp.cup)}: ${myRank <= 3 ? ['Champion!', '2nd place', '3rd place'][myRank - 1] : `${myRank}th place`}</h3>`;
     if (myRank <= 3) {
@@ -988,6 +1069,11 @@ function handleEvents(): void {
       if (ev.type === 'hit') effects.stars(v3.set(r.kart.x, r.kart.y + 1.5, r.kart.z));
       if (ev.type === 'pop') effects.burst(v3.set(r.kart.x, r.kart.y + 2.8, r.kart.z), 3);
     }
+    // Emotes from other players (online) and the CPUs' cheeky reactions (solo).
+    if (r && ev.type.startsWith('emote:') && !mine) showEmote(r.id, Number(ev.type.slice(6)));
+    if (r && !online && r.ai && ev.type.startsWith('hit-by-me:') && Math.random() < 0.45) showEmote(r.id, Math.random() < 0.65 ? 3 : 1);
+    if (r && !online && r.ai && ev.type === 'hit' && Math.random() < 0.25) showEmote(r.id, 2);
+    if (r && !online && r.ai && ev.type === 'finish' && r.place === 1) showEmote(r.id, 3);
     if (mode !== 'race') continue;
     // Balloon Battle callouts.
     if (r && ev.type === 'pop') {
@@ -1042,6 +1128,7 @@ function handleEvents(): void {
       case 'bump': sfx('bump'); if (Math.random() < 0.5) setTimeout(() => sfx('squeak'), 120); buzz(20); break;
       case 'respawn': hud.banner('Pelican rescue!'); sfx('pelican'); break;
       case 'hazard': sfx('slip'); buzz([30, 30, 60]); break;
+      case 'coin': tally.coins++; sfx('coin'); buzz(8); break;
       case 'box': sfx('box'); break;
       case 'item-get': sfx('item'); hud.itemName(me!); break;
       case 'hit': chase.shake = 0.35; buzz([30, 30, 60]); break;
@@ -1249,6 +1336,7 @@ function frame(now: number): void {
   hazardView.update(race.clock);
   poseAll(t, dt);
   if (race.opts.battle) poseBalloons(t);
+  poseBubbles(dt);
   if (tt) for (const g of tt.ghosts) {
     g.player.at(Math.max(0, race.clock), ghostPose);
     g.model.root.position.set(ghostPose.x, ghostPose.y, ghostPose.z);
@@ -1350,4 +1438,7 @@ requestAnimationFrame((n) => {
   get music() { return music; },
   get mp() { return mp; },
   get info() { return { ...renderer.info.render, pixelRatio }; },
+  get settings() { return settings; },
+  showEmote,
+  openPicker,
 };

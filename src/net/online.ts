@@ -20,7 +20,7 @@ interface Snap {
 /** Events the client predicts for its own kart (instant feedback). */
 const LOCAL: Set<KartEvent> = new Set(['hop', 'drift-start', 'tier1', 'tier2', 'tier3', 'boost1', 'boost2', 'boost3', 'trick', 'trick-boost', 'land', 'wall']);
 /** Events the server is the authority on for the local player. */
-const FROM_SERVER_MINE = new Set(['lap', 'final-lap', 'finish', 'bump', 'respawn', 'box', 'roulette', 'item-get', 'hit', 'blocked', 'duck-saved', 'chill', 'chill-ready']);
+const FROM_SERVER_MINE = new Set(['lap', 'final-lap', 'finish', 'bump', 'respawn', 'box', 'roulette', 'item-get', 'hit', 'blocked', 'duck-saved', 'chill', 'chill-ready', 'hazard', 'coin']);
 const FROM_SERVER_OTHERS = new Set(['boost1', 'boost2', 'boost3', 'trick-boost', 'land', 'hit', 'chill']);
 const mineToo = (t: string) => t.startsWith('use:') || t.startsWith('hit-by-me:') || t.startsWith('hitby:');
 
@@ -97,8 +97,11 @@ export class OnlineRace {
     this.snaps.push({ clock: m.clock, recv: now, r: m.r });
     if (this.snaps.length > 40) this.snaps.shift();
     for (const [racer, type] of m.ev) {
-      if (racer === -1 || (racer === this.me ? FROM_SERVER_MINE.has(type) || mineToo(type) : FROM_SERVER_OTHERS.has(type))) this.pending.push({ racer, type });
+      if (racer === -1 || (racer === this.me ? FROM_SERVER_MINE.has(type) || mineToo(type) : FROM_SERVER_OTHERS.has(type) || type.startsWith('emote:'))) this.pending.push({ racer, type });
     }
+    // Track coins.
+    const c = m.c ?? 0;
+    this.race.coins.forEach((co, i) => (co.respawn = c & (1 << i) ? 0 : Math.max(co.respawn, 0.31)));
     // Power-up world state: boxes and every projectile and hazard.
     const pu = this.race.pu;
     if (pu) {

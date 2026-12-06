@@ -1,3 +1,4 @@
+import { COIN_SPEED } from './items';
 import type { Track } from './track';
 
 /**
@@ -114,6 +115,8 @@ export interface KartState {
   inShortcut: boolean;
   /** Being carried back by the Rescue Pelican (seconds left); the kart waits meanwhile. */
   rescue: number;
+  /** Track coins held (0–10): each adds a little top speed. */
+  coins: number;
   /** Track projection cache. */
   s: number;
   d: number;
@@ -171,6 +174,7 @@ export function createKart(track: Track, s: number, d: number): KartState {
     padCooldown: 0,
     inShortcut: false,
     rescue: 0,
+    coins: 0,
     drifting: false,
     driftDir: 0,
     driftTime: 0,
@@ -288,7 +292,7 @@ export function stepKart(k: KartState, input: KartInput, dt: number, track: Trac
   k.steerVis += (steer - k.steerVis) * Math.min(1, dt * 10);
 
   // --- Speed ---
-  let top = stats.maxSpeed;
+  let top = stats.maxSpeed * (1 + COIN_SPEED * k.coins);
   // Shortcut paths are packed dirt: slower than the road, much faster than the grass.
   if (k.inShortcut) {
     if (!k.air && k.boost <= 0) top *= SHORTCUT_SPEED;
@@ -299,7 +303,7 @@ export function stepKart(k: KartState, input: KartInput, dt: number, track: Trac
   if (k.slow > 0) top *= 0.55;
   const accel = stats.accel * (k.drowsy > 0 ? 0.45 : 1);
   if (k.boost > 0) {
-    top = stats.maxSpeed * k.boostMul;
+    top = stats.maxSpeed * k.boostMul * (1 + COIN_SPEED * k.coins);
     k.boost -= dt;
     if (k.boost <= 0) {
       k.boost = 0;

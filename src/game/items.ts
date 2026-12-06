@@ -108,6 +108,37 @@ export function placeBoxes(track: Track): ItemBox[] {
   return boxes;
 }
 
+/** A coin on the track. Each one held adds a little top speed (max COIN_MAX). */
+export interface Coin {
+  x: number;
+  y: number;
+  z: number;
+  respawn: number;
+}
+export const COIN_RADIUS = 1.7;
+export const COIN_RESPAWN = 8;
+export const COIN_MAX = 10;
+/** Top speed bonus per coin held. */
+export const COIN_SPEED = 0.008;
+/** Coins dropped when you're hit or fall off. */
+export const COIN_DROP = 2;
+
+/** Six short lines of five coins, weaving across the road between the box rows. At most 30 (bit mask). */
+export function placeCoins(track: Track): Coin[] {
+  if (track.def.arena) return [];
+  const coins: Coin[] = [];
+  const L = track.length;
+  [0.05, 0.27, 0.5, 0.73, 0.95, 0.35].forEach((f, line) => {
+    const side = line % 2 ? 1 : -1;
+    for (let i = 0; i < 5; i++) {
+      const smp = track.at(L * f + i * 3.2);
+      const d = side * (0.15 + Math.sin((i / 4) * Math.PI) * 0.35) * (smp.w / 2 - 1.5) * (line === 5 ? -1 : 1);
+      coins.push({ x: smp.x + smp.rx * d, y: smp.y + 0.9, z: smp.z + smp.rz * d, respawn: 0 });
+    }
+  });
+  return coins;
+}
+
 export type ObjType = 'orange' | 'coconut' | 'bamboo' | 'pelican' | 'slick' | 'banana';
 export const OBJ_TYPES: ObjType[] = ['orange', 'coconut', 'bamboo', 'pelican', 'slick', 'banana'];
 

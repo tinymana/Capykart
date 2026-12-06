@@ -13,7 +13,7 @@ export interface Settings {
   vibrate: boolean;
   items: boolean;
   /** Speed class for solo races. */
-  cc: 50 | 100 | 150;
+  cc: 50 | 100 | 150 | 200;
 }
 
 const KEY = 'capykart.settings.v2';

@@ -1,6 +1,6 @@
-import { ARENAS, COURSES, CUPS } from '../game/courses';
+import { ARENAS, COURSES, CUPS, mirrorOf } from '../game/courses';
 import type { Profile } from '../game/profile';
-import { courseKey, SPEED_CLASSES, type SpeedClass } from '../game/race';
+import { courseKey, MIRROR, SPEED_CLASSES, speedClass, type SpeedClass } from '../game/race';
 import { Track } from '../game/track';
 import type { TrackDef } from '../game/tracks';
 import type { Records } from '../net/records';
@@ -13,7 +13,8 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 /** Track outline for a course card, as an SVG path in a 100×100 box. */
 const outlines = new Map<string, string>();
 function outline(def: TrackDef): string {
-  let d = outlines.get(def.id);
+  const id = def.id + (def.mirror ? '@m' : '');
+  let d = outlines.get(id);
   if (d) return d;
   const S = new Track(def).samples;
   let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
@@ -28,7 +29,7 @@ function outline(def: TrackDef): string {
   const oy = (100 - (maxZ - minZ) * k) / 2;
   const pts = S.filter((_, i) => i % 6 === 0).map((s) => `${(ox + (s.x - minX) * k).toFixed(1)},${(100 - oy - (s.z - minZ) * k).toFixed(1)}`);
   d = `M${pts.join('L')}Z`;
-  outlines.set(def.id, d);
+  outlines.set(id, d);
   return d;
 }
 
@@ -44,6 +45,10 @@ export function cupUnlocked(profile: Profile, i: number): boolean {
   return Object.keys(profile.stats.cups).some((k) => k.split('@')[0] === prev);
 }
 export const cupKey = (cup: string, cc: number) => `${cup}@${cc}`;
+/** Mirror mode opens once you've won any 150cc trophy. */
+export function mirrorUnlocked(profile: Profile): boolean {
+  return UNLOCK_ALL || Object.keys(profile.stats.cups).some((k) => k.endsWith('@150'));
+}
 
 export interface PickOptions {
   /** 'solo': quick race or Grand Prix. 'lobby': the online host picks a course. */
@@ -71,6 +76,9 @@ export class CoursePicker {
   private cup = CUPS[0];
   private tt = false;
   private battle = false;
+  /** Time Trial top-10 view: which course is showing (null = the course cards). */
+  private board: string | null = null;
+  private tops = new Map<string, { at: number; rows: { name: string; time: number }[] | null }>();
 
   constructor(private readonly profile: Profile, private readonly records: Records, private readonly sfx: (n: 'menu' | 'back' | 'go') => void) {
     $('courseBack').addEventListener('click', () => {
@@ -81,11 +89,12 @@ export class CoursePicker {
       const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-cup]');
       if (!b) return;
       this.cup = b.dataset.cup!;
+      if (this.board) this.board = COURSES.find((c) => c.cup === this.cup)!.id;
       this.sfx('menu');
       this.render();
     });
     $('ccTabs').addEventListener('click', (e) => {
-      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-cc]');
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-cc]:not([disabled])');
       if (!b || !this.opts?.setCc) return;
       this.opts.cc = Number(b.dataset.cc) as SpeedClass;
       this.opts.setCc(this.opts.cc);
@@ -93,6 +102,13 @@ export class CoursePicker {
       this.render();
     });
     $('courseCards').addEventListener('click', (e) => {
+      const tab = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-board]');
+      if (tab) {
+        this.board = tab.dataset.board!;
+        this.sfx('menu');
+        this.render();
+        return;
+      }
       const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-id]:not([disabled])');
       if (!b || !this.opts) return;
       const o = this.opts;
@@ -107,7 +123,13 @@ export class CoursePicker {
       const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-mode]');
       if (!b) return;
       this.tt = b.dataset.mode === 'tt';
+      this.board = null;
       this.battle = b.dataset.mode === 'battle';
+      this.sfx('menu');
+      this.render();
+    });
+    $('boardBtn').addEventListener('click', () => {
+      this.board = this.board ? null : COURSES.find((c) => c.cup === this.cup)!.id;
       this.sfx('menu');
       this.render();
     });
@@ -133,6 +155,7 @@ export class CoursePicker {
     this.cup = COURSES.find((c) => c.id === o.current)?.cup ?? CUPS[0];
     this.tt = !!o.startTt && !!o.timeTrial;
     this.battle = !!o.battle && ARENAS.some((a) => a.id === o.current);
+    this.board = null;
     $('courseTitle').textContent = o.mode === 'lobby' ? 'Pick the course' : 'Pick a course';
     this.render();
     $('courses').hidden = false;
@@ -145,6 +168,17 @@ export class CoursePicker {
     this.opts = null;
     $('courses').hidden = true;
     if (notify) o?.close();
+  }
+
+  /** Speed class buttons; Mirror shows a lock until a 150cc trophy (and never for arenas). */
+  private ccTabs(cc: number, mirror: boolean): string {
+    const open = mirrorUnlocked(this.profile) || this.opts?.mode === 'lobby';
+    return SPEED_CLASSES.filter((c) => c.cc !== MIRROR || mirror)
+      .map((c) => {
+        const lock = c.cc === MIRROR && !open;
+        return `<button data-cc="${c.cc}" class="${c.cc === cc ? 'on' : ''} ${c.cc === MIRROR ? 'mirror' : ''} ${lock ? 'locked' : ''}" ${lock ? 'disabled title="Win any 150cc trophy to unlock Mirror mode"' : ''}>${lock ? '🔒 ' : ''}${c.label}</button>`;
+      })
+      .join('');
   }
 
   private render(): void {
@@ -169,16 +203,24 @@ export class CoursePicker {
         </button>`;
       }).join('');
       ($('gpBtn') as HTMLButtonElement).hidden = true;
-      $('ccTabs').innerHTML = SPEED_CLASSES.map((c) => `<button data-cc="${c.cc}" class="${c.cc === o.cc ? 'on' : ''}">${c.label}</button>`).join('');
+      $('ccTabs').innerHTML = this.ccTabs(o.cc, false);
       return;
     }
-    $('ccTabs').innerHTML = SPEED_CLASSES.map((c) => `<button data-cc="${c.cc}" class="${c.cc === o.cc ? 'on' : ''}">${c.label}</button>`).join('');
+    $('ccTabs').innerHTML = this.ccTabs(o.cc, true);
     $('cupTabs').innerHTML = CUPS.map((cup) => {
       const t = s.cups[cupKey(cup, o.cc)];
       const lock = !this.open_(cup);
       return `<button data-cup="${esc(cup)}" class="${cup === this.cup ? 'on' : ''} ${lock ? 'locked' : ''}">${lock ? '🔒 ' : ''}${esc(cup.replace(' Cup', ''))}${t ? ` <span class="tro">${TROPHY[t]}</span>` : ''}</button>`;
     }).join('');
     const locked = !this.open_(this.cup);
+    const bb = $('boardBtn') as HTMLButtonElement;
+    bb.hidden = !this.tt || locked;
+    bb.textContent = this.board ? 'BACK TO COURSES' : '🏆 TOP 10';
+    if (this.tt && this.board && !locked) {
+      this.renderBoard(o.cc);
+      return;
+    }
+    $('courseCards').classList.remove('board');
     $('courseCards').innerHTML = COURSES.filter((c) => c.cup === this.cup)
       .map((c) => {
         const th = themeOf(c.theme);
@@ -198,7 +240,7 @@ export class CoursePicker {
             ];
         if (locked) lines.splice(0, 2, '<div class="wr"><span>Locked</span></div>');
         return `<button class="ccard ${c.id === o.current && !locked ? 'cur' : ''} ${locked ? 'locked' : ''}" data-id="${c.id}" ${locked ? 'disabled' : ''} style="--sky1:${th.sky[0]};--sky2:${th.sky[2]};--road:${th.kerb[0]}">
-          <svg viewBox="0 0 100 100" aria-hidden="true"><path d="${outline(c)}"/></svg>
+          <svg viewBox="0 0 100 100" aria-hidden="true"><path d="${outline(o.cc === MIRROR ? mirrorOf(c) : c)}"/></svg>
           <div class="cinfo"><div class="cname">${esc(c.name)}</div><div class="cblurb">${esc(c.blurb)}</div>${lines.join('')}</div>
         </button>`;
       })
@@ -207,6 +249,33 @@ export class CoursePicker {
     gp.hidden = o.mode !== 'solo' || !o.grandPrix || this.tt;
     gp.disabled = locked;
     const prev = CUPS[CUPS.indexOf(this.cup) - 1] ?? '';
-    gp.textContent = locked ? `WIN A ${prev.replace(' Cup', '').toUpperCase()} TROPHY TO UNLOCK` : `${this.cup.replace(' Cup', '').toUpperCase()} GRAND PRIX · ${o.cc}CC`;
+    gp.textContent = locked ? `WIN A ${prev.replace(' Cup', '').toUpperCase()} TROPHY TO UNLOCK` : `${this.cup.replace(' Cup', '').toUpperCase()} GRAND PRIX · ${speedClass(o.cc).label.toUpperCase()}`;
+  }
+
+  /** Top 10 Time Trial times for one course of the cup, fetched from the record server. */
+  private renderBoard(cc: number): void {
+    const id = this.board!;
+    const key = courseKey(id, cc);
+    const cached = this.tops.get(key);
+    if (!cached || Date.now() - cached.at > 60_000) {
+      this.tops.set(key, { at: Date.now(), rows: cached?.rows ?? null });
+      void this.records.ttTop(key).then((rows) => {
+        this.tops.set(key, { at: Date.now(), rows });
+        if (this.board === id && this.opts) this.render();
+      });
+    }
+    const rows = this.tops.get(key)!.rows;
+    const me = this.profile.name;
+    const tabs = COURSES.filter((c) => c.cup === this.cup)
+      .map((c) => `<button data-board="${c.id}" class="${c.id === id ? 'on' : ''}">${esc(c.name)}</button>`)
+      .join('');
+    const list = !rows
+      ? '<li class="none">Loading…</li>'
+      : rows.length
+        ? rows.map((r, i) => `<li class="${r.name === me ? 'me' : ''}"><b>${i < 3 ? TROPHY[i + 1] : i + 1}</b><span>${esc(r.name)}</span><i>${fmtTime(r.time)}</i></li>`).join('')
+        : '<li class="none">No times yet. Set the first one!</li>';
+    const ghost = this.opts?.ttBest?.(key);
+    $('courseCards').classList.add('board');
+    $('courseCards').innerHTML = `<div class="seg btabs">${tabs}</div><ol class="top10">${list}</ol>${ghost ? `<div class="pb mine">Your best: <b>${fmtTime(ghost)}</b></div>` : ''}<div class="pb">${esc(speedClass(cc).label)} · 3 laps</div>`;
   }
 }

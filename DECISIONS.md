@@ -50,6 +50,9 @@
 | 46 | 2026-12-06 | Hazards are pure functions of the race clock (no randomness): three kinds (roller, burst, crossing) themed per course, two sites a lap, never on the start straight, jumps, bridges, boost pads or shortcut mouths | Fair, learnable, and free to sync online |
 | 47 | 2026-12-06 | Shortcuts: one per course where the layout has a suitable bend (15 of 20), auto-found and driven in tests; dirt at 82% speed so a boost makes them shine | Mario Kart feel without hand-editing 19 layouts |
 | 48 | 2026-12-06 | Respawns use a **Rescue Pelican** (CD's choice over a UFO or balloon) that holds the kart for 1.4 s | Readable, funny, and a small cost for leaving the road |
+| 49 | 2026-12-06 | Quick emotes are four fixed bubbles (squeak, thumbs up, sleepy, party horn), no typing or chat; one per 1.2 s per player online, relayed by the server | CD: "quick emotes are a must"; kid-safe with no text to filter |
+| 50 | 2026-12-06 | Mirror mode is a fourth speed class (150cc speed, course flipped left-to-right), unlocked by any 150cc trophy; records keyed `course@mirror` | Mario Kart-style reward for finishing 150cc |
+| 51 | 2026-12-06 | Track coins: 30 per course, each held adds 0.8% top speed (max 10 = +8%), drop 2 when hit or rescued, worth 2 Capy Coins each (max 60) at the finish; none in Time Trials or Battle | A small, readable bonus that also feeds the shop |
 
 ## Open questions for the CD
 1. Default CPU difficulty: Normal (current) or Easy for younger players?

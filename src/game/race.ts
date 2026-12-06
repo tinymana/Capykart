@@ -5,7 +5,7 @@ import { createKart, NO_INPUT, respawn, stepKart, type KartInput, type KartState
 import { freshItemState, PowerUps, type ItemState } from './powerups';
 import type { Track } from './track';
 import { hazardHits } from './hazards';
-import { SPIN_TIME } from './items';
+import { COIN_DROP, COIN_MAX, COIN_RADIUS, COIN_RESPAWN, placeCoins, SPIN_TIME, type Coin } from './items';
 
 export type { RacerLook };
 
@@ -74,15 +74,18 @@ export const BATTLE_TIME = 150;
 /** Golden Oranges you start a Time Trial with. */
 export const TT_BOOSTS = 3;
 
-export type SpeedClass = 50 | 100 | 150;
+/** 200 is Mirror mode: 150cc speed on a left-right flipped course. */
+export type SpeedClass = 50 | 100 | 150 | 200;
+export const MIRROR = 200;
 export const SPEED_CLASSES: { cc: SpeedClass; label: string; speed: number; accel: number }[] = [
   { cc: 50, label: '50cc', speed: 0.84, accel: 0.88 },
   { cc: 100, label: '100cc', speed: 1, accel: 1 },
   { cc: 150, label: '150cc', speed: 1.14, accel: 1.12 },
+  { cc: 200, label: 'Mirror', speed: 1.14, accel: 1.12 },
 ];
 export const speedClass = (cc: number | undefined) => SPEED_CLASSES.find((c) => c.cc === cc) ?? SPEED_CLASSES[1];
 /** Per-class key for records and best times (100cc keeps the plain course id). */
-export const courseKey = (id: string, cc: number | undefined) => (!cc || cc === 100 ? id : `${id}@${cc}`);
+export const courseKey = (id: string, cc: number | undefined) => (!cc || cc === 100 ? id : cc === MIRROR ? `${id}@mirror` : `${id}@${cc}`);
 
 export type RacePhase = 'countdown' | 'racing' | 'done';
 
@@ -124,6 +127,8 @@ export class Race {
   playerFinishedAt = -1;
   events: RaceEvent[] = [];
   readonly pu: PowerUps | null;
+  /** Track coins (none in Time Trials or Balloon Battle). */
+  readonly coins: Coin[];
 
   constructor(track: Track, entrants: Entrant[], opts: RaceOptions) {
     this.track = track;
@@ -186,6 +191,7 @@ export class Race {
     });
     this.updatePlaces();
     this.pu = opts.items === false || opts.timeTrial ? null : new PowerUps(this);
+    this.coins = opts.timeTrial || opts.battle ? [] : placeCoins(track);
     if (opts.timeTrial) for (const r of this.racers) if (r.isPlayer) r.items = { ...freshItemState(), item: 'golden', uses: TT_BOOSTS };
   }
 
@@ -312,6 +318,7 @@ export class Race {
 
     if (racing) this.hazards();
     this.pu?.step(dt, racing);
+    if (this.coins.length) this.stepCoins(dt, racing);
     this.collide();
     this.slipstream(dt);
     this.updatePlaces();
@@ -330,6 +337,28 @@ export class Race {
   private lastOut = 0;
 
   /** Course hazards: anyone they catch spins out (shields, Chill Mode and the duck still help). */
+  /** Pick up coins; drop a couple when hit or rescued. */
+  private stepCoins(dt: number, racing: boolean): void {
+    for (const c of this.coins) c.respawn = Math.max(0, c.respawn - dt);
+    for (const e of this.events) {
+      if (e.racer < 0 || (e.type !== 'hit' && e.type !== 'respawn')) continue;
+      const k = this.racers[e.racer].kart;
+      k.coins = Math.max(0, k.coins - COIN_DROP);
+    }
+    if (!racing) return;
+    for (const r of this.racers) {
+      if (r.out || r.finished) continue;
+      const k = r.kart;
+      for (const c of this.coins) {
+        if (c.respawn > 0 || Math.abs(k.x - c.x) > COIN_RADIUS || Math.abs(k.z - c.z) > COIN_RADIUS) continue;
+        if (Math.hypot(k.x - c.x, k.z - c.z) > COIN_RADIUS || Math.abs(k.y + 0.6 - c.y) > 2.2) continue;
+        c.respawn = COIN_RESPAWN;
+        k.coins = Math.min(COIN_MAX, k.coins + 1);
+        this.events.push({ racer: r.id, type: 'coin' });
+      }
+    }
+  }
+
   private hazards(): void {
     const hz = this.track.hazards;
     if (!hz.length) return;

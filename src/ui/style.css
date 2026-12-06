@@ -444,3 +444,35 @@ body.tt .hud .place, body.tt #chillBar { visibility: hidden; }
 @media (max-height: 640px) and (min-height: 521px) { .mode { display: none; } .side { gap: 1.4vh; } }
 
 .cups[hidden] { display: none; }
+
+/* --- Emotes --- */
+.emotebtn { position: absolute; right: calc(68px + var(--safe-r)); top: calc(clamp(118px, 17vw, 196px) + var(--safe-t)); width: 48px; height: 48px; border-radius: 12px; border: 3px solid #fff; background: rgba(29,18,64,.6); pointer-events: auto; cursor: pointer; font-size: 26px; line-height: 1; padding: 0; }
+.emotebar { position: absolute; right: calc(12px + var(--safe-r)); top: calc(clamp(118px, 17vw, 196px) + 58px + var(--safe-t)); display: flex; gap: 8px; pointer-events: auto; background: rgba(29,18,64,.75); border: 3px solid #fff; border-radius: 18px; padding: 8px; animation: pop2 .2s ease-out; }
+.emotebar[hidden] { display: none; }
+.emotebar button { position: relative; width: 58px; height: 58px; border-radius: 14px; border: 3px solid var(--ol); background: #fff6e2; font-size: 32px; line-height: 1; cursor: pointer; padding: 0; box-shadow: 0 4px 0 var(--ol); }
+.emotebar button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ol); }
+.emotebar kbd { position: absolute; right: -4px; bottom: -6px; font: 900 11px Nunito, sans-serif; background: var(--ol); color: #fff; border-radius: 5px; padding: 0 4px; }
+body.touchui .emotebar kbd { display: none; }
+
+/* Mirror mode tab */
+#ccTabs button.mirror.on { background: linear-gradient(90deg, #7be0ff, #c99bff); }
+#ccTabs button.locked { opacity: .55; }
+
+/* Track coin counter (above the speedo) */
+.coinct { align-self: flex-start; display: flex; align-items: center; gap: 5px; background: rgba(29,18,64,.6); border: 3px solid #fff; border-radius: 999px; padding: 2px 12px 2px 4px; color: #fff; font: 400 20px "Lilita One", sans-serif; }
+.coinct[hidden] { display: none; }
+.coinct i { width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff3a8, #ffc928 45%, #c98a00); border: 2px solid #8a5a00; }
+.coinct span { font-size: 13px; opacity: .7; }
+.coinct.max b { color: #ffd84a; }
+.coinct.bump { animation: pop2 .25s ease-out; }
+
+/* Time Trial top 10 */
+.ccards.board { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
+.ccards.board .btabs { flex-wrap: wrap; justify-content: center; }
+.top10 { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.top10 li { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 10px; background: #fff6e2; border: 3px solid var(--ol); border-radius: 12px; padding: 6px 12px; font: 800 18px Nunito, sans-serif; color: var(--ol); }
+.top10 li b { font-size: 20px; text-align: center; }
+.top10 li i { font-style: normal; font-variant-numeric: tabular-nums; }
+.top10 li.me { background: #ffe27a; }
+.top10 li.none { display: block; text-align: center; opacity: .8; }
+.ccards.board .pb { text-align: center; color: #fff; }
