@@ -94,6 +94,8 @@ export interface RaceSummary {
   chills: number;
   items: number;
   hitsLanded: number;
+  /** Track coins picked up. */
+  coins?: number;
 }
 
 export interface Reward {
@@ -127,6 +129,7 @@ export function applyRace(p: Profile, r: RaceSummary): Reward {
   if (r.clean) lines.push({ label: 'Clean race', coins: 25 });
   if (r.tier3) lines.push({ label: 'Pink mini-turbos', coins: Math.min(20, r.tier3 * 2) });
   if (r.online) lines.push({ label: 'Online race', coins: 20 });
+  if (r.coins) lines.push({ label: `Track coins ×${r.coins}`, coins: Math.min(60, r.coins * 2) });
   const prevBest = p.stats.bestLaps[r.track];
   const newBestLap = r.bestLap > 0 && (!prevBest || r.bestLap < prevBest);
   if (newBestLap && prevBest) lines.push({ label: 'New best lap', coins: 30 });

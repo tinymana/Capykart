@@ -180,7 +180,7 @@ export class TimeTrials {
     const course = String(g.course);
     const time = Number(g.time);
     if (!(time >= minLap(course) * 3) || time > 1800) return { error: 'bad' };
-    const why = checkGhost(g, trackFor(key.course), TOP_KART * speedClass(key.cc).speed * 1.45);
+    const why = checkGhost(g, trackFor(key.course, key.cc), TOP_KART * speedClass(key.cc).speed * 1.45);
     if (why) return { error: 'bad' };
     const name = cleanName(g.name);
     const clean: GhostData = { v: 1, course, name, time: Math.round(time * 1000) / 1000, laps: g.laps.map(Number), look: sanitizeLook(g.look), frames: g.frames };

@@ -11,7 +11,7 @@ import type { Racer } from '../game/race';
  * and steering input. Everything about the race comes from the server.
  */
 
-export const PROTOCOL = 7;
+export const PROTOCOL = 8;
 export const MAX_PLAYERS = 8;
 export const SNAP_HZ = 20;
 export const INPUT_HZ = 30;
@@ -20,7 +20,7 @@ export interface RoomSettings {
   /** Course id (see src/game/courses.ts). */
   course: string;
   /** Speed class: 50, 100 or 150. */
-  cc: 50 | 100 | 150;
+  cc: 50 | 100 | 150 | 200;
   laps: number;
   cpuFill: boolean;
   difficulty: Difficulty;
@@ -65,12 +65,14 @@ export type C2S =
   | { t: 'leave' }
   /** The client has built the course and is ready for the countdown. */
   | { t: 'loaded' }
+  /** A quick emote (0 squeak, 1 thumbs up, 2 sleepy, 3 party horn). */
+  | { t: 'emote'; e: number }
   | { t: 'ping'; c: number };
 
 export type S2C =
   | { t: 'room'; code: string; you: string; state: RoomState; players: LobbyPlayer[]; settings: RoomSettings }
-  | { t: 'start'; seed: number; course: string; cc: 50 | 100 | 150; entrants: EntrantInfo[]; laps: number; difficulty: Difficulty; clock: number; items: boolean }
-  | { t: 'snap'; clock: number; ack: number; r: number[][]; ev: [number, string][]; o: number[][]; b: number }
+  | { t: 'start'; seed: number; course: string; cc: 50 | 100 | 150 | 200; entrants: EntrantInfo[]; laps: number; difficulty: Difficulty; clock: number; items: boolean }
+  | { t: 'snap'; clock: number; ack: number; r: number[][]; ev: [number, string][]; o: number[][]; b: number; c?: number }
   | { t: 'results'; rows: ResultRow[] }
   | { t: 'error'; code: 'no-room' | 'full' | 'started' | 'bad' | 'version' | 'busy'; msg: string }
   | { t: 'pong'; c: number; s: number };
@@ -80,7 +82,7 @@ export type S2C =
 const KART_KEYS = [
   'x', 'z', 'y', 'vy', 'h', 'speed', 'lat', 'airTime', 'trickSpin', 'driftDir', 'driftTime', 'tier', 'boost', 'boostTier',
   'draft', 'stuck', 'wallCooldown', 's', 'd', 'si', 'trackTx', 'trackTz', 'steerVis',
-  'spin', 'slow', 'drowsy', 'boostMul', 'chillTime', 'rescue',
+  'spin', 'slow', 'drowsy', 'boostMul', 'chillTime', 'rescue', 'coins',
 ] as const satisfies readonly (keyof KartState)[];
 const KART_FLAGS = ['air', 'hopping', 'trick', 'drifting', 'driftHeld', 'offroad', 'inShortcut'] as const satisfies readonly (keyof KartState)[];
 

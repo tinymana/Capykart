@@ -88,6 +88,8 @@ export class PowerUpView {
   private readonly effects: Effects;
   private crystals: THREE.InstancedMesh | null = null;
   private cores: THREE.InstancedMesh | null = null;
+  /** Track coins: chunky gold discs with a capy-paw stamp. */
+  private coins: THREE.InstancedMesh | null = null;
   private objs = new Map<number, { mesh: THREE.Object3D; type: WorldObject['type']; last: THREE.Vector3 }>();
   private fx = new Map<RacerModel, Fx>();
   private dummy = new THREE.Object3D();
@@ -104,6 +106,19 @@ export class PowerUpView {
     this.fx.clear();
     if (this.crystals) this.scene.remove(this.crystals, this.cores!);
     this.crystals = this.cores = null;
+    if (this.coins) this.scene.remove(this.coins);
+    this.coins = null;
+    if (race.coins.length) {
+      const g = new THREE.CylinderGeometry(0.62, 0.62, 0.16, 10);
+      g.rotateX(Math.PI / 2);
+      this.coins = new THREE.InstancedMesh(
+        g,
+        new THREE.MeshStandardMaterial({ color: '#ffc928', emissive: '#a86a00', emissiveIntensity: 0.45, roughness: 0.3, metalness: 0.55, flatShading: true }),
+        race.coins.length,
+      );
+      this.coins.castShadow = true;
+      this.scene.add(this.coins);
+    }
     const boxes = race.pu?.boxes ?? [];
     if (!boxes.length) return;
     this.crystals = new THREE.InstancedMesh(
@@ -117,6 +132,17 @@ export class PowerUpView {
   }
 
   update(race: Race, models: RacerModel[], t: number, dt: number): void {
+    if (this.coins) {
+      race.coins.forEach((c, i) => {
+        const sc = c.respawn > 0 ? (c.respawn < 0.3 ? 1 - c.respawn / 0.3 : 0) : 1;
+        this.dummy.position.set(c.x, c.y + Math.sin(t * 3 + i * 0.7) * 0.12, c.z);
+        this.dummy.rotation.set(0, t * 3.2 + i * 0.4, 0);
+        this.dummy.scale.setScalar(sc);
+        this.dummy.updateMatrix();
+        this.coins!.setMatrixAt(i, this.dummy.matrix);
+      });
+      this.coins.instanceMatrix.needsUpdate = true;
+    }
     const pu = race.pu;
     if (!pu) return;
     // Boxes: spin, bob, and pop back in after respawning.

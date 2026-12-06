@@ -2,6 +2,29 @@
   "_howto": "Newest first. Add an entry at the top each time you push an update; the website reads this file. tag: new | improved | fixed. Written for players, not developers.",
   "notes": [
     {
+      "version": "0.13",
+      "date": "2026-12-06",
+      "title": "Emotes, Mirror mode, coins and the Top 10",
+      "items": [
+        {
+          "tag": "new",
+          "text": "Quick emotes: tap the 😀 button (or press 1–4) to pop a squeak, thumbs up, sleepy or party horn bubble over your kart. Friends see them in online races, and the CPUs get cheeky too."
+        },
+        {
+          "tag": "new",
+          "text": "Mirror mode: every course flipped left-to-right at 150cc speed. Win any 150cc trophy to unlock it, then try it in Grand Prix, Time Trials or online."
+        },
+        {
+          "tag": "new",
+          "text": "Coins on the track: each coin you hold makes your kart a little faster (up to 10). Get hit and you drop two. Every coin you grab pays 2 Capy Coins for the shop."
+        },
+        {
+          "tag": "new",
+          "text": "Top 10 leaderboards: in Time Trials, tap 🏆 TOP 10 to see the fastest ten on every course."
+        }
+      ]
+    },
+    {
       "version": "0.12.1",
       "date": "2026-12-06",
       "title": "Fairer online starts",

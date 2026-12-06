@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.13.0 — Emotes, Mirror mode, coins, top 10 (6 Dec 2026)
+- **Quick emotes:** tap 😀 (or press 1–4) for a squeak, thumbs up, sleepy or party horn bubble over your kart. Everyone in an online race sees them; CPUs pop the odd cheeky one when they hit you or win.
+- **Mirror mode:** a new speed class (150cc speed, every course flipped left-to-right), unlocked by winning any 150cc trophy. Its own records, trophies and ghosts. Works online (host picks Mirror in the lobby).
+- **Coins on the track:** six lines of five gold coins per course. Each one you hold adds a little top speed (up to 10); a hit or a pelican rescue drops two. Coins you pick up pay 2 Capy Coins each at the finish. None in Time Trials or Battle.
+- **Top 10:** Time Trial → 🏆 TOP 10 shows the ten fastest times on each course, per class.
+- Protocol 8 (coins in the kart state and a coin bit mask in snapshots; emote message).
+
 ## 0.12.1 — Online start fix (6 Dec 2026)
 - **Fixed:** a guest on a slower device could miss the countdown and start mid-race while the host was on the line. Building a new course (and compiling its materials on the first frame) froze the guest for several seconds while the server's countdown ran on. Now the server holds the countdown until every connected player reports the course is loaded (10 s at most), clients compile all materials before reporting, and the lobby preloads the host's chosen course while everyone waits.
 - If a player's connection drops mid-race, a CPU still drives their kart until they're back (they rejoin where their kart is).

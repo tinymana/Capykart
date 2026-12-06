@@ -147,3 +147,30 @@ export const COURSE_BY_ID: Record<string, TrackDef> = Object.fromEntries([...COU
 export function courseById(id: string | undefined): TrackDef {
   return (id && COURSE_BY_ID[id]) || COCONUT_COAST;
 }
+
+const MIRRORS = new Map<string, TrackDef>();
+/** The same course flipped left-to-right (same id; `mirror` marks it). */
+export function mirrorOf(def: TrackDef): TrackDef {
+  let m = MIRRORS.get(def.id);
+  if (!m) {
+    const sc = def.scenery;
+    m = {
+      ...def,
+      mirror: true,
+      points: def.points.map((p) => ({ ...p, x: -p.x })),
+      scenery: sc && {
+        ...sc,
+        lagoon: { ...sc.lagoon, x: -sc.lagoon.x },
+        waterfall: { ...sc.waterfall, x: -sc.waterfall.x },
+        huts: sc.huts.map((h) => ({ ...h, x: -h.x, rot: -h.rot })),
+      },
+    };
+    MIRRORS.set(def.id, m);
+  }
+  return m;
+}
+/** The course to race for an id and speed class (Mirror flips it). */
+export function courseFor(id: string | undefined, cc?: number): TrackDef {
+  const def = courseById(id);
+  return cc === 200 && !def.arena ? mirrorOf(def) : def;
+}

@@ -97,6 +97,17 @@ export class Hud {
       e.best.textContent = best ? `BEST ${fmtTime(best)}` : '';
     }
     e.speed.textContent = String(Math.round(Math.abs(me.kart.speed) * 3.6));
+    const ct = document.getElementById('coinCt')!;
+    ct.hidden = !race.coins.length;
+    const n = String(me.kart.coins);
+    const cn = document.getElementById('coinN')!;
+    if (cn.textContent !== n) {
+      cn.textContent = n;
+      ct.classList.remove('bump');
+      void ct.offsetWidth;
+      ct.classList.add('bump');
+    }
+    ct.classList.toggle('max', me.kart.coins >= 10);
     e.tiers.className = 'tiers' + (me.kart.drifting && me.kart.tier ? ` t${me.kart.tier}` : '');
 
     // Countdown

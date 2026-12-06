@@ -97,13 +97,14 @@ const FASTEST_MPS = 46;
 /** Record keys are a course id, with "@50" or "@150" for the other speed classes. */
 export function parseKey(key: string): { course: string; cc: number } | null {
   const [course, cls] = key.split('@');
-  const cc = cls === undefined ? 100 : Number(cls);
-  if (!COURSE_BY_ID[course] || ![50, 150].includes(cc) && !(cls === undefined)) return null;
+  const cc = cls === undefined ? 100 : cls === 'mirror' ? 200 : Number(cls);
+  if (!COURSE_BY_ID[course] || (cls !== undefined && ![50, 150, 200].includes(cc)) || cls === '200') return null;
+  if (cc === 200 && COURSE_BY_ID[course].arena) return null;
   return { course, cc };
 }
 export function minLap(key: string): number {
   const k = parseKey(key)!;
-  return trackFor(k.course).length / (FASTEST_MPS * speedClass(k.cc).speed);
+  return trackFor(k.course, k.cc).length / (FASTEST_MPS * speedClass(k.cc).speed);
 }
 
 export class RecordService {

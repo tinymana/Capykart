@@ -59,10 +59,15 @@
   <div class="itemhud">
     <div class="itemslot" id="itemSlot"><div class="icon" id="itemIcon"></div><span class="uses" id="itemUses"></span><kbd>E</kbd></div>
     <div class="chillbar" id="chillBar"><i id="chillFill"></i><span>CHILL</span><kbd>Q</kbd></div>
+    <div class="coinct" id="coinCt" hidden><i></i><b id="coinN">0</b><span>/10</span></div>
     <div class="itemname" id="itemName"></div>
   </div>
   <div class="laps"><div id="lap">LAP 1/3</div><div id="time">0:00.00</div><div id="best"></div></div>
   <canvas id="minimap" width="200" height="200" aria-hidden="true"></canvas>
+  <button class="emotebtn" id="emoteBtn" aria-label="Emotes">😀</button>
+  <div class="emotebar" id="emoteBar" hidden>
+    <button data-e="0" aria-label="Capy squeak">🐹<kbd>1</kbd></button><button data-e="1" aria-label="Thumbs up">👍<kbd>2</kbd></button><button data-e="2" aria-label="Sleepy">💤<kbd>3</kbd></button><button data-e="3" aria-label="Party horn">🎉<kbd>4</kbd></button>
+  </div>
   <button class="pausebtn" id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
   <div class="speedo"><div class="tiers" id="tiers"><i></i><i></i><i></i></div><b id="speed">0</b><span>km/h</span></div>
   <div class="count" id="count"></div>
@@ -120,7 +125,7 @@
     <div class="chead"><button class="pbtn mu mini" id="courseBack">BACK</button><h2 id="courseTitle">Pick a course</h2><div class="seg modes" id="modeTabs" role="tablist" hidden></div><div class="seg ccs" id="ccTabs" role="tablist"></div></div>
     <div class="seg cups" id="cupTabs" role="tablist"></div>
     <div class="ccards" id="courseCards"></div>
-    <div class="row"><button class="pbtn go" id="gpBtn">GRAND PRIX</button></div>
+    <div class="row"><button class="pbtn go" id="gpBtn">GRAND PRIX</button><button class="pbtn mu" id="boardBtn" hidden>🏆 TOP 10</button></div>
   </div>
 </div>
 

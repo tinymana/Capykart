@@ -4,7 +4,7 @@ import { sanitizeLook, type RacerLook } from '../src/game/cosmetics';
 import { cpuLook } from '../src/game/looks';
 import { Race, type Entrant, type Racer } from '../src/game/race';
 import { Track } from '../src/game/track';
-import { COURSE_BY_ID, COURSES } from '../src/game/courses';
+import { COURSE_BY_ID, COURSES, courseFor } from '../src/game/courses';
 import {
   cleanName, CODE_ALPHABET, CODE_LENGTH, MAX_PLAYERS, packBoxes, packObject, packRacer, PROTOCOL, SNAP_HZ,
   type C2S, type EntrantInfo, type LobbyPlayer, type RoomSettings, type RoomState, type S2C,
@@ -35,6 +35,7 @@ interface Player {
   goneFor: number;
   /** Has built the course for this race (the countdown waits for everyone). */
   loaded?: boolean;
+  lastEmote?: number;
 }
 
 /** Longest the countdown waits for a slow device to finish loading the course. */
@@ -49,9 +50,11 @@ const MAX_ROOMS = 300;
 
 const TRACKS = new Map<string, Track>();
 /** Tracks are built once per course and shared by every room racing it. */
-export function trackFor(id: string): Track {
-  let t = TRACKS.get(id);
-  if (!t) TRACKS.set(id, (t = new Track(COURSE_BY_ID[id] ?? COURSES[0])));
+export function trackFor(id: string, cc?: number): Track {
+  const def = courseFor(COURSE_BY_ID[id] ? id : COURSES[0].id, cc);
+  const key = `${def.id}${def.mirror ? '@mirror' : ''}`;
+  let t = TRACKS.get(key);
+  if (!t) TRACKS.set(key, (t = new Track(def)));
   return t;
 }
 const NONE: KartInput = { steer: 0, throttle: 0, brake: 0, drift: false };
@@ -189,7 +192,7 @@ export class Room {
           if (s.difficulty !== undefined && DIFFICULTIES.some((d) => d.id === s.difficulty)) this.settings.difficulty = s.difficulty;
           if (s.items !== undefined) this.settings.items = !!s.items;
           if (s.course !== undefined && COURSE_BY_ID[String(s.course)]) this.settings.course = String(s.course);
-          if (s.cc !== undefined && [50, 100, 150].includes(Number(s.cc))) this.settings.cc = Number(s.cc) as 50 | 100 | 150;
+          if (s.cc !== undefined && [50, 100, 150, 200].includes(Number(s.cc))) this.settings.cc = Number(s.cc) as 50 | 100 | 150 | 200;
           this.broadcastRoom();
         }
         break;
@@ -199,6 +202,16 @@ export class Room {
       case 'loaded':
         p.loaded = true;
         break;
+      case 'emote': {
+        // Relayed to everyone in the next snapshot; at most one every 1.2 s per player.
+        const e = Number(m.e) | 0;
+        const r = this.racerOf(p);
+        if (this.state !== 'racing' || !this.race || !r || e < 0 || e > 3) break;
+        if (this.race.clock - (p.lastEmote ?? -99) < 1.2) break;
+        p.lastEmote = this.race.clock;
+        this.events.push([r.id, `emote:${e}`]);
+        break;
+      }
       case 'lobby':
         if (isHost && this.state === 'results') this.backToLobby();
         break;
@@ -236,7 +249,7 @@ export class Room {
       cpu: e.cpu ? CPU_ROSTER.find((c) => c.name === e.cpu)! : null,
     }));
     this.seed = (Math.random() * 2 ** 31) | 0;
-    this.race = new Race(trackFor(this.settings.course), entrants, {
+    this.race = new Race(trackFor(this.settings.course, this.settings.cc), entrants, {
       laps: this.settings.laps,
       difficulty: this.settings.difficulty,
       attract: false,
@@ -335,9 +348,10 @@ export class Room {
       const r = race.racers.map(packRacer);
       const o = race.pu ? race.pu.objects.map(packObject) : [];
       const b = race.pu ? packBoxes(race.pu.boxes) : 0;
+      const c = packBoxes(race.coins);
       const ev = this.events;
       this.events = [];
-      for (const p of byRacer.values()) p.conn?.send({ t: 'snap', clock: Math.round(race.clock * 1000) / 1000, ack: p.lastSeq, r, ev, o, b });
+      for (const p of byRacer.values()) p.conn?.send({ t: 'snap', clock: Math.round(race.clock * 1000) / 1000, ack: p.lastSeq, r, ev, o, b, c });
     }
     if (race.phase === 'done') {
       for (const f of finishHooks) f(this.settings.course, this.settings.laps, race, this.settings.cc);
@@ -353,7 +367,7 @@ export class Room {
 /** Server-side events worth telling clients about (the rest they predict themselves). */
 const KEEP = new Set([
   'go', 'lap', 'final-lap', 'finish', 'bump', 'wall', 'respawn', 'boost1', 'boost2', 'boost3', 'trick-boost', 'land',
-  'box', 'roulette', 'item-get', 'hit', 'blocked', 'duck-saved', 'chill', 'chill-ready', 'burst', 'cleared',
+  'box', 'roulette', 'item-get', 'hit', 'blocked', 'duck-saved', 'chill', 'chill-ready', 'burst', 'cleared', 'hazard', 'rescued',
 ]);
 
 /** Called once when an online race ends (world records listen here). */
