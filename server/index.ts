@@ -13,9 +13,13 @@ import { finishHooks, RoomManager, type Conn } from './rooms';
  */
 
 const PORT = Number(process.env.PORT ?? 8787);
-// Forgiving about spaces, quotes, letter case and trailing slashes in the Render setting.
-const normOrigin = (o: string) => o.trim().replace(/^["']|["']$/g, '').replace(/\/+$/, '').toLowerCase();
-const ORIGINS = (process.env.ALLOWED_ORIGINS ?? '').split(/[,\s]+/).map(normOrigin).filter(Boolean);
+// Compared by host name only (http or https, any letter case, with or without a trailing slash),
+// so a site served before its HTTPS certificate is ready still gets in. The studio's own
+// addresses are always allowed; ALLOWED_ORIGINS on Render can add more.
+const normOrigin = (o: string) => o.trim().replace(/^["']|["']$/g, '').replace(/^[a-z]+:\/\//i, '').replace(/\/.*$/, '').toLowerCase();
+const BUILT_IN = ['tinymana.github.io', 'capykart.com', 'www.capykart.com'];
+const EXTRA = (process.env.ALLOWED_ORIGINS ?? '').split(/[,\s]+/).map(normOrigin).filter(Boolean);
+const ORIGINS = EXTRA.length ? [...new Set([...BUILT_IN, ...EXTRA])] : [];
 const manager = new RoomManager();
 const { store, kind } = storeFromEnv();
 const profiles = new ProfileService(store);
@@ -31,7 +35,7 @@ finishHooks.push((course, laps, race, cc) => {
 });
 
 function cors(origin: string): Record<string, string> {
-  const allow = !ORIGINS.length || ORIGINS.includes(normOrigin(origin)) ? origin || '*' : ORIGINS[0];
+  const allow = !ORIGINS.length || ORIGINS.includes(normOrigin(origin)) ? origin || '*' : `https://${ORIGINS[0]}`;
   return { 'access-control-allow-origin': allow, 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'content-type', vary: 'origin' };
 }
 
