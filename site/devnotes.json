@@ -2,6 +2,25 @@
   "_howto": "Newest first. Add an entry at the top each time you push an update; the website reads this file. tag: new | improved | fixed. Written for players, not developers.",
   "notes": [
     {
+      "version": "0.11",
+      "date": "2026-12-06",
+      "title": "Capy Balloon Battle",
+      "items": [
+        {
+          "tag": "new",
+          "text": "Balloon Battle! Start Race → BATTLE. Six capybaras, three balloons each, four arenas: Coconut Cove, Snow Globe, Neon Plaza and Crystal Bowl."
+        },
+        {
+          "tag": "new",
+          "text": "Every power-up hit pops a balloon. Lose all three and you're out; the last capy with a balloon wins, or the most balloons when the 2:30 clock runs out."
+        },
+        {
+          "tag": "new",
+          "text": "Item boxes are everywhere in the arenas, and your last balloon gets the comeback items."
+        }
+      ]
+    },
+    {
       "version": "0.10.1",
       "date": "2026-12-06",
       "title": "Menu fix for tablets",

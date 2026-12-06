@@ -39,6 +39,11 @@ export interface Racer {
   gasAt: number;
   /** Time Trial: item button held last step. */
   ttHeld: boolean;
+  /** Balloon Battle: balloons left, knocked out (and when), balloons popped. */
+  balloons: number;
+  out: boolean;
+  outAt: number;
+  pops: number;
 }
 
 export interface RaceOptions {
@@ -55,7 +60,13 @@ export interface RaceOptions {
   cc?: SpeedClass;
   /** Time Trial: no power-ups except three Golden Oranges for the player. */
   timeTrial?: boolean;
+  /** Balloon Battle: no laps; items pop balloons; last capy with a balloon wins. */
+  battle?: boolean;
 }
+
+export const BALLOONS = 3;
+/** Battle time limit (seconds); then most balloons wins. */
+export const BATTLE_TIME = 150;
 
 /** Golden Oranges you start a Time Trial with. */
 export const TT_BOOSTS = 3;
@@ -121,10 +132,11 @@ export class Race {
     this.racers = entrants.map((e, i) => {
       const row = Math.floor(i / 2);
       const col = i % 2 === 0 ? -1 : 1;
-      const back = 8 + row * 8 + (i % 2) * 3;
-      const s = L - back;
+      const back = opts.battle ? 0 : 8 + row * 8 + (i % 2) * 3;
+      // Battle: everyone starts spread around the arena instead of on a grid.
+      const s = opts.battle ? (L * i) / entrants.length : L - back;
       const half = track.at(s).w / 2;
-      const kart = createKart(track, s, col * half * 0.45);
+      const kart = createKart(track, s, opts.battle ? col * half * 0.3 : col * half * 0.45);
       const stats: KartStats = kartStats(e.look.kart.kart);
       const cls = speedClass(opts.cc);
       stats.maxSpeed *= cls.speed;
@@ -147,6 +159,10 @@ export class Race {
         ai,
         dist: -back,
         gasAt: NaN,
+        balloons: opts.battle ? BALLOONS : 0,
+        out: false,
+        outAt: -1,
+        pops: 0,
         ttHeld: false,
         cp: 0,
         lap: 0,
@@ -219,6 +235,7 @@ export class Race {
     const cpLen = L / CHECKPOINTS;
 
     for (const r of this.racers) {
+      if (r.out) continue;
       let input: KartInput;
       if (!racing) input = NO_INPUT;
       else if (r.ai) input = r.ai.drive(r.kart, this.track, dt, this.rand);
@@ -255,7 +272,7 @@ export class Race {
       r.dist += ds;
 
       // Checkpoints must be passed in order; distance is continuous so they cannot be skipped.
-      while (!r.finished && r.dist >= r.cp * cpLen) {
+      while (!this.opts.battle && !r.finished && r.dist >= r.cp * cpLen) {
         r.cp++;
         if ((r.cp - 1) % CHECKPOINTS === 0) {
           // Crossed the line.
@@ -280,7 +297,7 @@ export class Race {
 
       // Wrong way: facing against the road while moving.
       const along = Math.cos(r.kart.h) * r.kart.trackTx + Math.sin(r.kart.h) * r.kart.trackTz;
-      if (along < -0.35 && Math.abs(r.kart.speed) > 3) r.wrongWay += dt;
+      if (along < -0.35 && Math.abs(r.kart.speed) > 3 && !this.opts.battle) r.wrongWay += dt;
       else r.wrongWay = 0;
       if (r.ai && r.wrongWay > 2) respawn(r.kart, this.track, 0);
     }
@@ -290,11 +307,47 @@ export class Race {
     this.slipstream(dt);
     this.updatePlaces();
 
-    if (!this.opts.attract && this.phase === 'racing') {
+    if (this.opts.battle && !this.opts.attract && this.phase === 'racing') {
+      const alive = this.racers.filter((r) => !r.out).length;
+      const humansIn = this.racers.some((r) => r.isPlayer && !r.out);
+      if (alive <= 1 || this.clock >= BATTLE_TIME || (this.racers.some((r) => r.isPlayer) && !humansIn && this.clock - this.lastOut > 4)) this.finishBattle();
+    } else if (!this.opts.attract && this.phase === 'racing') {
       const allDone = this.racers.every((r) => r.finished);
       const graceOver = this.playerFinishedAt >= 0 && this.clock - this.playerFinishedAt > FINISH_GRACE;
       if (allDone || graceOver) this.finishRace();
     }
+  }
+
+  private lastOut = 0;
+
+  /** A power-up hit landed in Balloon Battle: pop a balloon; the last one knocks you out. */
+  battleHit(target: Racer, by: number): void {
+    if (!this.opts.battle || target.out || this.phase !== 'racing') return;
+    target.balloons = Math.max(0, target.balloons - 1);
+    this.events.push({ racer: target.id, type: 'pop' });
+    const attacker = this.racers[by];
+    if (attacker && attacker !== target) {
+      attacker.pops++;
+      this.events.push({ racer: attacker.id, type: 'popped-one' });
+    }
+    if (target.balloons <= 0) {
+      target.out = true;
+      target.outAt = this.clock;
+      this.lastOut = this.clock;
+      target.kart.speed = 0;
+      this.events.push({ racer: target.id, type: 'out' });
+    }
+  }
+
+  /** Battle over: still in, by balloons (then pops); then the knocked-out, last out first. */
+  private finishBattle(): void {
+    for (const r of this.racers) {
+      r.finished = true;
+      r.finishTime = r.out ? r.outAt : this.clock;
+    }
+    this.phase = 'done';
+    this.updatePlaces();
+    this.events.push({ racer: -1, type: 'results' });
   }
 
   private autopilot(r: Racer, dt: number): KartInput {
@@ -325,7 +378,9 @@ export class Race {
     const rs = this.racers;
     const R = 1.55;
     for (let i = 0; i < rs.length; i++) {
+      if (rs[i].out) continue;
       for (let j = i + 1; j < rs.length; j++) {
+        if (rs[j].out) continue;
         const a = rs[i].kart;
         const b = rs[j].kart;
         if (Math.abs(a.y - b.y) > 1.6) continue;
@@ -385,6 +440,15 @@ export class Race {
   }
 
   private updatePlaces(): void {
+    if (this.opts.battle) {
+      const order = [...this.racers].sort((a, b) => {
+        if (a.out !== b.out) return a.out ? 1 : -1;
+        if (a.out) return b.outAt - a.outAt;
+        return b.balloons - a.balloons || b.pops - a.pops || a.id - b.id;
+      });
+      order.forEach((r, i) => (r.place = i + 1));
+      return;
+    }
     const order = [...this.racers].sort((a, b) => {
       if (a.finished && b.finished) return a.finishTime - b.finishTime;
       if (a.finished) return -1;

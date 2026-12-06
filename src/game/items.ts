@@ -84,6 +84,17 @@ export const ROULETTE = 1.1;
 export function placeBoxes(track: Track): ItemBox[] {
   const boxes: ItemBox[] = [];
   const L = track.length;
+  if (track.def.arena) {
+    // Arenas: eight clusters of three, staggered across the width.
+    for (let i = 0; i < 8; i++) {
+      const smp = track.at((L * (i + 0.5)) / 8);
+      for (let j = 0; j < 3; j++) {
+        const d = ((j - 1) * 0.55 + (i % 2 ? 0.2 : -0.2)) * (smp.w / 2 - 2);
+        boxes.push({ s: smp.s, d, x: smp.x + smp.rx * d, y: smp.y + 1.1, z: smp.z + smp.rz * d, respawn: 0 });
+      }
+    }
+    return boxes;
+  }
   for (const f of [0.14, 0.4, 0.62, 0.86]) {
     let s = L * f;
     // Slide forward off any bridge or ramp section.

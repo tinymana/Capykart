@@ -21,6 +21,7 @@ import { Cloud, CLOUD_ERRORS } from './net/cloud';
 import { Records } from './net/records';
 import { cupKey, CoursePicker } from './ui/courses';
 import { Podium } from './render/podium';
+import { mat } from './render/materials';
 import { sanitizeLook } from './game/cosmetics';
 import { GhostPlayer, GhostRecorder, type GhostData } from './game/ghost';
 import { OnlineRace } from './net/online';
@@ -163,7 +164,7 @@ const tyres = [new THREE.Vector3(), new THREE.Vector3()];
 function setupRace(attract: boolean): void {
   for (const m of models) scene.remove(m.root);
   clearGhosts();
-  const cpus = attract ? CPU_ROSTER.slice(0, 5) : tt ? [] : CPU_ROSTER.slice(0, 4);
+  const cpus = attract ? CPU_ROSTER.slice(0, 5) : tt ? [] : battleMode ? CPU_ROSTER.slice(0, 5) : CPU_ROSTER.slice(0, 4);
   const entrants: Entrant[] = cpus.map((cpu) => ({ name: cpu.name, look: cpuLook(cpu.name), cpu }));
   if (!attract) entrants.push({ name: profile.name, look: playerLook(), cpu: null });
   race = new Race(track, entrants, {
@@ -176,12 +177,14 @@ function setupRace(attract: boolean): void {
     items: attract ? true : settings.items,
     cc: attract ? 150 : gp ? gp.cc : settings.cc,
     timeTrial: !attract && !!tt,
+    battle: !attract && battleMode,
   });
   if (attract) {
     // Fast-forward so the title opens mid-race with the pack spread out.
     for (let i = 0; i < 120 * 14; i++) race.step(1 / 120, { steer: 0, throttle: 0, brake: 0, drift: false });
   }
   buildModels();
+  addBalloons();
   if (tt && !attract) loadGhosts();
 }
 
@@ -274,12 +277,15 @@ function openPicker(): void {
     pick: (id) => {
       gp = null;
       tt = null;
+      battleMode = false;
       startRace(id);
     },
     timeTrial: (id) => startTimeTrial(id),
+    battle: (id) => startBattle(id),
     ttBest: (key) => localGhost(key)?.time,
     grandPrix: (cup) => {
       tt = null;
+      battleMode = false;
       gp = { cup, cc: settings.cc, i: 0, pts: new Map() };
       startRace(cupCourses(cup)[0].id);
     },
@@ -341,6 +347,7 @@ function applySteerUI(): void {
 function toMenu(): void {
   online = null;
   clearGhosts();
+  battleMode = false;
   tt = null;
   document.body.classList.remove('tt');
   music.play('intro');
@@ -376,6 +383,7 @@ $('restart').addEventListener('click', () => startRace());
 $('quit').addEventListener('click', () => {
   gp = null;
   tt = null;
+  battleMode = false;
   if (online) mp.leave();
   else toMenu();
 });
@@ -389,6 +397,7 @@ $('again').addEventListener('click', () => {
 $('menuBtn').addEventListener('click', () => {
   gp = null;
   tt = null;
+  battleMode = false;
   if (online) mp.leave();
   else toMenu();
 });
@@ -417,6 +426,7 @@ function showRaceScreen(): void {
 function backToMenuScene(): void {
   online = null;
   clearGhosts();
+  battleMode = false;
   tt = null;
   document.body.classList.remove('tt');
   music.play('intro');
@@ -621,6 +631,55 @@ function giveRewards(): void {
   if (r.achievements.length || r.licenseUp) setTimeout(() => sfx('chillReady'), 400);
 }
 
+// --- Balloon Battle ---
+let battleMode = false;
+const BALLOON_COLORS = ['#ff4f6d', '#59c8ff', '#ffd23f', '#7ed06a', '#b98bff', '#ff9a1f', '#ff9ad0', '#ffffff'];
+let balloons: THREE.Mesh[][] = [];
+const balloonGeo = new THREE.SphereGeometry(0.38, 12, 10).scale(1, 1.2, 1);
+const stringGeo = new THREE.CylinderGeometry(0.012, 0.012, 1.4, 3).translate(0, 0.7, 0);
+function startBattle(id: string): void {
+  gp = null;
+  tt = null;
+  battleMode = true;
+  startRace(id);
+}
+/** Three balloons on strings above each kart in a battle (one colour per racer). */
+function addBalloons(): void {
+  balloons = [];
+  if (!race.opts.battle) return;
+  race.racers.forEach((_r, i) => {
+    const m = models[i];
+    const col = mat(BALLOON_COLORS[i % BALLOON_COLORS.length], { roughness: 0.25 });
+    const set: THREE.Mesh[] = [];
+    for (let b = 0; b < 3; b++) {
+      const g = new THREE.Group();
+      const ball = new THREE.Mesh(balloonGeo, col);
+      ball.position.y = 1.55;
+      g.add(ball, new THREE.Mesh(stringGeo, mat('#ffffff')));
+      // Small and tied to the back, splayed out, so they don't block your view ahead.
+      g.position.set(-1.0, 1.0, (b - 1) * 0.42);
+      g.rotation.x = (b - 1) * 0.35;
+      g.scale.setScalar(0.72);
+      m.root.add(g);
+      set.push(g as unknown as THREE.Mesh);
+    }
+    balloons.push(set);
+  });
+}
+function poseBalloons(t: number): void {
+  race.racers.forEach((r, i) => {
+    const m = models[i];
+    if (!m) return;
+    m.root.visible = !r.out;
+    balloons[i]?.forEach((g, b) => {
+      g.visible = b < r.balloons;
+      // Trail back in the wind and bob.
+      const v = Math.min(1, Math.abs(r.kart.speed) / 20);
+      g.rotation.z = 0.35 + v * 0.75 + Math.sin(t * 2.4 + b + i) * 0.08;
+    });
+  });
+}
+
 // --- Time Trials ---
 let tt: { key: string; rec: GhostRecorder; ghosts: { player: GhostPlayer; model: RacerModel; mats: THREE.Material[] }[] } | null = null;
 const ghostPose = { x: 0, y: 0, z: 0, h: 0 };
@@ -635,6 +694,7 @@ function localGhost(key: string): GhostData | null {
 }
 function startTimeTrial(id: string): void {
   gp = null;
+  battleMode = false;
   loadCourse(id);
   tt = { key: courseKey(id, settings.cc), rec: new GhostRecorder(), ghosts: [] };
   startRace();
@@ -903,8 +963,22 @@ function handleEvents(): void {
       }
       if (ev.type === 'land') effects.landingPuff(v3.set(r.kart.x, r.kart.y, r.kart.z));
       if (ev.type === 'hit') effects.stars(v3.set(r.kart.x, r.kart.y + 1.5, r.kart.z));
+      if (ev.type === 'pop') effects.burst(v3.set(r.kart.x, r.kart.y + 2.8, r.kart.z), 3);
     }
     if (mode !== 'race') continue;
+    // Balloon Battle callouts.
+    if (r && ev.type === 'pop') {
+      sfx('burst');
+      if (mine) {
+        buzz([30, 30, 60]);
+        hud.banner(r.balloons === 1 ? 'LAST BALLOON!' : 'POP!', true, 1.2);
+      }
+    }
+    if (r && ev.type === 'out') hud.banner(mine ? "YOU'RE OUT!" : `${r.name} is out!`, mine, mine ? 2.5 : 1.5);
+    if (r && ev.type === 'popped-one' && mine) {
+      sfx('coin');
+      hud.banner('POPPED ONE!', false, 1);
+    }
     if (ev.type === 'burst' && me) sfx('burst');
     if (!mine && ev.racer !== -1) continue;
     if (ev.type.startsWith('use:')) {
@@ -1127,6 +1201,7 @@ function frame(now: number): void {
     return;
   }
   poseAll(t, dt);
+  if (race.opts.battle) poseBalloons(t);
   if (tt) for (const g of tt.ghosts) {
     g.player.at(Math.max(0, race.clock), ghostPose);
     g.model.root.position.set(ghostPose.x, ghostPose.y, ghostPose.z);
@@ -1149,12 +1224,16 @@ function frame(now: number): void {
     mode = 'results';
     hud.results(race);
     if (tt) showTimeTrial();
-    else {
+    else if (race.opts.battle) {
+      giveRewards();
+      $('recordLine').innerHTML = '';
+      $('gpTable').hidden = true;
+    } else {
       giveRewards();
       showRecords();
       showGrandPrix();
     }
-    $('again').textContent = online ? (mp.isHost ? 'BACK TO LOBBY' : 'WAITING FOR HOST') : tt ? 'RETRY' : gp ? (gp.i >= 4 ? 'TROPHY CEREMONY' : `NEXT: ${cupCourses(gp.cup)[gp.i].name.toUpperCase()}`) : 'RACE AGAIN';
+    $('again').textContent = online ? (mp.isHost ? 'BACK TO LOBBY' : 'WAITING FOR HOST') : tt ? 'RETRY' : race.opts.battle ? 'BATTLE AGAIN' : gp ? (gp.i >= 4 ? 'TROPHY CEREMONY' : `NEXT: ${cupCourses(gp.cup)[gp.i].name.toUpperCase()}`) : 'RACE AGAIN';
     ($('again') as HTMLButtonElement).disabled = !!online && !mp.isHost;
     $('menuBtn').textContent = online ? 'LEAVE ROOM' : 'MAIN MENU';
     $('results').hidden = false;
@@ -1213,6 +1292,7 @@ requestAnimationFrame((n) => {
   toMenu,
   loadCourse,
   set aerial(v: boolean) { aerial = v; },
+  startBattle,
   /** Test: jump straight to a trophy ceremony with the current racers. */
   demoPodium() {
     gp = { cup: 'Tropical Cup', cc: 100, i: 4, pts: new Map(race.racers.map((r, i) => [r.name, 60 - i * 9])) };

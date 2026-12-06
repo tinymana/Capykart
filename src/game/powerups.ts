@@ -64,6 +64,7 @@ export class PowerUps {
     }
 
     for (const r of race.racers) {
+      if (r.out) continue;
       const st = r.items;
       const k = r.kart;
       st.duck = Math.max(0, st.duck - dt);
@@ -90,9 +91,11 @@ export class PowerUps {
         st.roulette -= dt;
         if (st.roulette <= 0) {
           st.roulette = 0;
-          st.item = rollItem(r.place, race.racers.length, race.rand);
+          // Battle: mid-pack odds, comeback odds on your last balloon.
+          const place = race.opts.battle ? (r.balloons <= 1 ? race.racers.length : 2) : r.place;
+          st.item = rollItem(place, race.racers.length, race.rand);
           st.uses = ITEMS[st.item].uses;
-          st.aiWait = 0.5 + race.rand() * 2.5;
+          st.aiWait = race.opts.battle ? 0.2 + race.rand() * 0.8 : 0.5 + race.rand() * 2.5;
           this.emit(r.id, 'item-get');
         }
       }
@@ -136,12 +139,13 @@ export class PowerUps {
       this.emit(target.id, 'duck-saved');
       return false;
     }
-    if (k.spin > 0) return false;
+    if (k.spin > 0 || target.out) return false;
     k.spin = SPIN_TIME;
     this.addChill(target, -0.25);
     this.emit(target.id, 'hit');
     this.emit(target.id, `hitby:${cause}`);
     if (by >= 0 && by !== target.id) this.emit(by, `hit-by-me:${cause}`);
+    this.race.battleHit(target, by);
     return true;
   }
 
@@ -165,7 +169,9 @@ export class PowerUps {
       case 'slick': this.spawn(r, 'slick', -3, k.d, 0, 0, 30); break;
       case 'bananas': this.spawn(r, 'banana', -2.5, k.d, 0, 0, 30); break;
       case 'pelican': {
-        const target = this.race.racers.find((o) => o.place === r.place - 1) ?? this.race.racers.find((o) => o.place === 1 && o !== r);
+        const target = this.race.opts.battle
+          ? this.race.racers.filter((o) => o !== r && !o.out).sort((a, b) => Math.hypot(a.kart.x - k.x, a.kart.z - k.z) - Math.hypot(b.kart.x - k.x, b.kart.z - k.z))[0]
+          : this.race.racers.find((o) => o.place === r.place - 1) ?? this.race.racers.find((o) => o.place === 1 && o !== r);
         if (target) this.spawn(r, 'pelican', 0, k.d, 55, 0, 8, target.id);
         break;
       }
@@ -183,7 +189,7 @@ export class PowerUps {
         k.boostTier = 2;
         break;
       case 'sleepy':
-        for (const o of this.race.racers) if (o !== r && o.place < r.place && !o.finished && this.protectedFrom(o) === null) o.kart.drowsy = 3.5;
+        for (const o of this.race.racers) if (o !== r && (this.race.opts.battle ? !o.out : o.place < r.place) && !o.finished && this.protectedFrom(o) === null) o.kart.drowsy = 3.5;
         break;
       case 'freeze':
         for (const o of this.race.racers) {
@@ -243,6 +249,7 @@ export class PowerUps {
       // Stampedes flatten hazards they run through.
       for (const r of race.racers) {
         if (gone) break;
+        if (r.out) continue;
         const k = r.kart;
         const dist = Math.hypot(k.x - o.x, k.z - o.z);
         if (r.id === o.owner && o.arm > 0) continue;
@@ -272,7 +279,7 @@ export class PowerUps {
   private stampedes(): void {
     const rs = this.race.racers;
     for (const r of rs) {
-      if (r.items.stampede <= 0) continue;
+      if (r.items.stampede <= 0 || r.out) continue;
       for (const o of rs) {
         if (o === r) continue;
         if (Math.hypot(o.kart.x - r.kart.x, o.kart.z - r.kart.z) < 2.6) this.hit(o, r.id, 'stampede');
@@ -287,7 +294,7 @@ export class PowerUps {
     st.aiWait -= dt;
     if (st.aiWait > 0) return false;
     const k = r.kart;
-    const others = this.race.racers.filter((o) => o !== r);
+    const others = this.race.racers.filter((o) => o !== r && !o.out);
     const ahead = (max: number, cone: number) =>
       others.some((o) => {
         const dx = o.kart.x - k.x;
@@ -305,7 +312,7 @@ export class PowerUps {
     const straight = Math.abs(this.race.track.turnAhead(k.s, 0, 50)) < 0.35;
     switch (ITEMS[st.item].kind) {
       case 'attack':
-        return st.item === 'pelican' || ahead(st.item === 'coconut' ? 45 : 30, 3) || st.aiWait < -8;
+        return st.item === 'pelican' || ahead(st.item === 'coconut' ? 45 : 30, this.race.opts.battle ? 5 : 3) || st.aiWait < (this.race.opts.battle ? -3 : -8);
       case 'drop':
         return behind || st.aiWait < -6;
       case 'defend':

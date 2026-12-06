@@ -1,4 +1,4 @@
-import { COURSES, CUPS } from '../game/courses';
+import { ARENAS, COURSES, CUPS } from '../game/courses';
 import type { Profile } from '../game/profile';
 import { courseKey, SPEED_CLASSES, type SpeedClass } from '../game/race';
 import { Track } from '../game/track';
@@ -60,6 +60,8 @@ export interface PickOptions {
   ttBest?(key: string): number | undefined;
   /** Open on the Time Trial tab. */
   startTt?: boolean;
+  /** Solo only: start a Balloon Battle in an arena. */
+  battle?(id: string): void;
   close(): void;
 }
 
@@ -68,6 +70,7 @@ export class CoursePicker {
   private opts: PickOptions | null = null;
   private cup = CUPS[0];
   private tt = false;
+  private battle = false;
 
   constructor(private readonly profile: Profile, private readonly records: Records, private readonly sfx: (n: 'menu' | 'back' | 'go') => void) {
     $('courseBack').addEventListener('click', () => {
@@ -94,14 +97,17 @@ export class CoursePicker {
       if (!b || !this.opts) return;
       const o = this.opts;
       const tt = this.tt;
+      const battle = this.battle;
       this.close(false);
-      if (tt && o.timeTrial) o.timeTrial(b.dataset.id!);
+      if (battle && o.battle) o.battle(b.dataset.id!);
+      else if (tt && o.timeTrial) o.timeTrial(b.dataset.id!);
       else o.pick(b.dataset.id!);
     });
     $('modeTabs').addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-mode]');
       if (!b) return;
       this.tt = b.dataset.mode === 'tt';
+      this.battle = b.dataset.mode === 'battle';
       this.sfx('menu');
       this.render();
     });
@@ -126,6 +132,7 @@ export class CoursePicker {
     this.opts = o;
     this.cup = COURSES.find((c) => c.id === o.current)?.cup ?? CUPS[0];
     this.tt = !!o.startTt && !!o.timeTrial;
+    this.battle = !!o.battle && ARENAS.some((a) => a.id === o.current);
     $('courseTitle').textContent = o.mode === 'lobby' ? 'Pick the course' : 'Pick a course';
     this.render();
     $('courses').hidden = false;
@@ -148,7 +155,23 @@ export class CoursePicker {
     const modes = o.mode === 'solo' && !!o.timeTrial;
     $('modeTabs').hidden = !modes;
     $('courseTitle').hidden = modes;
-    $('modeTabs').innerHTML = `<button data-mode="race" class="${this.tt ? '' : 'on'}">RACE</button><button data-mode="tt" class="${this.tt ? 'on' : ''}">TIME TRIAL</button>`;
+    const m = this.battle ? 'battle' : this.tt ? 'tt' : 'race';
+    $('modeTabs').innerHTML = (
+      [['race', 'RACE'], ['tt', 'TIME TRIAL'], ...(o.battle ? [['battle', 'BATTLE']] : [])] as [string, string][]
+    ).map(([id, label]) => `<button data-mode="${id}" class="${m === id ? 'on' : ''}">${label}</button>`).join('');
+    $('cupTabs').hidden = this.battle;
+    if (this.battle) {
+      $('courseCards').innerHTML = ARENAS.map((c) => {
+        const th = themeOf(c.theme);
+        return `<button class="ccard ${c.id === o.current ? 'cur' : ''}" data-id="${c.id}" style="--sky1:${th.sky[0]};--sky2:${th.sky[2]};--road:${th.kerb[0]}">
+          <svg viewBox="0 0 100 100" aria-hidden="true"><path d="${outline(c)}"/></svg>
+          <div class="cinfo"><div class="cname">${esc(c.name)}</div><div class="cblurb">${esc(c.blurb)}</div><div class="pb"><b>Balloon Battle</b> 3 🎈 each</div></div>
+        </button>`;
+      }).join('');
+      ($('gpBtn') as HTMLButtonElement).hidden = true;
+      $('ccTabs').innerHTML = SPEED_CLASSES.map((c) => `<button data-cc="${c.cc}" class="${c.cc === o.cc ? 'on' : ''}">${c.label}</button>`).join('');
+      return;
+    }
     $('ccTabs').innerHTML = SPEED_CLASSES.map((c) => `<button data-cc="${c.cc}" class="${c.cc === o.cc ? 'on' : ''}">${c.label}</button>`).join('');
     $('cupTabs').innerHTML = CUPS.map((cup) => {
       const t = s.cups[cupKey(cup, o.cc)];

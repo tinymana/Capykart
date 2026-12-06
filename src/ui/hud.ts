@@ -1,4 +1,4 @@
-import { ordinal, type Race, type Racer } from '../game/race';
+import { BATTLE_TIME, ordinal, type Race, type Racer } from '../game/race';
 import { ITEM_IDS, ITEMS, type ItemId } from '../game/items';
 import type { Track } from '../game/track';
 import { iconSvg } from './icons';
@@ -83,11 +83,19 @@ export class Hud {
     const e = this.el;
     e.place.textContent = ordinal(me.place);
     e.placeOf.textContent = `/ ${race.racers.length}`;
-    e.lap.textContent = `LAP ${Math.max(1, Math.min(race.opts.laps, me.lap))}/${race.opts.laps}`;
-    const lapClock = me.finished ? me.finishTime : race.clock;
-    e.time.textContent = fmtTime(Math.max(0, lapClock));
-    const best = me.lapTimes.length ? Math.min(...me.lapTimes) : 0;
-    e.best.textContent = best ? `BEST ${fmtTime(best)}` : '';
+    if (race.opts.battle) {
+      // Battle: balloons left and the clock counting down; place is by balloons.
+      e.lap.textContent = me.out ? 'OUT!' : '🎈'.repeat(me.balloons) || '–';
+      e.time.textContent = fmtTime(Math.max(0, BATTLE_TIME - Math.max(0, race.clock)));
+      const alive = race.racers.filter((r) => !r.out).length;
+      e.best.textContent = `${alive} LEFT`;
+    } else {
+      e.lap.textContent = `LAP ${Math.max(1, Math.min(race.opts.laps, me.lap))}/${race.opts.laps}`;
+      const lapClock = me.finished ? me.finishTime : race.clock;
+      e.time.textContent = fmtTime(Math.max(0, lapClock));
+      const best = me.lapTimes.length ? Math.min(...me.lapTimes) : 0;
+      e.best.textContent = best ? `BEST ${fmtTime(best)}` : '';
+    }
     e.speed.textContent = String(Math.round(Math.abs(me.kart.speed) * 3.6));
     e.tiers.className = 'tiers' + (me.kart.drifting && me.kart.tier ? ` t${me.kart.tier}` : '');
 
@@ -174,6 +182,16 @@ export class Hud {
 
   results(race: Race): void {
     const me = race.player;
+    if (race.opts.battle) {
+      $('resultsHead').innerHTML = '<th>#</th><th>Racer</th><th class="n">Balloons</th><th class="n">Pops</th>';
+      $('resultsBody').innerHTML = race
+        .standings()
+        .map((r) => `<tr class="${r.isPlayer ? 'me' : ''}"><td>${ordinal(r.place)}</td><td>${esc(r.name)}</td><td class="n">${r.out ? 'out' : '🎈'.repeat(r.balloons)}</td><td class="n">${r.pops}</td></tr>`)
+        .join('');
+      $('finishPlace').textContent = me ? (me.place === 1 ? 'Winner!' : `${ordinal(me.place)}`) : 'Results';
+      return;
+    }
+    $('resultsHead').innerHTML = '<th>#</th><th>Racer</th><th class="n">Time</th><th class="n">Best lap</th>';
     const rows = race.standings().map((r) => {
       const best = r.lapTimes.length ? fmtTime(Math.min(...r.lapTimes)) : '–';
       const estimated = r.lapTimes.length < race.opts.laps;
