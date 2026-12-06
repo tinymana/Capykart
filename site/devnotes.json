@@ -2,6 +2,25 @@
   "_howto": "Newest first. Add an entry at the top each time you push an update; the website reads this file. tag: new | improved | fixed. Written for players, not developers.",
   "notes": [
     {
+      "version": "0.18",
+      "date": "2026-12-06",
+      "title": "Meet the capybara's friends",
+      "items": [
+        {
+          "tag": "new",
+          "text": "Seven new characters to unlock: an otter, a red panda, an axolotl, a koala, a frog, a penguin and a duck. Every hat, outfit and kart fits them."
+        },
+        {
+          "tag": "new",
+          "text": "Each friend races against you in their cup's Grand Prix. Win the cup and they join you. Pip the Penguin is waiting in Mirror mode, and Puddles the Duck loves daily challenges."
+        },
+        {
+          "tag": "new",
+          "text": "Pick your character at the top of Customize."
+        }
+      ]
+    },
+    {
       "version": "0.17",
       "date": "2026-12-06",
       "title": "Daily challenges and a practice lap",

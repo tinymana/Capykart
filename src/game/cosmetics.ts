@@ -1,3 +1,4 @@
+import { CHARACTER_BY_ID, SPECIES_IDS, speciesKey, type Species } from './characters';
 import { isRude } from './clean';
 /**
  * Everything a player can customise: the capybara (appearance, accessories, clothing,
@@ -11,6 +12,8 @@ import { isRude } from './clean';
 export type Personality = 'chill' | 'sleepy' | 'overconfident' | 'competitive' | 'goofy' | 'fancy' | 'chaotic';
 
 export interface CapyLook {
+  /** Which friend: the capybara or an unlocked character. */
+  species: Species;
   fur: string;
   pattern: 'none' | 'socks' | 'mask' | 'spots' | 'stripe';
   /** Body size, 0.9–1.15. */
@@ -153,7 +156,7 @@ export const GLOW_PRICE = 150 * PRICE_SCALE;
 export const ownKey = (slot: string, id: string) => `${slot}:${id}`;
 
 export const DEFAULT_CAPY: CapyLook = {
-  fur: '#a8693d', pattern: 'none', size: 1, chub: 0.4, eyes: 'relaxed', mouth: 'content', nose: '#3a2418', ears: 'round',
+  species: 'capybara', fur: '#a8693d', pattern: 'none', size: 1, chub: 0.4, eyes: 'relaxed', mouth: 'content', nose: '#3a2418', ears: 'round',
   hat: 'cap', hatColor: '#e8473c', glasses: 'shades', neck: 'none', face: 'none', back: 'none', skin: 'natural', headphones: false, outfit: 'hawaiian', outfitColor: '#e8473c', personality: 'chill',
 };
 
@@ -189,7 +192,9 @@ export function sanitizeLook(v: unknown): RacerLook {
   const DK = DEFAULT_KART;
   return {
     capy: {
-      fur: color(c.fur, FUR_COLORS, D.fur),
+      species: SPECIES_IDS.includes(c.species as Species) ? (c.species as Species) : 'capybara',
+      // Each species has its own fur colours.
+      fur: color(c.fur, CHARACTER_BY_ID[SPECIES_IDS.includes(c.species as Species) ? (c.species as Species) : 'capybara'].fur, CHARACTER_BY_ID[SPECIES_IDS.includes(c.species as Species) ? (c.species as Species) : 'capybara'].fur[0]),
       pattern: pick(c.pattern, C.pattern, D.pattern),
       size: Math.round(num(c.size, 0.9, 1.15, D.size) * 100) / 100,
       chub: Math.round(num(c.chub, 0, 1, D.chub) * 100) / 100,
@@ -234,6 +239,7 @@ export function unownedParts(look: RacerLook, owned: Set<string>, kartPrice: (k:
     if (opt && opt.price > 0 && !owned.has(ownKey(slot, id))) out.push({ key: ownKey(slot, id), price: opt.price, label: opt.label });
   };
   const c = look.capy;
+  if (c.species !== 'capybara' && !owned.has(speciesKey(c.species))) out.push({ key: speciesKey(c.species), price: CHARACTER_BY_ID[c.species].price, label: CHARACTER_BY_ID[c.species].label });
   check('hat', CAPY_OPTIONS.hat, c.hat);
   check('glasses', CAPY_OPTIONS.glasses, c.glasses);
   check('neck', CAPY_OPTIONS.neck, c.neck);

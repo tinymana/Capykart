@@ -13,6 +13,7 @@ import { effectiveWeather, rollWeather, type Weather } from './game/weather';
 import { ReplayPlayer, ReplayRecorder } from './game/replay';
 import { checkDaily, dailyChallenges, dayKey, DAILY_BONUS, untilTomorrow, type DailyRace } from './game/daily';
 import { Tutor, TUTOR_STEPS, TUTORIAL_COINS, type Controls } from './game/tutorial';
+import { CHARACTER_BY_ID, CHARACTERS, goalReached, rivalFor, speciesKey, type Species } from './game/characters';
 import { OrbitCamera, REPLAY_SHOTS, ReplayCamera } from './render/replaycam';
 import { drawCertificate, type CertInfo } from './render/certificate';
 import { shareCanvas, slug } from './ui/share';
@@ -32,7 +33,7 @@ import { HazardView } from './render/hazards';
 import { objectMesh } from './render/powerups';
 import { RESCUE_TIME } from './game/kart';
 import { mat } from './render/materials';
-import { sanitizeLook } from './game/cosmetics';
+import { DEFAULT_LOOK, sanitizeLook } from './game/cosmetics';
 import { GhostPlayer, GhostRecorder, type GhostData } from './game/ghost';
 import { OnlineRace } from './net/online';
 import { fmtTime, Hud } from './ui/hud';
@@ -192,6 +193,12 @@ function setupRace(attract: boolean): void {
   for (const m of models) scene.remove(m.root);
   clearGhosts();
   const cpus = attract ? CPU_ROSTER.slice(0, 5) : tt ? [] : battleMode ? CPU_ROSTER.slice(0, 5) : practice ? CPU_ROSTER.slice(0, 3) : CPU_ROSTER.slice(0, 4);
+  // In a Grand Prix the cup's friend races as a rival (and Pip the Penguin in Mirror mode).
+  if (gp && !attract) {
+    const rival = rivalFor(gp.cup);
+    if (rival) cpus.splice(3, 1, { ...cpus[3], name: rival.name, pace: cpus[3].pace + 0.01 });
+    if (gp.cc === MIRROR) cpus.splice(2, 1, { ...cpus[2], name: CHARACTER_BY_ID.penguin.name, pace: cpus[2].pace + 0.01 });
+  }
   const entrants: Entrant[] = cpus.map((cpu) => ({ name: cpu.name, look: cpuLook(cpu.name), cpu }));
   if (!attract) entrants.push({ name: profile.name, look: playerLook(), cpu: null });
   race = new Race(track, entrants, {
@@ -273,6 +280,8 @@ function mark(i: number): void {
 function openHub(): void {
   unlockAudio();
   music.play('intro');
+  checkUnlocks();
+  setTimeout(showUnlock, 600);
   if (!greeted) {
     greeted = true;
     // The clips are still loading on the very first tap: give them a moment.
@@ -994,6 +1003,8 @@ function endPodium(): void {
   gp = null;
   toMenu();
   openPicker();
+  checkUnlocks();
+  showUnlock();
 }
 $('podiumDone').addEventListener('click', () => {
   sfx('menu');
@@ -1316,6 +1327,8 @@ function runDaily(): void {
   };
   profile.daily ??= { day: dayKey(), done: [] };
   const res = checkDaily(profile.daily, r);
+  profile.stats.dailies += res.completed.length;
+  if (checkUnlocks()) setTimeout(() => hud.banner('NEW FRIEND UNLOCKED!', false, 2.5), 2400);
   if (!res.coins) {
     saveProfile();
     return;
@@ -1418,6 +1431,55 @@ $('ftNo').addEventListener('click', () => {
   $('firstTime').hidden = true;
   openPicker();
 });
+
+
+// --- Characters: unlocking the capybara's friends ---
+const unlockQueue: Species[] = [];
+/** Unlock any friend whose goal has been reached; returns true if any were new. */
+function checkUnlocks(): boolean {
+  let any = false;
+  for (const ch of CHARACTERS) {
+    if (ch.id === 'capybara' || profile.owned.includes(speciesKey(ch.id))) continue;
+    if (!goalReached(ch, { cups: profile.stats.cups, dailies: profile.stats.dailies })) continue;
+    profile.owned.push(speciesKey(ch.id));
+    unlockQueue.push(ch.id);
+    any = true;
+  }
+  if (any) saveProfile();
+  return any;
+}
+/** Show the next "new friend" card (on the menus only). */
+function showUnlock(): void {
+  if (!unlockQueue.length || !$('unlock').hidden || !(mode === 'hub' || mode === 'title' || !$('courses').hidden)) return;
+  const id = unlockQueue[0];
+  const ch = CHARACTER_BY_ID[id];
+  const look = cpuLook(ch.name);
+  ($('unlockPic') as HTMLImageElement).src = studio.portrait(renderer, look, 384).toDataURL('image/png');
+  $('unlockName').textContent = ch.name;
+  $('unlockHow').textContent = `${ch.how.replace(/^Win/, 'You won').replace(/^Complete/, 'You completed')}! ${ch.label}s can wear every hat, outfit and kart.`;
+  $('unlock').hidden = false;
+  sfx('chillReady');
+  setTimeout(() => sfx('finish'), 250);
+  ($('unlockTry') as HTMLButtonElement).focus({ preventScroll: true });
+}
+function closeUnlock(tryOn: boolean): void {
+  const id = unlockQueue.shift();
+  $('unlock').hidden = true;
+  if (tryOn && id) {
+    // Put the new friend on, keeping the player's outfit and kart.
+    profile.look.capy.species = id;
+    profile.look.capy.fur = CHARACTER_BY_ID[id].fur[0];
+    saveProfile();
+    unlockQueue.length = 0;
+    if (!$('courses').hidden) picker.close();
+    openCreator('hub');
+    return;
+  }
+  sfx('back');
+  setTimeout(showUnlock, 300);
+}
+$('unlockTry').addEventListener('click', () => closeUnlock(true));
+$('unlockLater').addEventListener('click', () => closeUnlock(false));
 
 // --- Options ---
 type OptDef = { key: keyof Settings; label: string; vals: { v: Settings[keyof Settings]; l: string }[] };
@@ -1730,6 +1792,11 @@ function frame(now: number): void {
       if (p === 'Escape' || p === 'PadB') ($('profDone') as HTMLButtonElement).click();
       continue;
     }
+    if (!$('unlock').hidden) {
+      if (p === 'Escape' || p === 'PadB') closeUnlock(false);
+      if (p === 'Enter' || p === 'PadA') closeUnlock(true);
+      continue;
+    }
     if (!$('daily').hidden) {
       if (p === 'Escape' || p === 'PadB') ($('dailyClose') as HTMLButtonElement).click();
       if (p === 'Enter' || p === 'PadA') ($('dailyDone') as HTMLButtonElement).click();
@@ -1946,6 +2013,15 @@ requestAnimationFrame((n) => {
   },
   openPhoto,
   pause,
+  /** Test: a portrait of a species (signature colour) as a data URL. */
+  demoSpecies(id: Species) {
+    const look = structuredClone(DEFAULT_LOOK);
+    look.capy.species = id;
+    look.capy.fur = CHARACTER_BY_ID[id].fur[0];
+    look.capy.hat = 'none';
+    look.capy.glasses = 'none';
+    return studio.portrait(renderer, look, 384).toDataURL('image/png');
+  },
   /** Test: a certificate as a data URL. */
   demoCert(kind: 'wr' | 'pb' | 'trophy' = 'wr') {
     const pic = studio.portrait(renderer, playerLook(), 512);

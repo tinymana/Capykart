@@ -1,5 +1,6 @@
+import { CHARACTER_BY_ID, CHARACTERS, speciesKey, type Species } from '../game/characters';
 import {
-  CAPY_OPTIONS, cleanPlate, FUR_COLORS, GLOW_COLORS, GLOW_PRICE, KART_OPTIONS, NOSE_COLORS, ownKey, PAINT_COLORS, sanitizeLook,
+  CAPY_OPTIONS, cleanPlate, GLOW_COLORS, GLOW_PRICE, KART_OPTIONS, NOSE_COLORS, ownKey, PAINT_COLORS, sanitizeLook,
   unownedParts, type KartId, type Option, type RacerLook,
 } from '../game/cosmetics';
 import { KART_BY_ID, KARTS, kartPrice, type KartRatings } from '../game/karts';
@@ -9,7 +10,7 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
 type Tab = 'capy' | 'style' | 'extras' | 'outfit' | 'vibe' | 'kart' | 'parts';
-const TABS: [Tab, string][] = [['capy', 'CAPYBARA'], ['style', 'HATS'], ['extras', 'EXTRAS'], ['outfit', 'OUTFIT'], ['vibe', 'VIBE'], ['kart', 'KART'], ['parts', 'PARTS']];
+const TABS: [Tab, string][] = [['capy', 'CHARACTER'], ['style', 'HATS'], ['extras', 'EXTRAS'], ['outfit', 'OUTFIT'], ['vibe', 'VIBE'], ['kart', 'KART'], ['parts', 'PARTS']];
 
 const PERSONALITY_BLURB: Record<string, string> = {
   chill: 'Leans back and lets the race come to them.',
@@ -120,6 +121,9 @@ export class Creator {
     else if (slot === 'headphones') c.headphones = v === 'on';
     else if (slot === 'kart') {
       k.kart = v as KartId;
+    } else if (slot === 'species') {
+      c.species = v;
+      c.fur = CHARACTER_BY_ID[v as Species].fur[0];
     } else if (slot in c) c[slot] = v;
     else if (slot in k) k[slot] = v;
     if (slot === 'horn') this.hooks.horn(v as RacerLook['kart']['horn']);
@@ -150,10 +154,18 @@ export class Creator {
     let html = '';
     switch (this.tab) {
       case 'capy':
-        html = row('Fur', swatches('fur', FUR_COLORS, c.fur)) + row('Pattern', chips('pattern', CAPY_OPTIONS.pattern, c.pattern)) +
-          row('Size', chips('size', sizeOpts, nearest(c.size, sizeOpts))) + row('Chubbiness', chips('chub', chubOpts, nearest(c.chub, chubOpts))) +
-          row('Ears', chips('ears', CAPY_OPTIONS.ears, c.ears)) + row('Nose', swatches('nose', NOSE_COLORS, c.nose)) +
-          row('Skin', chips('skin', CAPY_OPTIONS.skin, c.skin));
+        {
+          const me = CHARACTER_BY_ID[c.species];
+          const friends = `<div class="chips friends">${CHARACTERS.map((ch) => {
+            const mine = ch.id === 'capybara' || owned.has(speciesKey(ch.id));
+            return `<button data-slot="species" data-v="${ch.id}" class="${ch.id === c.species ? 'on' : ''} ${mine ? '' : 'locked'}"><b>${ch.icon}</b>${esc(ch.label)}${mine ? '' : '<i>🔒</i>'}</button>`;
+          }).join('')}</div>`;
+          const lockNote = c.species !== 'capybara' && !owned.has(speciesKey(c.species)) ? `<p class="unlock">🔒 <b>${esc(me.name)}</b>: ${esc(me.how)} to unlock, or buy below.</p>` : '';
+          html = row('Character', friends + lockNote) + row('Fur', swatches('fur', me.fur, c.fur)) + row('Pattern', chips('pattern', CAPY_OPTIONS.pattern, c.pattern)) +
+            row('Size', chips('size', sizeOpts, nearest(c.size, sizeOpts))) + row('Chubbiness', chips('chub', chubOpts, nearest(c.chub, chubOpts))) +
+            (c.species === 'capybara' ? row('Ears', chips('ears', CAPY_OPTIONS.ears, c.ears)) + row('Nose', swatches('nose', NOSE_COLORS, c.nose)) : '') +
+            row('Skin', chips('skin', CAPY_OPTIONS.skin, c.skin));
+        }
         break;
       case 'style':
         html = row('Eyes', chips('eyes', CAPY_OPTIONS.eyes, c.eyes)) + row('Expression', chips('mouth', CAPY_OPTIONS.mouth, c.mouth)) +
