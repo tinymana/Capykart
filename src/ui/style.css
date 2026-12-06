@@ -38,6 +38,8 @@ button { font: inherit; color: inherit; }
 @keyframes blink { 0%, 100% { opacity: 1; } 55% { opacity: .12; } }
 .foot { display: flex; gap: 6px 22px; flex-wrap: wrap; justify-content: center; font-weight: 900; font-size: 13px; letter-spacing: .04em; color: #fff; text-shadow: 0 2px 0 rgba(29,18,64,.7); }
 .foot .ph { color: var(--yuzu); }
+.foot { align-items: center; }
+.foot .studio { height: 30px; width: auto; filter: drop-shadow(0 2px 0 rgba(29,18,64,.8)) drop-shadow(0 0 6px rgba(29,18,64,.5)); }
 
 /* Hub (main menu) */
 .hub { position: fixed; inset: 0; opacity: 0; pointer-events: none; transition: opacity .35s; }
@@ -72,14 +74,14 @@ button { font: inherit; color: inherit; }
 .hints button { display: flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; text-shadow: inherit; cursor: pointer; }
 .hints svg { width: 28px; height: 28px; margin-right: 7px; fill: #fff; stroke: var(--ol); stroke-width: 1.5; }
 .mana { position: absolute; left: calc(16px + var(--safe-l)); bottom: calc(12px + var(--safe-b)); display: flex; align-items: center; gap: 8px; font: 400 18px/.95 "Lilita One", sans-serif; text-shadow: 0 2px 0 var(--ol); }
-.mana svg { width: 38px; height: 42px; }
+.mana img { display: block; height: 44px; width: auto; filter: drop-shadow(0 2px 0 var(--ol)) drop-shadow(0 0 6px rgba(29,18,64,.55)); }
 body.menu-open .title { opacity: 0; pointer-events: none; }
 @media (max-aspect-ratio: 1/1) {
   .side { left: 16px; right: 16px; transform: none; width: auto; top: calc(78px + var(--safe-t)); bottom: calc(70px + var(--safe-b)); justify-content: space-between; }
   .side > img { max-height: 28vh; width: min(520px, 100%); }
   .btns { align-items: center; max-width: 480px; margin: 0 auto; }
   .btns button { width: 100%; min-height: 58px; } .btns .go { min-height: 72px; }
-  .hints .conf, .mana span { display: none; }
+  .hints .conf { display: none; } .mana img { height: 30px; }
 }
 @media (max-height: 520px) { .side { top: calc(60px + var(--safe-t)); gap: 1.2vh; } .side > img { max-height: 24vh; } .btns { gap: 8px; } .btns button { min-height: 46px; } .btns .go { min-height: 56px; } .mode { display: none; } }
 
@@ -235,7 +237,7 @@ html, body { height: 100dvh; }
   .side > img { max-height: 25vh; }
   .btns button { min-height: 46px; font-size: clamp(20px, 3.2vw, 30px); }
   .btns .go { min-height: 54px; font-size: clamp(24px, 3.8vw, 34px); }
-  .hints .conf, .mana span { display: none; }
+  .hints .conf { display: none; } .mana img { height: 30px; }
 }
 @media (orientation: landscape) and (max-height: 400px) { .side .tag { display: none; } .side > img { max-height: 27vh; } }
 @media (orientation: landscape) and (max-height: 360px) {

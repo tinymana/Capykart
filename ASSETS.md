@@ -15,3 +15,6 @@
 | Race music (`public/music/race-1..3.mp3`) | **Final** | CD-supplied, re-encoded to 128 kbps; tracks take turns race by race |
 
 Swapping in Meshy models: the racer model exposes `body`, `wheels`, `steerPivots`, `head` and `flames`, and cosmetics attach to the head group, so a GLB can replace `buildRacer`/`buildCapybara` without touching the simulation.
+
+## Studio logo
+- `public/assets/tinymana.webp`: the official Tiny Mana Studios logo supplied by the CD (6 Dec 2026), with the black background made transparent. Use it everywhere the studio name appears as a logo.
