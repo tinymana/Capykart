@@ -140,6 +140,7 @@ export class PowerUps {
     k.spin = SPIN_TIME;
     this.addChill(target, -0.25);
     this.emit(target.id, 'hit');
+    this.emit(target.id, `hitby:${cause}`);
     if (by >= 0 && by !== target.id) this.emit(by, `hit-by-me:${cause}`);
     return true;
   }

@@ -28,7 +28,7 @@ export interface CreatorHooks {
   preview(look: RacerLook): void;
   celebrate(): void;
   horn(id: RacerLook['kart']['horn']): void;
-  sfx(name: 'menu' | 'back' | 'item' | 'wrong'): void;
+  sfx(name: 'menu' | 'back' | 'item' | 'wrong' | 'coin'): void;
   close(): void;
 }
 
@@ -62,7 +62,7 @@ export class Creator {
       if (!b?.dataset.buy) return;
       const p = this.hooks.profile();
       if (buy(p, b.dataset.buy, Number(b.dataset.price))) {
-        this.hooks.sfx('item');
+        this.hooks.sfx('coin');
         this.hooks.save();
       } else this.hooks.sfx('wrong');
       this.render();

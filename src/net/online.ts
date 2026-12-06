@@ -22,7 +22,7 @@ const LOCAL: Set<KartEvent> = new Set(['hop', 'drift-start', 'tier1', 'tier2', '
 /** Events the server is the authority on for the local player. */
 const FROM_SERVER_MINE = new Set(['lap', 'final-lap', 'finish', 'bump', 'respawn', 'box', 'roulette', 'item-get', 'hit', 'blocked', 'duck-saved', 'chill', 'chill-ready']);
 const FROM_SERVER_OTHERS = new Set(['boost1', 'boost2', 'boost3', 'trick-boost', 'land', 'hit', 'chill']);
-const mineToo = (t: string) => t.startsWith('use:') || t.startsWith('hit-by-me:');
+const mineToo = (t: string) => t.startsWith('use:') || t.startsWith('hit-by-me:') || t.startsWith('hitby:');
 
 const lerpAngle = (a: number, b: number, t: number) => {
   let d = b - a;

@@ -8,7 +8,8 @@
 | Ten karts and parts | PLACEHOLDER | Procedural, `src/render/kartModels.ts` |
 | Coconut Coast scenery (palms, huts, cliffs, waterfall, statue, volcano) | PLACEHOLDER | Procedural, `src/render/world.ts` |
 | Road, kerb, sand, planks, chevron textures | PLACEHOLDER | Canvas-drawn, `src/render/textures.ts` |
-| Sound effects and engine | PLACEHOLDER | Synthesized, `src/audio/sound.ts` (registry ready for a sound pack; 48-sound list sent to the CD for ElevenLabs) |
+| Sound effects (`public/sfx/`) | **Final** for: menus, coins, countdown, engine loop, drift squeal loop, hop, drift sparks (3 tiers), boost, trick, landing, fence and kart bumps, capybara squeaks, item box, roulette, item reveal, throw, drops, spin-out, slip, orange burst, coconut, bamboo, duck, bubble shield, blocked, sleepy yawn, pelican, stampede, Golden Orange, final lap, finish fanfare, crowd, wrong way, horns (beep, toot, quack, squeak, fanfare) | CD-supplied (ElevenLabs), trimmed and re-encoded to mono 96 kbps; engine and drift turned into seamless loops |
+| Remaining synthesized sounds | PLACEHOLDER | Chill Freeze, Chill Mode chord and melody, Chill ready, lap chime, landing-free hits; `src/audio/sound.ts` falls back to these automatically |
 | Intro song (`public/music/intro.mp3`) | **Final** | CD-supplied, re-encoded to 128 kbps for phones |
 | Race music (`public/music/race-1..3.mp3`) | **Final** | CD-supplied, re-encoded to 128 kbps; tracks take turns race by race |
 
