@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.14.0 — The announcer (6 Dec 2026)
+- The CD's announcer (78 recorded lines) calls the race: a welcome to each of the 24 courses and arenas, the cup at the start of a Grand Prix, Mirror mode, Battle and Time Trials, the countdown (when there's no welcome line), GO, rocket starts and false starts, taking the lead, the final lap, item hits, pelican rescues, Chill Mode, shortcuts, max coins, the finish by place, records, personal bests, Battle outs and wins, the trophy ceremony, and a hello on the title screen and when friends join a lobby.
+- One line at a time by priority; the music ducks under it. Options → Announcer turns it off.
+
 ## 0.13.1 — Music for every cup (6 Dec 2026)
 - The CD's new soundtrack: a theme for each cup in Grand Prix (Island Speedster, Snowbound Sprint, Neon Night Drive, Carnival Kitchen Chaos, Cup of the Crystal Caves), Sneaky Silly Chase (two versions) for Balloon Battle and Lap Timer for Time Trials. Quick Race and online keep the original three tracks.
 - Trophy Ceremony plays for a win and on the podium; Nice Try, Go Again plays when you don't win. Both play once, then the menu song comes back.

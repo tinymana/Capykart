@@ -16,7 +16,7 @@
 | Cup themes (`tropical`, `chill`, `neon`, `chaos`, `mana`.mp3) | **Final** | CD-supplied (Island Speedster, Snowbound Sprint, Neon Night Drive, Carnival Kitchen Chaos, Cup of the Crystal Caves), 128 kbps; Grand Prix |
 | Battle and Time Trial music (`battle-1/2`, `timetrial`.mp3) | **Final** | CD-supplied (Sneaky Silly Chase ×2, Lap Timer), 128 kbps |
 | Jingles (`trophy`, `results`.mp3) | **Final** | CD-supplied (Trophy Ceremony; Nice Try, Go Again), play once then hand back to the intro song |
-| Announcer voice (`tools/voice/announcer-script.md`) | **Waiting on CD** | 78-line script sent; I cut the long recording into clips by silence using `tools/voice/manifest.json` |
+| Announcer voice (`public/voice/*.mp3`, 78 clips) | **Final** | CD-supplied ElevenLabs v4 recording (two files), cut by silence and checked with offline speech recognition; mono 64 kbps. See `tools/voice/README.md` |
 
 Swapping in Meshy models: the racer model exposes `body`, `wheels`, `steerPivots`, `head` and `flames`, and cosmetics attach to the head group, so a GLB can replace `buildRacer`/`buildCapybara` without touching the simulation.
 

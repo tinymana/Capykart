@@ -6,7 +6,7 @@ import { CPU_ROSTER, DIFFICULTIES, type Difficulty } from './game/ai';
 import { NO_INPUT, respawn, type KartState } from './game/kart';
 import { cpuLook } from './game/looks';
 import { ACHIEVEMENTS, applyRace, licenseOf, LICENSES, sanitizeProfile, wearable, type Profile, type RaceSummary } from './game/profile';
-import { courseKey, Race, speedClass, type SpeedClass, type Entrant, type RacerLook } from './game/race';
+import { courseKey, MIRROR, Race, speedClass, type SpeedClass, type Entrant, type RacerLook } from './game/race';
 import { Track } from './game/track';
 import { courseFor, COURSES } from './game/courses';
 import { Input } from './input/input';
@@ -83,6 +83,7 @@ input.bindTouch($('touch'));
 input.bindWheel($('wheelZone'), $('wheel'));
 const sound = new Sound();
 sound.setEnabled(settings.sound);
+sound.voiceOn = settings.announcer;
 const music = new Music();
 music.setEnabled(settings.music);
 /** Audio may only start from a tap: wake both the sound effects and the music. */
@@ -228,6 +229,27 @@ function toast(msg: string): void {
 function sfx(n: SoundName): void {
   sound.play(n);
 }
+
+// --- Announcer: the CD's recorded voice calling the race ---
+let ann = { intro: false, shortcut: false, coins: false, place: 9, leadAt: -99, gotchaAt: -99, padAt: -99 };
+let greeted = false;
+const say = (line: string, priority = 1) => sound.say(line, priority);
+/** The opening line: the cup, battle, Time Trial, Mirror or a welcome to the course. */
+function announceStart(): void {
+  ann = { intro: false, shortcut: false, coins: false, place: 9, leadAt: -99, gotchaAt: -99, padAt: -99 };
+  const course = `course_${track.def.id.replace(/-/g, '_')}`;
+  ann.intro = online
+    ? say('online_ready', 2)
+    : battleMode
+      ? say('battle_start', 2)
+      : tt
+        ? say('tt_start', 2)
+        : gp && gp.i === 0
+          ? say(`cup_${gp.cup.split(' ')[0].toLowerCase()}`, 2) || say('gp_start', 2)
+          : race.opts.cc === MIRROR
+            ? say('mirror', 2)
+            : say(course, 2) || (!!gp && say('gp_next', 2));
+}
 function mark(i: number): void {
   sel = (i + btns.length) % btns.length;
   btns.forEach((b, j) => b.classList.toggle('sel', j === sel));
@@ -235,6 +257,11 @@ function mark(i: number): void {
 function openHub(): void {
   unlockAudio();
   music.play('intro');
+  if (!greeted) {
+    greeted = true;
+    // The clips are still loading on the very first tap: give them a moment.
+    setTimeout(() => mode === 'hub' && say(profile.stats.races > 0 ? 'welcome_back' : 'title', 2), 1400);
+  }
   sfx('menu');
   mode = 'hub';
   document.body.classList.add('menu-open');
@@ -319,6 +346,7 @@ function startRace(courseId?: string): void {
   resetTally();
   $('reward').innerHTML = '';
   showRaceScreen();
+  announceStart();
 }
 
 // --- Phone niceties: haptics, full screen, keep the screen awake ---
@@ -471,6 +499,7 @@ const mp = new Multiplayer({
     saveProfile();
   },
   customize: () => openCreator('mp'),
+  joined: () => say('online_join', 1),
   preload(course, cc) {
     // Build the host's chosen course behind the lobby so the race starts without a long load.
     if (courseFor(course, cc) !== track.def) {
@@ -492,6 +521,7 @@ const mp = new Multiplayer({
     // this device is ready for the countdown.
     renderer.compile(scene, camera);
     mp.net?.send({ t: 'loaded' });
+    announceStart();
     resetTally();
     $('reward').innerHTML = '';
     mp.close();
@@ -871,6 +901,7 @@ function showTimeTrial(): void {
   }
   const lines = [`<div class="line">Your time: <b>${fmtTime(time)}</b>${prev ? ` · ghost ${fmtTime(prev.time)}` : ''}</div>`];
   if (pb && prev) lines.unshift('<span class="new">NEW PERSONAL BEST!</span>');
+  if (pb && prev) say('tt_pb', 4);
   el.innerHTML = lines.join('');
   if (pb) {
     sfx('chillReady');
@@ -885,6 +916,7 @@ function showTimeTrial(): void {
     if (wr && !r.wr) extra.push(`<div class="line">World record: ${fmtTime(wr.time)} · ${escHtml(wr.name)}</div>`);
     el.innerHTML = (r.wr ? extra.concat(lines) : lines.concat(extra)).join('');
     if (r.wr) {
+      say('world_record', 6);
       sfx('finish');
       buzz([40, 60, 40, 60, 120]);
     }
@@ -912,6 +944,7 @@ function startPodium(): void {
     .join('');
   $('podiumUI').hidden = false;
   music.play('trophy');
+  setTimeout(() => say(myRank === 1 ? 'gp_champion' : 'gp_podium', 5), 600);
   sfx('finish');
   setTimeout(() => sfx('crowd'), 400);
   buzz([60, 40, 60, 40, 160]);
@@ -953,6 +986,7 @@ function showRecords(): void {
     if (courseKey(track.def.id, race.opts.cc) !== course) return;
     el.innerHTML = recordHtml(l, r);
     if (l || r) {
+      say('world_record', 6);
       sfx('chillReady');
       buzz([40, 60, 40, 60, 120]);
     }
@@ -1005,6 +1039,7 @@ const OPTS: OptDef[] = [
   { key: 'steering', label: 'Touch steering', vals: [{ v: 'buttons', l: 'Buttons' }, { v: 'wheel', l: 'Drag wheel' }, { v: 'tilt', l: 'Tilt' }] },
   { key: 'music', label: 'Music', vals: [{ v: true, l: 'On' }, { v: false, l: 'Off' }] },
   { key: 'sound', label: 'Sound effects', vals: [{ v: true, l: 'On' }, { v: false, l: 'Off' }] },
+  { key: 'announcer', label: 'Announcer', vals: [{ v: true, l: 'On' }, { v: false, l: 'Off' }] },
   ...('vibrate' in navigator ? [{ key: 'vibrate' as const, label: 'Vibration', vals: [{ v: true, l: 'On' }, { v: false, l: 'Off' }] }] : []),
 ];
 let optsFrom: Mode = 'hub';
@@ -1024,6 +1059,7 @@ $('optRows').addEventListener('click', (e) => {
   input.autoAccel = settings.autoAccel;
   input.steerMode = settings.steering;
   sound.setEnabled(settings.sound);
+  sound.voiceOn = settings.announcer;
   music.setEnabled(settings.music);
   if (o.key === 'quality') applyQuality();
   if (o.key === 'steering' && settings.steering === 'tilt') {
@@ -1086,6 +1122,8 @@ function handleEvents(): void {
       }
     }
     if (r && ev.type === 'out') hud.banner(mine ? "YOU'RE OUT!" : `${r.name} is out!`, mine, mine ? 2.5 : 1.5);
+    if (r && ev.type === 'out' && mine) say('battle_out', 4);
+    if (r && ev.type === 'popped-one' && mine) say('battle_pop', 2);
     if (r && ev.type === 'popped-one' && mine) {
       sfx('coin');
       hud.banner('POPPED ONE!', false, 1);
@@ -1108,11 +1146,15 @@ function handleEvents(): void {
     }
     if (ev.type.startsWith('hit-by-me:')) {
       tally.hitsLanded++;
+      if (!race.opts.battle && race.clock - ann.gotchaAt > 3 && Math.random() < 0.6) {
+        ann.gotchaAt = race.clock;
+        say('gotcha', 2);
+      }
       hud.banner('GOTCHA!', false, 1);
       continue;
     }
     switch (ev.type) {
-      case 'go': sfx('go'); buzz(40); setTimeout(() => sfx(hornSound(playerLook().kart.horn)), 350); break;
+      case 'go': sfx('go'); say('go', 3); buzz(40); setTimeout(() => sfx(hornSound(playerLook().kart.horn)), 350); break;
       case 'hop': sfx('hop'); break;
       case 'tier1': sfx('tier1'); break;
       case 'tier2': sfx('tier2'); break;
@@ -1121,31 +1163,35 @@ function handleEvents(): void {
         if (ev.type === 'boost3') tally.tier3++;
         if (ev.type === 'trick-boost') tally.tricks++;
         sfx('boost'); chase.shake = 0.15; buzz(25); break;
-      case 'boost-pad': sfx('boost'); chase.shake = 0.12; buzz(20); break;
-      case 'boost-rocket': sfx('golden'); hud.banner('ROCKET START!', false, 1.4); chase.shake = 0.2; buzz([30, 30, 60]); break;
-      case 'stall': sfx('slip'); hud.banner('Too early!', false, 1.2); break;
+      case 'boost-pad':
+        sfx('boost'); chase.shake = 0.12; buzz(20);
+        if (race.clock - ann.padAt > 10 && Math.random() < 0.25) { ann.padAt = race.clock; say('boost_pad', 1); }
+        break;
+      case 'boost-rocket': sfx('golden'); hud.banner('ROCKET START!', false, 1.4); say('rocket', 4); chase.shake = 0.2; buzz([30, 30, 60]); break;
+      case 'stall': sfx('slip'); hud.banner('Too early!', false, 1.2); say('too_early', 4); break;
       case 'trick': sfx('trick'); break;
       case 'land': sfx('land'); buzz(15); break;
       case 'wall': tally.walls++; sfx('wall'); chase.shake = 0.25; buzz(35); break;
       case 'bump': sfx('bump'); if (Math.random() < 0.5) setTimeout(() => sfx('squeak'), 120); buzz(20); break;
-      case 'respawn': hud.banner('Pelican rescue!'); sfx('pelican'); break;
+      case 'respawn': hud.banner('Pelican rescue!'); sfx('pelican'); say('pelican', 2); break;
       case 'hazard': sfx('slip'); buzz([30, 30, 60]); break;
       case 'coin': tally.coins++; sfx('coin'); buzz(8); break;
       case 'box': sfx('box'); break;
       case 'item-get': sfx('item'); hud.itemName(me!); break;
-      case 'hit': chase.shake = 0.35; buzz([30, 30, 60]); break;
+      case 'hit': chase.shake = 0.35; buzz([30, 30, 60]); if (!race.opts.battle && Math.random() < 0.35) say('got_hit', 1); break;
       case 'roulette': if (sound.has('roulette')) sfx('roulette'); break;
       case 'blocked': sfx('blocked'); hud.banner('BLOCKED!', false, 1); break;
       case 'duck-saved': sfx('quack'); hud.banner('Saved by the duck!', false, 1.4); break;
       case 'chill-ready': sfx('chillReady'); hud.banner('CHILL READY!', false, 1.4); break;
-      case 'chill': tally.chills++; sfx('chill'); hud.banner('CHILL MODE', false, 1.8); chase.shake = 0.2; buzz(60); break;
+      case 'chill': tally.chills++; sfx('chill'); hud.banner('CHILL MODE', false, 1.8); chase.shake = 0.2; buzz(60); say('chill', 2); break;
       case 'lap': sfx('lap'); break;
-      case 'final-lap': sfx('final'); hud.banner('FINAL LAP!'); music.setRate(1.06); break;
+      case 'final-lap': sfx('final'); hud.banner('FINAL LAP!'); music.setRate(1.06); say('final_lap', 3); break;
       case 'finish':
         sfx('finish');
         setTimeout(() => sfx('crowd'), 300);
         buzz([60, 40, 60, 40, 120]);
         hud.banner(me && me.place === 1 ? 'YOU WIN!' : 'FINISH!', false, 3);
+        if (!tt && me) say(['', 'finish_1st', 'finish_2nd', 'finish_3rd'][me.place] ?? 'finish_other', 5) || say('finish_other', 5);
         effects.celebrate(v3.set(me!.kart.x, me!.kart.y, me!.kart.z));
         break;
       case 'results': finishShownAt = performance.now(); break;
@@ -1206,7 +1252,20 @@ function updateRaceHud(dt: number): void {
   const me = race.player!;
   const changed = hud.update(race, me, dt);
   if (mode === 'race') {
-    if (changed === '3' || changed === '2' || changed === '1') sfx('beep');
+    if (changed === '3' || changed === '2' || changed === '1') {
+      sfx('beep');
+      // The countdown is called only when there was no opening line to talk over it.
+      if (!ann.intro) say(`count_${changed}`, 1);
+    }
+    if (race.phase === 'racing' && !race.opts.battle && !tt && !me.finished) {
+      if (me.place === 1 && ann.place > 1 && race.clock > 5 && race.clock - ann.leadAt > 15) {
+        ann.leadAt = race.clock;
+        say('lead', 1);
+      }
+      ann.place = me.place;
+      if (me.kart.inShortcut && !ann.shortcut) ann.shortcut = say('shortcut', 1) || true;
+      if (me.kart.coins >= 10 && !ann.coins) ann.coins = say('coins_max', 1) || true;
+    }
     if (me.wrongWay > 1 && !wrongShown) {
       hud.banner('WRONG WAY!', true, 1.5);
       sfx('wrong');
@@ -1378,6 +1437,7 @@ function frame(now: number): void {
     // A short jingle: the fanfare for a win, "nice try" otherwise.
     const me = race.player;
     music.play(me && me.place === 1 && !me.out ? 'trophy' : 'results');
+    if (race.opts.battle && me) say(me.place === 1 && !me.out ? 'battle_win' : me.out ? 'battle_out' : 'battle_time', 5);
     ($('again') as HTMLButtonElement).focus({ preventScroll: true });
   }
   if (toastT > 0) {
@@ -1386,7 +1446,7 @@ function frame(now: number): void {
   }
   // Music sits back when paused, during Chill Mode's own melody, and on the results screen.
   const chilling = !!me && me.kart.chillTime > 0 && mode === 'race';
-  music.duck(mode === 'paused' ? 0.35 : chilling ? 0.45 : mode === 'results' ? 0.7 : 1);
+  music.duck((mode === 'paused' ? 0.35 : chilling ? 0.45 : mode === 'results' ? 0.7 : 1) * (sound.speaking ? 0.6 : 1));
   if (aerial) {
     let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
     for (const smp of track.samples) {
@@ -1442,6 +1502,7 @@ requestAnimationFrame((n) => {
   get online() { return online; },
   get music() { return music; },
   get mp() { return mp; },
+  get sound() { return sound; },
   get info() { return { ...renderer.info.render, pixelRatio }; },
   get settings() { return settings; },
   showEmote,

@@ -57,6 +57,12 @@ const SAMPLES: Partial<Record<string, { files: string[]; rate?: number; vol?: nu
   horn_squeak: { files: ['sfx/squeak-2.mp3', 'sfx/squeak-5.mp3'], rate: 1.15 },
   horn_fanfare: { files: ['sfx/horn-fanfare-1.mp3', 'sfx/horn-fanfare-2.mp3'] },
 };
+/** Announcer clips (the CD's recording, cut by tools/voice). Missing files just stay quiet. */
+import VOICE_MANIFEST from '../../tools/voice/manifest.json';
+export const VOICE_CLIPS: string[] = (VOICE_MANIFEST as { clip: string }[]).map((m) => m.clip);
+/** Clips for a line: `go` matches go_1 and go_2; an exact name matches itself. */
+export const voiceTakes = (line: string) => VOICE_CLIPS.filter((c) => c === line || new RegExp(`^${line}_\\d$`).test(c));
+
 const ENGINE_LOOP = 'sfx/engine.wav';
 const DRIFT_LOOP = 'sfx/drift.wav';
 const CHILL_LOOP = 'sfx/chill-loop.wav';
@@ -75,6 +81,12 @@ export class Sound {
   private driftGain: GainNode | null = null;
   private chillGain: GainNode | null = null;
   enabled = true;
+  /** Announcer on/off (Options). */
+  voiceOn = true;
+  private voiceSrc: AudioBufferSourceNode | null = null;
+  private voiceEnd = 0;
+  private voicePri = 0;
+  private lastTake = new Map<string, string>();
 
   /** Must be called from a user gesture (browsers block audio until then). */
   unlock(): void {
@@ -139,6 +151,18 @@ export class Sound {
           this.buffers.set(f, await ctx.decodeAudioData(data));
         } catch {
           /* keep the synth fallback */
+        }
+      }),
+    );
+    // The announcer loads after the effects (it's never needed in the first second).
+    void Promise.all(
+      VOICE_CLIPS.map(async (c) => {
+        const f = `voice/${c}.mp3`;
+        try {
+          const res = await fetch(f);
+          if (res.ok) this.buffers.set(f, await ctx.decodeAudioData(await res.arrayBuffer()));
+        } catch {
+          /* not recorded yet */
         }
       }),
     );
@@ -212,6 +236,43 @@ export class Sound {
   chillLoop(on: boolean): boolean {
     if (!this.chillGain || !this.ctx) return false;
     this.chillGain.gain.setTargetAtTime(on ? 0.55 : 0, this.ctx.currentTime, on ? 0.25 : 0.4);
+    return true;
+  }
+
+  /** True while the announcer is talking (the music ducks under it). */
+  get speaking(): boolean {
+    return !!this.ctx && this.ctx.currentTime < this.voiceEnd;
+  }
+
+  /**
+   * The announcer says a line (a random take, never the same twice running). One voice at a
+   * time: a line only interrupts one of lower priority, otherwise it's skipped. Returns whether
+   * it played (false if that line isn't recorded or the announcer is off).
+   */
+  say(line: string, priority = 1): boolean {
+    const c = this.ctx;
+    if (!c || !this.enabled || !this.voiceOn) return false;
+    const takes = voiceTakes(line).filter((t) => this.buffers.has(`voice/${t}.mp3`));
+    if (!takes.length) return false;
+    if (c.currentTime < this.voiceEnd && priority <= this.voicePri) return false;
+    const fresh = takes.length > 1 ? takes.filter((t) => t !== this.lastTake.get(line)) : takes;
+    const take = fresh[Math.floor(Math.random() * fresh.length)];
+    this.lastTake.set(line, take);
+    try {
+      this.voiceSrc?.stop();
+    } catch {
+      /* already ended */
+    }
+    const buf = this.buffers.get(`voice/${take}.mp3`)!;
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    const g = c.createGain();
+    g.gain.value = 1.25;
+    src.connect(g).connect(this.master);
+    src.start();
+    this.voiceSrc = src;
+    this.voiceEnd = c.currentTime + buf.duration;
+    this.voicePri = priority;
     return true;
   }
 
