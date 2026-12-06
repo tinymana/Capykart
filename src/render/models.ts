@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CapyLook, KartLoadout, Personality, RacerLook } from '../game/cosmetics';
 import type { KartState } from '../game/kart';
 import { mergeStatic } from './batch';
-import { buildCapybara as buildCapy, type CapyParts } from './capy';
+import { buildCapybara as buildCapy, flutter, type CapyParts } from './capy';
 import { buildKart, TRAIL_COLORS, wheelMesh } from './kartModels';
 import { mat } from './materials';
 
@@ -221,7 +221,7 @@ export function poseRacer(m: RacerModel, k: KartState, groundY: number, t: numbe
   m.body.scale.y += (sq - m.body.scale.y) * Math.min(1, dt * 12);
   if (finishedFor > 1.2) celebrate(m, finishedFor - 1.2);
   else idleHead(m, k, t);
-  for (const f of m.flappy) f.rotation.x = Math.sin(t * 9 + f.id) * 0.25 * Math.min(1, 0.3 + Math.abs(k.speed) / 15);
+  flutter(m.flappy, t, k.speed + (k.boost > 0 ? 8 : 0), k.steerVis);
 
   const boosting = k.boost > 0;
   m.flames.forEach((f, i) => {

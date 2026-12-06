@@ -37,6 +37,8 @@ export interface Racer {
   oz: number;
   /** Rocket start: clock time the gas went down during the countdown (NaN = not held). */
   gasAt: number;
+  /** Time Trial: item button held last step. */
+  ttHeld: boolean;
 }
 
 export interface RaceOptions {
@@ -51,7 +53,12 @@ export interface RaceOptions {
   items?: boolean;
   /** Speed class (default 100cc): everyone's top speed and acceleration. */
   cc?: SpeedClass;
+  /** Time Trial: no power-ups except three Golden Oranges for the player. */
+  timeTrial?: boolean;
 }
+
+/** Golden Oranges you start a Time Trial with. */
+export const TT_BOOSTS = 3;
 
 export type SpeedClass = 50 | 100 | 150;
 export const SPEED_CLASSES: { cc: SpeedClass; label: string; speed: number; accel: number }[] = [
@@ -140,6 +147,7 @@ export class Race {
         ai,
         dist: -back,
         gasAt: NaN,
+        ttHeld: false,
         cp: 0,
         lap: 0,
         lapStart: 0,
@@ -157,7 +165,8 @@ export class Race {
       };
     });
     this.updatePlaces();
-    this.pu = opts.items === false ? null : new PowerUps(this);
+    this.pu = opts.items === false || opts.timeTrial ? null : new PowerUps(this);
+    if (opts.timeTrial) for (const r of this.racers) if (r.isPlayer) r.items = { ...freshItemState(), item: 'golden', uses: TT_BOOSTS };
   }
 
   get player(): Racer | undefined {
@@ -218,6 +227,18 @@ export class Race {
       // A finished human coasts along the racing line under CPU-style control.
       if (r.isPlayer && r.finished && racing) input = this.autopilot(r, dt);
       r.input = input;
+      // Time Trial: the item button spends one of the Golden Oranges.
+      if (this.opts.timeTrial && r.isPlayer && racing) {
+        const press = !!input.item && !r.ttHeld;
+        r.ttHeld = !!input.item;
+        if (press && r.items.item === 'golden' && r.items.uses > 0 && !r.finished) {
+          r.kart.boost = Math.max(r.kart.boost, 1.6);
+          r.kart.boostMul = 1.42;
+          r.kart.boostTier = 3;
+          if (--r.items.uses <= 0) r.items.item = null;
+          this.events.push({ racer: r.id, type: 'tt-boost' });
+        }
+      }
 
       const prevS = r.kart.s;
       stepKart(r.kart, input, dt, this.track, r.stats, {

@@ -154,6 +154,56 @@ function box(w: number, h: number, d: number, m: THREE.Material, x = 0, y = 0, z
   mesh.castShadow = true;
   return mesh;
 }
+/**
+ * A strip of cloth (scarf end, cape) made of hinged segments. `flutter` bends it: hanging down
+ * when parked, streaming back and rippling in the wind at speed.
+ */
+function streamer(len: number, width: number, thick: number, m: THREE.Material, segs: number, hang: number): THREE.Group {
+  const root = new THREE.Group();
+  const pivots: THREE.Group[] = [];
+  const seg = len / segs;
+  let parent: THREE.Object3D = root;
+  for (let i = 0; i < segs; i++) {
+    const p = new THREE.Group();
+    if (i > 0) p.position.x = -seg;
+    const piece = new THREE.Mesh(new THREE.BoxGeometry(seg * 1.04, thick, width * (1 - i * 0.04)), m);
+    piece.position.x = -seg / 2;
+    piece.castShadow = true;
+    p.add(piece);
+    parent.add(p);
+    pivots.push(p);
+    parent = p;
+  }
+  root.userData.chain = pivots;
+  root.userData.hang = hang;
+  return root;
+}
+
+/**
+ * Wind on cloth: `speed` in m/s, `turn` = steering (-1..1). Chains stream back and ripple;
+ * anything else just sways.
+ */
+export function flutter(flappy: THREE.Object3D[], t: number, speed: number, turn = 0): void {
+  const v = Math.min(1, Math.abs(speed) / 22);
+  for (const f of flappy) {
+    const chain = f.userData.chain as THREE.Group[] | undefined;
+    if (!chain) {
+      f.rotation.x = Math.sin(t * 9 + f.id) * 0.25 * (0.3 + v);
+      continue;
+    }
+    const hang = f.userData.hang as number;
+    // Root angle: hanging (negative = droop) blending to nearly level at speed.
+    const lift = hang * (1 - v) - 0.08 * v;
+    const freq = 4 + v * 12;
+    const amp = 0.08 + v * 0.22;
+    chain.forEach((p, i) => {
+      const wave = Math.sin(t * freq - i * 0.9 + f.id) * amp * (0.4 + i * 0.25);
+      p.rotation.z = (i === 0 ? lift : 0) + wave * 0.6 + (i === 0 ? 0 : (hang * (1 - v)) / chain.length);
+      p.rotation.y = turn * 0.12 * i * v + Math.sin(t * freq * 0.7 - i * 1.3) * amp * 0.35;
+    });
+  }
+}
+
 function sphere(r: number, m: THREE.Material, x = 0, y = 0, z = 0, detail = 1): THREE.Mesh {
   const mesh = new THREE.Mesh(new THREE.IcosahedronGeometry(r, detail), m);
   mesh.position.set(x, y, z);
@@ -201,9 +251,8 @@ export function buildCapybara(look: CapyLook, sitting = true): CapyParts {
     }
   }
   if (look.outfit === 'superhero') {
-    const cape = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.85, 1, 3), mat(look.outfitColor === '#e8473c' ? '#c0392b' : '#e8473c', { side: THREE.DoubleSide }));
-    cape.position.set(-0.48, y0 + 0.45, 0);
-    cape.rotation.set(0, Math.PI / 2, -0.15);
+    const cape = streamer(0.95, 0.9, 0.03, mat(look.outfitColor === '#e8473c' ? '#c0392b' : '#e8473c'), 5, -1.35);
+    cape.position.set(-0.42, y0 + 0.75, 0);
     g.add(cape);
     flappy.push(cape);
   }
@@ -375,8 +424,13 @@ export function buildCapybara(look: CapyLook, sitting = true): CapyParts {
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.34 * chubW, 0.08, 6, 14), mat(scarfC));
     ring.rotation.x = Math.PI / 2;
     ring.position.set(0.02, neckY, 0);
-    const tail = box(0.5, 0.06, 0.14, mat(scarfC), -0.45, neckY - 0.05, 0.2);
-    g.add(ring, tail);
+    // Two scarf ends: a long one that streams out behind and a short one.
+    const tail = streamer(0.95, 0.16, 0.05, mat(scarfC), 7, -1.1);
+    tail.position.set(-0.3, neckY - 0.02, 0.16);
+    const tail2 = streamer(0.5, 0.14, 0.05, mat(scarfC), 4, -1.3);
+    tail2.position.set(-0.3, neckY - 0.06, -0.12);
+    g.add(ring, tail, tail2);
+    flappy.push(tail2);
     flappy.push(tail);
   }
 

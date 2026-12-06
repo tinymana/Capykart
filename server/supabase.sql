@@ -24,3 +24,15 @@ create table if not exists public.capykart_records (
   primary key (course, kind)
 );
 alter table public.capykart_records enable row level security;
+
+-- Time Trials: each racer's best run per course key, with ghost.
+create table if not exists public.capykart_tt (
+  course text not null,
+  name text not null,
+  time double precision not null,
+  ghost text not null,
+  at bigint not null,
+  primary key (course, name)
+);
+create index if not exists capykart_tt_rank on public.capykart_tt (course, time);
+alter table public.capykart_tt enable row level security;

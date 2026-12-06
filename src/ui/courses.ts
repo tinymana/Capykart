@@ -54,6 +54,12 @@ export interface PickOptions {
   setCc?(cc: SpeedClass): void;
   pick(id: string): void;
   grandPrix?(cup: string): void;
+  /** Solo only: start a Time Trial; the picker then shows Time Trial records. */
+  timeTrial?(id: string): void;
+  /** Your Time Trial best for a course key. */
+  ttBest?(key: string): number | undefined;
+  /** Open on the Time Trial tab. */
+  startTt?: boolean;
   close(): void;
 }
 
@@ -61,6 +67,7 @@ export interface PickOptions {
 export class CoursePicker {
   private opts: PickOptions | null = null;
   private cup = CUPS[0];
+  private tt = false;
 
   constructor(private readonly profile: Profile, private readonly records: Records, private readonly sfx: (n: 'menu' | 'back' | 'go') => void) {
     $('courseBack').addEventListener('click', () => {
@@ -86,8 +93,17 @@ export class CoursePicker {
       const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-id]:not([disabled])');
       if (!b || !this.opts) return;
       const o = this.opts;
+      const tt = this.tt;
       this.close(false);
-      o.pick(b.dataset.id!);
+      if (tt && o.timeTrial) o.timeTrial(b.dataset.id!);
+      else o.pick(b.dataset.id!);
+    });
+    $('modeTabs').addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-mode]');
+      if (!b) return;
+      this.tt = b.dataset.mode === 'tt';
+      this.sfx('menu');
+      this.render();
     });
     $('gpBtn').addEventListener('click', () => {
       if (!this.opts?.grandPrix || !this.open_(this.cup)) return;
@@ -109,6 +125,7 @@ export class CoursePicker {
   open(o: PickOptions): void {
     this.opts = o;
     this.cup = COURSES.find((c) => c.id === o.current)?.cup ?? CUPS[0];
+    this.tt = !!o.startTt && !!o.timeTrial;
     $('courseTitle').textContent = o.mode === 'lobby' ? 'Pick the course' : 'Pick a course';
     this.render();
     $('courses').hidden = false;
@@ -128,6 +145,10 @@ export class CoursePicker {
     if (!o) return;
     const s = this.profile.stats;
     $('ccTabs').hidden = !o.setCc;
+    const modes = o.mode === 'solo' && !!o.timeTrial;
+    $('modeTabs').hidden = !modes;
+    $('courseTitle').hidden = modes;
+    $('modeTabs').innerHTML = `<button data-mode="race" class="${this.tt ? '' : 'on'}">RACE</button><button data-mode="tt" class="${this.tt ? 'on' : ''}">TIME TRIAL</button>`;
     $('ccTabs').innerHTML = SPEED_CLASSES.map((c) => `<button data-cc="${c.cc}" class="${c.cc === o.cc ? 'on' : ''}">${c.label}</button>`).join('');
     $('cupTabs').innerHTML = CUPS.map((cup) => {
       const t = s.cups[cupKey(cup, o.cc)];
@@ -141,10 +162,17 @@ export class CoursePicker {
         const key = courseKey(c.id, o.cc);
         const wr = this.records.get(key);
         const mine = s.bestLaps[key];
-        const lines = [
-          wr.lap ? `<div class="wr"><b>WR</b> ${fmtTime(wr.lap.time)} <span>${esc(wr.lap.name)}</span></div>` : '<div class="wr"><b>WR</b> <span>no record yet</span></div>',
-          `<div class="pb"><b>Best</b> ${mine ? fmtTime(mine) : '–'}</div>`,
-        ];
+        const ttWr = this.records.tt[key];
+        const ttMine = o.ttBest?.(key);
+        const lines = this.tt
+          ? [
+              ttWr ? `<div class="wr"><b>WR</b> ${fmtTime(ttWr.time)} <span>${esc(ttWr.name)}</span></div>` : '<div class="wr"><b>WR</b> <span>no record yet</span></div>',
+              `<div class="pb"><b>Ghost</b> ${ttMine ? fmtTime(ttMine) : '–'}</div>`,
+            ]
+          : [
+              wr.lap ? `<div class="wr"><b>WR lap</b> ${fmtTime(wr.lap.time)} <span>${esc(wr.lap.name)}</span></div>` : '<div class="wr"><b>WR</b> <span>no record yet</span></div>',
+              `<div class="pb"><b>Best lap</b> ${mine ? fmtTime(mine) : '–'}</div>`,
+            ];
         if (locked) lines.splice(0, 2, '<div class="wr"><span>Locked</span></div>');
         return `<button class="ccard ${c.id === o.current && !locked ? 'cur' : ''} ${locked ? 'locked' : ''}" data-id="${c.id}" ${locked ? 'disabled' : ''} style="--sky1:${th.sky[0]};--sky2:${th.sky[2]};--road:${th.kerb[0]}">
           <svg viewBox="0 0 100 100" aria-hidden="true"><path d="${outline(c)}"/></svg>
@@ -153,7 +181,7 @@ export class CoursePicker {
       })
       .join('');
     const gp = $('gpBtn') as HTMLButtonElement;
-    gp.hidden = o.mode !== 'solo' || !o.grandPrix;
+    gp.hidden = o.mode !== 'solo' || !o.grandPrix || this.tt;
     gp.disabled = locked;
     const prev = CUPS[CUPS.indexOf(this.cup) - 1] ?? '';
     gp.textContent = locked ? `WIN A ${prev.replace(' Cup', '').toUpperCase()} TROPHY TO UNLOCK` : `${this.cup.replace(' Cup', '').toUpperCase()} GRAND PRIX · ${o.cc}CC`;

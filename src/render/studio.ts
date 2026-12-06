@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { RacerLook } from '../game/cosmetics';
 import { mergeStatic } from './batch';
 import { mat } from './materials';
+import { flutter } from './capy';
 import { buildRacer, celebrate, type RacerModel } from './models';
 
 /**
@@ -122,7 +123,8 @@ export class Studio {
         m.head.rotation.x = Math.sin(t * 1.3) * 0.06;
         m.head.rotation.z = Math.sin(t * 0.8) * 0.05;
       }
-      for (const f of m.flappy) f.rotation.x = Math.sin(t * 4 + f.id) * 0.2;
+      // A gentle breeze in the garage so scarves and capes show off.
+      flutter(m.flappy, t, 9 + Math.sin(t * 0.7) * 4);
     }
     // Landscape: model on the left of the options panel. Portrait: model above it.
     const cam = this.camera;

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0 — Time Trials with ghosts (6 Dec 2026)
+- **Time Trials:** Start Race → Time Trial tab. Race alone with three Golden Oranges (the item button). Your best run per course and speed class is saved as a ghost and races beside you next time (white); the world record holder's ghost races too (gold).
+- Every run is uploaded and ranked; the results show your world rank, new personal bests and new world records. The server checks each uploaded ghost actually drove the course (no skipped laps, no impossible speeds).
+- **Scarves and capes blow in the wind:** they hang when parked, stream out behind and ripple at speed, flick sideways in turns, and flutter in a breeze in the garage.
+- **Family-friendly names:** rude racer names and number plates are swapped for "CapyRacer" / "CAPY" (catches spaced-out and number-for-letter spellings).
+
 ## 0.7.0 — Trophy ceremony, speed classes, boost pads (6 Dec 2026)
 - **Speed classes:** 50cc, 100cc and 150cc for Quick Race and Grand Prix (and online rooms). Everyone's top speed and acceleration change together. Records, best times and trophies are kept per class.
 - **Trophy ceremony:** after the fourth Grand Prix race, the top three stand on a gold, silver and bronze podium and celebrate in their own style, with confetti and the crowd.

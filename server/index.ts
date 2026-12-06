@@ -4,6 +4,7 @@ import type { S2C } from '../src/net/protocol';
 import { ProfileService, storeFromEnv } from './profiles';
 import { courseKey } from '../src/game/race';
 import { recordStoreFromEnv, RecordService } from './records';
+import { TimeTrials, ttStoreFromEnv } from './timetrials';
 import { finishHooks, RoomManager, type Conn } from './rooms';
 
 /**
@@ -17,6 +18,7 @@ const manager = new RoomManager();
 const { store, kind } = storeFromEnv();
 const profiles = new ProfileService(store);
 const records = new RecordService(recordStoreFromEnv());
+const tt = new TimeTrials(ttStoreFromEnv());
 // Online races are run by this server, so their times count as records without further checks.
 finishHooks.push((course, laps, race, cc) => {
   for (const r of race.racers) {
@@ -46,7 +48,7 @@ const http = createServer((req, res) => {
     let body = '';
     req.on('data', (c) => {
       body += c;
-      if (body.length > 64_000) req.destroy();
+      if (body.length > (req.url === '/api/tt' ? 300_000 : 64_000)) req.destroy();
     });
     req.on('end', async () => {
       const send = (code: number, data: unknown) => {
@@ -57,7 +59,10 @@ const http = createServer((req, res) => {
         const m = JSON.parse(body || '{}');
         const addr = String(req.headers['x-forwarded-for'] ?? req.socket.remoteAddress ?? '').split(',')[0].trim();
         let out: unknown;
-        if (req.url === '/api/records') out = { records: await records.all() };
+        if (req.url === '/api/records') out = { records: await records.all(), tt: await tt.records() };
+        else if (req.url === '/api/tt') out = await tt.submit(m, addr);
+        else if (req.url === '/api/ttboard') out = { top: await tt.top(String(m.course ?? ''), 10) };
+        else if (req.url === '/api/ttghost') out = { ghost: await tt.ghost(String(m.course ?? ''), m.name ? String(m.name) : undefined) };
         else if (req.url === '/api/record') out = await records.submit(m, false, addr);
         else if (req.url === '/api/register') out = await profiles.register(m.name, m.pin, m.profile);
         else if (req.url === '/api/login') out = await profiles.login(m.name, m.pin, addr);

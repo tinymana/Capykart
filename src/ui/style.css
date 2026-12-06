@@ -434,3 +434,8 @@ button.player { color: inherit; font: inherit; cursor: pointer; text-align: left
 .plist div { display: flex; gap: 8px; align-items: center; } .plist span { opacity: .8; margin-left: auto; padding-left: 14px; }
 .plist .me { color: var(--yuzu); }
 .pbottom .pbtn { pointer-events: auto; min-width: 200px; }
+
+.modes { flex: 1; justify-content: center; margin: 0; flex-wrap: nowrap; gap: 4px; }
+.modes[hidden], .chead h2[hidden] { display: none; }
+.modes button { padding: 8px 14px; font-size: 17px; }
+body.tt .hud .place, body.tt #chillBar { visibility: hidden; }
