@@ -5,8 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#3fa9f5">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Capy Kart">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
 <title>Capy Kart</title>
-<link rel="icon" href="assets/avatar.webp">
+<link rel="icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
 </head>
@@ -60,10 +65,12 @@
 </div>
 
 <div class="touch" id="touch" hidden>
-  <div class="pad left">
+  <div class="pad left" id="steerButtons">
     <button data-act="left" aria-label="Steer left"><svg viewBox="0 0 24 24"><path d="M15 4L7 12l8 8z"/></svg></button>
     <button data-act="right" aria-label="Steer right"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8z"/></svg></button>
   </div>
+  <div class="wheelzone" id="wheelZone" hidden><div class="wheel" id="wheel"><i></i></div><span>drag to steer</span></div>
+  <div class="tiltnote" id="tiltNote" hidden>Tilt to steer</div>
   <div class="pad right">
     <button data-act="brake" class="small">BRAKE</button>
     <button data-act="gas" class="small" id="gasBtn">GAS</button>
@@ -104,24 +111,32 @@
 
 <div class="overlay" id="mp" hidden>
   <div class="panel wide mp">
-    <div id="mpJoin">
+    <div id="mpJoin" class="twocol">
       <h2>Multiplayer</h2>
-      <label class="field"><span>Racer name</span><input id="mpName" maxlength="16" autocomplete="off" spellcheck="false" enterkeyhint="done"></label>
-      <div class="field"><span>Your capybara</span><div class="looks" id="mpLooks" role="radiogroup" aria-label="Your capybara"></div></div>
-      <div class="row"><button class="pbtn go" id="mpCreate">CREATE ROOM</button></div>
-      <div class="or">or join a friend's room</div>
-      <div class="joinrow"><input id="mpCode" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Room code" enterkeyhint="go"><button class="pbtn cu" id="mpJoinBtn">JOIN</button></div>
-      <p class="status" id="mpStatus" role="status"></p>
-      <div class="row"><button class="pbtn mu" id="mpBack">BACK</button></div>
+      <div class="colA">
+        <label class="field"><span>Racer name</span><input id="mpName" maxlength="16" autocomplete="off" spellcheck="false" enterkeyhint="done"></label>
+        <div class="field"><span>Your capybara</span><div class="looks" id="mpLooks" role="radiogroup" aria-label="Your capybara"></div></div>
+      </div>
+      <div class="colB">
+        <div class="row"><button class="pbtn go" id="mpCreate">CREATE ROOM</button></div>
+        <div class="or">or join a friend's room</div>
+        <div class="joinrow"><input id="mpCode" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Room code" enterkeyhint="go"><button class="pbtn cu" id="mpJoinBtn">JOIN</button></div>
+        <p class="status" id="mpStatus" role="status"></p>
+        <div class="row"><button class="pbtn mu" id="mpBack">BACK</button></div>
+      </div>
     </div>
-    <div id="mpLobby" hidden>
-      <div class="code">ROOM CODE <b id="lobbyCode">----</b></div>
-      <p class="hint">Friends tap Multiplayer and enter this code. Coconut Coast.</p>
-      <ul class="slots" id="slots"></ul>
-      <div class="opts" id="lobbyOpts"></div>
-      <div class="field"><span>Your capybara</span><div class="looks" id="lobbyLooks" role="radiogroup" aria-label="Your capybara"></div></div>
-      <div class="row"><button class="pbtn cu" id="readyBtn">READY</button><button class="pbtn go" id="startBtn">START RACE</button><button class="pbtn mu" id="leaveBtn">LEAVE</button></div>
-      <p class="status" id="lobbyStatus" role="status"></p>
+    <div id="mpLobby" class="twocol" hidden>
+      <div class="colA">
+        <div class="code">ROOM CODE <b id="lobbyCode">----</b></div>
+        <p class="hint">Friends tap Multiplayer and enter this code. Coconut Coast.</p>
+        <ul class="slots" id="slots"></ul>
+      </div>
+      <div class="colB">
+        <div class="opts" id="lobbyOpts"></div>
+        <div class="field"><span>Your capybara</span><div class="looks" id="lobbyLooks" role="radiogroup" aria-label="Your capybara"></div></div>
+        <div class="row"><button class="pbtn cu" id="readyBtn">READY</button><button class="pbtn go" id="startBtn">START RACE</button><button class="pbtn mu" id="leaveBtn">LEAVE</button></div>
+        <p class="status" id="lobbyStatus" role="status"></p>
+      </div>
     </div>
   </div>
 </div>

@@ -1,6 +1,7 @@
 import type { KartInput } from '../game/kart';
 
 export type Act = 'left' | 'right' | 'drift' | 'brake' | 'gas';
+export type SteerMode = 'buttons' | 'wheel' | 'tilt';
 
 /** Keyboard, multi-touch buttons and gamepads, merged into one KartInput. */
 export class Input {
@@ -8,6 +9,12 @@ export class Input {
   private pointers = new Map<number, Act>();
   autoAccel = false;
   usingTouch = false;
+  steerMode: SteerMode = 'buttons';
+  private wheel = 0;
+  private tilt = 0;
+  private tiltRaw = 0;
+  private tiltCenter = 0;
+  private tiltOn = false;
   /** Edge-triggered menu/system presses from any device. */
   private pressed: string[] = [];
   private padPrev: boolean[] = [];
@@ -68,6 +75,67 @@ export class Input {
     root.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
+  /** Drag-to-steer wheel: horizontal distance from where the thumb landed sets the lock. */
+  bindWheel(zone: HTMLElement, wheel: HTMLElement): void {
+    let id = -1;
+    let x0 = 0;
+    const set = (v: number) => {
+      this.wheel = v;
+      wheel.style.transform = `rotate(${v * 100}deg)`;
+    };
+    zone.addEventListener('pointerdown', (e) => {
+      if (id !== -1) return;
+      e.preventDefault();
+      id = e.pointerId;
+      x0 = e.clientX;
+      zone.setPointerCapture?.(e.pointerId);
+    });
+    zone.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== id) return;
+      const range = Math.max(50, zone.clientWidth * 0.32);
+      const dx = (e.clientX - x0) / range;
+      set(Math.max(-1, Math.min(1, Math.abs(dx) < 0.06 ? 0 : dx)));
+    });
+    const end = (e: PointerEvent) => {
+      if (e.pointerId !== id) return;
+      id = -1;
+      set(0);
+    };
+    zone.addEventListener('pointerup', end);
+    zone.addEventListener('pointercancel', end);
+  }
+
+  /**
+   * Tilt steering from the device's orientation sensor. iOS only allows it after the player
+   * agrees, from inside a tap, so call this from a click handler. Resolves false if unavailable.
+   */
+  async enableTilt(): Promise<boolean> {
+    const DOE = (window as unknown as { DeviceOrientationEvent?: { requestPermission?: () => Promise<string> } }).DeviceOrientationEvent;
+    if (!DOE) return false;
+    try {
+      if (typeof DOE.requestPermission === 'function' && (await DOE.requestPermission()) !== 'granted') return false;
+    } catch {
+      return false;
+    }
+    if (!this.tiltOn) {
+      this.tiltOn = true;
+      addEventListener('deviceorientation', (e) => {
+        const angle = (screen.orientation?.angle ?? (window as unknown as { orientation?: number }).orientation ?? 0) as number;
+        // Held sideways, turning the phone like a steering wheel changes beta; upright, gamma.
+        const raw = angle === 90 ? e.beta ?? 0 : angle === 270 || angle === -90 ? -(e.beta ?? 0) : e.gamma ?? 0;
+        this.tiltRaw = raw;
+        const d = raw - this.tiltCenter;
+        this.tilt = Math.abs(d) < 3 ? 0 : Math.max(-1, Math.min(1, (d - Math.sign(d) * 3) / 20));
+      });
+    }
+    return true;
+  }
+
+  /** Treat the way the phone is held right now as straight ahead. */
+  centerTilt(): void {
+    this.tiltCenter = this.tiltRaw;
+  }
+
   private pad(): Gamepad | null {
     const pads = navigator.getGamepads?.() ?? [];
     for (const p of pads) if (p && p.connected) return p;
@@ -103,6 +171,8 @@ export class Input {
     let steer = 0;
     if (k.has('ArrowLeft') || k.has('KeyA') || t.has('left')) steer -= 1;
     if (k.has('ArrowRight') || k.has('KeyD') || t.has('right')) steer += 1;
+    if (this.steerMode === 'wheel') steer += this.wheel;
+    if (this.steerMode === 'tilt') steer += this.tilt;
     let throttle = k.has('ArrowUp') || k.has('KeyW') || t.has('gas') ? 1 : 0;
     let brake = k.has('ArrowDown') || k.has('KeyS') || t.has('brake') ? 1 : 0;
     let drift = k.has('Space') || k.has('ShiftLeft') || k.has('ShiftRight') || t.has('drift');

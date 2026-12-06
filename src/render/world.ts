@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Sample, Track } from '../game/track';
+import { mergeStatic } from './batch';
 import { buildCapybara, mat } from './models';
 import * as tex from './textures';
 
@@ -138,14 +139,13 @@ function palmGeometry(): THREE.BufferGeometry {
     tp.setY(i, y);
   }
   trunk.computeVertexNormals();
-  parts.push(colored(trunk, '#9a6b3f'));
-  for (let r = 0; r < 4; r++) {
-    const ring = new THREE.TorusGeometry(0.36 - r * 0.03, 0.06, 4, 8);
-    ring.rotateX(Math.PI / 2);
-    const y = 1.6 + r * 1.9;
-    ring.translate((y / 9) ** 2 * 1.3, y, 0);
-    parts.push(colored(ring, '#7d5532'));
-  }
+  // Banded bark from vertex colours (cheaper than ring geometry).
+  const bark = colored(trunk, '#9a6b3f');
+  const bc = bark.attributes.color as THREE.BufferAttribute;
+  const bp = bark.attributes.position as THREE.BufferAttribute;
+  const dark = new THREE.Color('#7d5532');
+  for (let i = 0; i < bc.count; i++) if (Math.floor(bp.getY(i) / 1.5) % 2) bc.setXYZ(i, dark.r, dark.g, dark.b);
+  parts.push(bark);
   const topX = 1.3;
   for (let f = 0; f < 7; f++) {
     const leaf = new THREE.PlaneGeometry(1.3, 5, 1, 5);
@@ -493,6 +493,10 @@ export function buildWorld(track: Track, quality: 'high' | 'low'): World {
     isle.position.set(x, s * 0.12, z);
     scene.add(isle);
   }
+
+  // Phones are limited by draw calls: fold every static part into one mesh per material.
+  for (const b of bathers) mergeStatic(b);
+  mergeStatic(scene, new Set<THREE.Object3D>([...foam, ...smoke, ...bathers, palmMesh]));
 
   const update = (t: number, dt: number, focus: THREE.Vector3) => {
     sun.target.position.copy(focus);

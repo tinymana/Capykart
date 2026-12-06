@@ -29,7 +29,9 @@ const settings: Settings = loadSettings(isTouch);
 const track = new Track(COCONUT_COAST);
 const input = new Input();
 input.autoAccel = settings.autoAccel;
+input.steerMode = settings.steering;
 input.bindTouch($('touch'));
+input.bindWheel($('wheelZone'), $('wheel'));
 const sound = new Sound();
 sound.setEnabled(settings.sound);
 const hud = new Hud(track);
@@ -46,11 +48,18 @@ const effects = new Effects(world.scene);
 const chase = new ChaseCamera(camera);
 const attractCam = new AttractCamera(camera);
 
+// --- Graphics quality: Auto adapts resolution to hold the frame rate (older phones). ---
+let pixelCap = 1;
+let pixelRatio = 1;
 function applyQuality(): void {
-  const high = settings.quality === 'high';
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, high ? 2 : 1.25));
-  renderer.shadowMap.enabled = high;
-  world.sun.castShadow = high;
+  const dpr = devicePixelRatio || 1;
+  const q = settings.quality;
+  pixelCap = q === 'high' ? Math.min(dpr, 2) : q === 'low' ? Math.min(dpr, 1) : Math.min(dpr, isTouch ? 1.5 : 2);
+  pixelRatio = pixelCap;
+  renderer.setPixelRatio(pixelRatio);
+  const shadows = q === 'high' || (q === 'auto' && !isTouch);
+  renderer.shadowMap.enabled = shadows;
+  world.sun.castShadow = shadows;
   world.scene.traverse((o) => {
     const m = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
     if (m) (Array.isArray(m) ? m : [m]).forEach((x) => (x.needsUpdate = true));
@@ -61,6 +70,8 @@ function resize(): void {
   renderer.setSize(innerWidth, innerHeight, false);
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
+  // Held upright, widen the view so the road ahead still fits.
+  if (typeof chase !== 'undefined') chase.baseFov = camera.aspect < 1 ? 84 : 66;
 }
 addEventListener('resize', resize);
 document.addEventListener('gesturestart', (e) => e.preventDefault());
@@ -153,7 +164,8 @@ function choose(i: number): void {
     mp.open();
   }
 }
-title.addEventListener('pointerdown', openHub);
+// 'click', not 'pointerdown': otherwise the same tap lands on START RACE as the menu appears.
+title.addEventListener('click', openHub);
 btns.forEach((b, i) => {
   b.addEventListener('click', () => choose(i));
   b.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && mark(i));
@@ -165,19 +177,51 @@ function startRace(): void {
   online = null;
   sound.unlock();
   sfx('go');
-  hub.classList.remove('on');
-  title.hidden = true;
   setupRace(false);
-  mode = 'race';
-  hud.show(true);
-  $('touch').hidden = !(isTouch || input.usingTouch);
-  $('gasBtn').hidden = settings.autoAccel;
-  $('results').hidden = true;
-  $('pauseMenu').hidden = true;
+  showRaceScreen();
+}
+
+// --- Phone niceties: haptics, full screen, keep the screen awake ---
+function buzz(pattern: number | number[]): void {
+  if (settings.vibrate && 'vibrate' in navigator) navigator.vibrate(pattern);
+}
+let wakeLock: { release(): Promise<void> } | null = null;
+async function immersive(on: boolean): Promise<void> {
+  try {
+    if (on) {
+      const nav = navigator as unknown as { wakeLock?: { request(t: string): Promise<{ release(): Promise<void> }> } };
+      if (!wakeLock && nav.wakeLock) wakeLock = await nav.wakeLock.request('screen');
+      const el = document.documentElement;
+      if (isTouch && el.requestFullscreen && !document.fullscreenElement) {
+        await el.requestFullscreen({ navigationUI: 'hide' });
+        await (screen.orientation as unknown as { lock?: (o: string) => Promise<void> }).lock?.('landscape');
+      }
+    } else if (wakeLock) {
+      await wakeLock.release();
+      wakeLock = null;
+    }
+  } catch {
+    /* not supported here (e.g. iPhone Safari has no element full screen) */
+  }
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && (mode === 'race' || mode === 'paused')) {
+    wakeLock = null;
+    void immersive(true);
+  }
+});
+
+function applySteerUI(): void {
+  const m = settings.steering;
+  $('steerButtons').hidden = m !== 'buttons';
+  $('wheelZone').hidden = m !== 'wheel';
+  $('tiltNote').hidden = m !== 'tilt';
 }
 
 function toMenu(): void {
   online = null;
+  document.body.classList.remove('touch');
+  void immersive(false);
   $('results').hidden = true;
   $('pauseMenu').hidden = true;
   hud.show(false);
@@ -214,8 +258,13 @@ function showRaceScreen(): void {
   title.hidden = true;
   mode = 'race';
   hud.show(true);
-  $('touch').hidden = !(isTouch || input.usingTouch);
+  const touchUI = isTouch || input.usingTouch;
+  $('touch').hidden = !touchUI;
+  document.body.classList.toggle('touch', touchUI);
   $('gasBtn').hidden = settings.autoAccel;
+  applySteerUI();
+  if (settings.steering === 'tilt') void input.enableTilt().then((ok) => ok && input.centerTilt());
+  void immersive(true);
   $('results').hidden = true;
   $('pauseMenu').hidden = true;
   ($('restart') as HTMLButtonElement).hidden = !!online;
@@ -224,6 +273,8 @@ function showRaceScreen(): void {
 
 function backToMenuScene(): void {
   online = null;
+  document.body.classList.remove('touch');
+  void immersive(false);
   $('results').hidden = true;
   $('pauseMenu').hidden = true;
   hud.show(false);
@@ -273,8 +324,10 @@ const OPTS: OptDef[] = [
   { key: 'assist', label: 'Steering assist', vals: [{ v: true, l: 'On' }, { v: false, l: 'Off' }] },
   { key: 'autoRecover', label: 'Auto recovery', vals: [{ v: true, l: 'On' }, { v: false, l: 'Off' }] },
   { key: 'difficulty', label: 'CPU difficulty', vals: DIFFICULTIES.map((d) => ({ v: d.id as Difficulty, l: d.label })) },
-  { key: 'quality', label: 'Graphics', vals: [{ v: 'high', l: 'High' }, { v: 'low', l: 'Battery saver' }] },
+  { key: 'quality', label: 'Graphics', vals: [{ v: 'auto', l: 'Auto' }, { v: 'high', l: 'High' }, { v: 'low', l: 'Battery saver' }] },
+  { key: 'steering', label: 'Touch steering', vals: [{ v: 'buttons', l: 'Buttons' }, { v: 'wheel', l: 'Drag wheel' }, { v: 'tilt', l: 'Tilt' }] },
   { key: 'sound', label: 'Sound', vals: [{ v: true, l: 'On' }, { v: false, l: 'Off' }] },
+  ...('vibrate' in navigator ? [{ key: 'vibrate' as const, label: 'Vibration', vals: [{ v: true, l: 'On' }, { v: false, l: 'Off' }] }] : []),
 ];
 let optsFrom: Mode = 'hub';
 function renderOptions(): void {
@@ -291,8 +344,21 @@ $('optRows').addEventListener('click', (e) => {
   (settings as unknown as Record<string, unknown>)[o.key] = o.vals[Number(b.dataset.i)].v;
   saveSettings(settings);
   input.autoAccel = settings.autoAccel;
+  input.steerMode = settings.steering;
   sound.setEnabled(settings.sound);
   if (o.key === 'quality') applyQuality();
+  if (o.key === 'steering' && settings.steering === 'tilt') {
+    // iOS asks permission for motion sensors, and only from inside a tap like this one.
+    void input.enableTilt().then((ok) => {
+      if (ok) return;
+      settings.steering = 'buttons';
+      input.steerMode = 'buttons';
+      saveSettings(settings);
+      renderOptions();
+      toast("Tilt steering isn't available on this device");
+    });
+  }
+  applySteerUI();
   sfx('menu');
   renderOptions();
 });
@@ -326,21 +392,22 @@ function handleEvents(): void {
     }
     if (mode !== 'race' || (!mine && ev.racer !== -1)) continue;
     switch (ev.type) {
-      case 'go': sfx('go'); break;
+      case 'go': sfx('go'); buzz(40); break;
       case 'hop': sfx('hop'); break;
       case 'tier1': sfx('tier1'); break;
       case 'tier2': sfx('tier2'); break;
       case 'tier3': sfx('tier3'); break;
-      case 'boost1': case 'boost2': case 'boost3': case 'trick-boost': sfx('boost'); chase.shake = 0.15; break;
+      case 'boost1': case 'boost2': case 'boost3': case 'trick-boost': sfx('boost'); chase.shake = 0.15; buzz(25); break;
       case 'trick': sfx('trick'); break;
-      case 'land': sfx('land'); break;
-      case 'wall': sfx('wall'); chase.shake = 0.25; break;
-      case 'bump': sfx('bump'); break;
+      case 'land': sfx('land'); buzz(15); break;
+      case 'wall': sfx('wall'); chase.shake = 0.25; buzz(35); break;
+      case 'bump': sfx('bump'); buzz(20); break;
       case 'respawn': hud.banner('Back on track!'); break;
       case 'lap': sfx('lap'); break;
       case 'final-lap': sfx('final'); hud.banner('FINAL LAP!'); break;
       case 'finish':
         sfx('finish');
+        buzz([60, 40, 60, 40, 120]);
         hud.banner(me && me.place === 1 ? 'YOU WIN!' : 'FINISH!', false, 3);
         effects.celebrate(v3.set(me!.kart.x, me!.kart.y, me!.kart.z));
         break;
@@ -392,6 +459,32 @@ function updateRaceHud(dt: number): void {
 }
 
 // --- Main loop ---
+let fpsFrames = 0;
+let fpsTime = 0;
+let fastWindows = 0;
+function adaptResolution(realDt: number): void {
+  if (settings.quality !== 'auto' || document.hidden) return;
+  fpsFrames++;
+  fpsTime += realDt;
+  if (fpsTime < 1.5) return;
+  const fps = fpsFrames / fpsTime;
+  fpsFrames = 0;
+  fpsTime = 0;
+  let next = pixelRatio;
+  if (fps < 48) {
+    next = Math.max(0.6, pixelRatio - 0.15);
+    fastWindows = 0;
+  } else if (fps > 57 && ++fastWindows >= 3) {
+    next = Math.min(pixelCap, pixelRatio + 0.1);
+    fastWindows = 0;
+  }
+  if (Math.abs(next - pixelRatio) > 0.01) {
+    pixelRatio = next;
+    renderer.setPixelRatio(pixelRatio);
+    resize();
+  }
+}
+
 const STEP = 1 / 120;
 let acc = 0;
 let last = performance.now();
@@ -402,6 +495,7 @@ function frame(now: number): void {
   const realDt = Math.min(0.25, (now - last) / 1000);
   const dt = Math.min(0.1, realDt);
   last = now;
+  adaptResolution(realDt);
   t += dt;
 
   for (const p of input.takePresses()) {
@@ -503,5 +597,5 @@ requestAnimationFrame((n) => {
   toMenu,
   get online() { return online; },
   get mp() { return mp; },
-  get info() { return renderer.info.render; },
+  get info() { return { ...renderer.info.render, pixelRatio }; },
 };
