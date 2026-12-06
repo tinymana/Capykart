@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import type { KartState } from '../game/kart';
 import type { RacerLook } from '../game/race';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { BAKED, bakeColor, mergeStatic } from './batch';
 import { hawaiian } from './textures';
 
 /**
@@ -210,11 +212,12 @@ export function buildRacer(look: RacerLook): RacerModel {
   const steerPivots: THREE.Group[] = [];
   const tyre = mat('#1f1b24', { roughness: 0.9 });
   const hub = mat('#ffd23f', { roughness: 0.4 });
+  // Tyre and hub in one vertex-coloured mesh: one draw call per wheel.
   const mkWheel = (r: number, w: number) => {
-    const wg = new THREE.Mesh(new THREE.CylinderGeometry(r, r, w, 14), tyre);
+    const t = bakeColor(new THREE.CylinderGeometry(r, r, w, 14).toNonIndexed(), tyre.color);
+    const h = bakeColor(new THREE.CylinderGeometry(r * 0.55, r * 0.55, w + 0.02, 8).toNonIndexed(), hub.color);
+    const wg = new THREE.Mesh(mergeGeometries([t, h])!, BAKED);
     wg.rotation.x = Math.PI / 2;
-    const h = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.55, r * 0.55, w + 0.02, 8), hub);
-    wg.add(h);
     wg.castShadow = true;
     return wg;
   };
@@ -253,6 +256,10 @@ export function buildRacer(look: RacerLook): RacerModel {
   shadow.rotation.x = -Math.PI / 2;
   shadow.scale.set(1.35, 0.9, 1);
   root.add(shadow);
+
+  // One mesh per material for the chassis and driver; wheels, head and flames still move.
+  mergeStatic(capy.head);
+  mergeStatic(body, new Set<THREE.Object3D>([...steerPivots, ...wheels, ...flames, capy.head]));
 
   return { root, body, wheels, steerPivots, head: capy.head, flames, shadow, exhaust, rearWheels };
 }

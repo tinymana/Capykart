@@ -17,6 +17,7 @@ export class ChaseCamera {
   private look = new THREE.Vector3();
   private ready = false;
   shake = 0;
+  baseFov = 66;
 
   constructor(cam: THREE.PerspectiveCamera) {
     this.cam = cam;
@@ -51,7 +52,7 @@ export class ChaseCamera {
       this.cam.position.y += (Math.random() - 0.5) * this.shake * 0.6;
     }
     this.cam.lookAt(this.look);
-    const fov = 66 + Math.min(1, Math.max(0, k.speed) / 27) * 6 + (k.boost > 0 ? 8 : 0);
+    const fov = this.baseFov + Math.min(1, Math.max(0, k.speed) / 27) * 6 + (k.boost > 0 ? 8 : 0);
     this.cam.fov += (fov - this.cam.fov) * Math.min(1, dt * 4);
     this.cam.updateProjectionMatrix();
   }

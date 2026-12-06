@@ -5,11 +5,14 @@ export interface Settings {
   assist: boolean;
   autoRecover: boolean;
   difficulty: Difficulty;
-  quality: 'high' | 'low';
+  /** auto = resolution adapts to keep the frame rate up; shadows only on desktop. */
+  quality: 'auto' | 'high' | 'low';
   sound: boolean;
+  steering: 'buttons' | 'wheel' | 'tilt';
+  vibrate: boolean;
 }
 
-const KEY = 'capykart.settings.v1';
+const KEY = 'capykart.settings.v2';
 
 export function loadSettings(touch: boolean): Settings {
   const base: Settings = {
@@ -17,8 +20,10 @@ export function loadSettings(touch: boolean): Settings {
     assist: true,
     autoRecover: true,
     difficulty: 'normal',
-    quality: touch ? 'low' : 'high',
+    quality: 'auto',
     sound: true,
+    steering: 'buttons',
+    vibrate: true,
   };
   try {
     const raw = localStorage.getItem(KEY);

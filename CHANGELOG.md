@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 — Mobile first (5 Dec 2026)
+- **Lighter scene for phones:** static scenery and kart parts are merged by material and plain colours baked into vertices: about 70 draw calls in a race instead of about 300, and 87k triangles instead of 150k (cheaper palm trunks).
+- **Auto graphics** (new default): resolution adapts to hold the frame rate; shadows only on desktop. High and Battery saver remain.
+- **Touch steering choices:** Buttons, Drag wheel or Tilt (with the iOS motion permission prompt), plus bigger thumb targets and the speedometer kept between the thumbs.
+- **App feel:** Add to Home Screen manifest and icons (opens full screen and sideways), full screen and landscape lock where the browser allows, screen kept awake during races, no long-press pop-ups, vibration feedback where supported.
+- **Phone layouts:** the menu uses the concept's right-hand column on phones held sideways and fits down to 568×320; Multiplayer, lobby and Options go two columns so nothing scrolls; held upright, the race camera widens.
+- **Fixed:** tapping the title on a phone could also press START RACE in the same tap.
+
 ## 0.2.0 — Phase 2 multiplayer (5 Dec 2026)
 - **Private online rooms** for up to eight racers: create a room, share the 4-letter code, friends join from any device. No accounts, no chat.
 - **Lobby:** racer names, eight capybara presets, ready check, host settings for laps (1/3/5), CPU fill and CPU difficulty. Empty seats fill with CPUs.

@@ -4,6 +4,15 @@
 
 **Status: Phase 2, online multiplayer.** One track (Coconut Coast), one kart (The Chillmobile). Quick Race against four CPU capybaras, or a private online room for up to eight friends with a 4-letter code (CPUs fill empty seats). The full brief is in [`MASTER_PROMPT.md`](MASTER_PROMPT.md); how online play works and how to host it is in [`MULTIPLAYER.md`](MULTIPLAYER.md).
 
+## Mobile first
+
+Phones are the main target; desktop is supported too.
+
+- **Install it like an app:** on iPhone or iPad, open the game in Safari, tap Share → **Add to Home Screen**. It then opens full screen, sideways, with no browser bars. (Android Chrome: menu → Install app.)
+- **Steering for thumbs** (Options → Touch steering): **Buttons** (big left/right pads, slide between them), **Drag wheel** (put a thumb down anywhere on the left and drag), or **Tilt** (turn the phone like a wheel; iOS asks permission the first time). Auto-accelerate is on by default on touch devices.
+- **Runs smoothly on phones:** the scene is batched to about 70 draw calls (from about 300), and **Auto** graphics lowers the resolution if the frame rate drops, then raises it again when there's headroom. Shadows are desktop-only on Auto.
+- **Phone details:** vibration on bumps, boosts and the finish (Android; iPhones don't allow web vibration), the screen stays awake during races, menus are laid out for a phone held sideways (down to a 568×320 iPhone SE), and held upright the camera widens with a hint to turn sideways.
+
 ## Run it locally
 
 You need Node.js 20 or newer.
@@ -78,6 +87,9 @@ Gameplay never reads from the renderer: the race steps at a fixed 120 Hz and the
 Not tested yet: a real iPhone, iPad or GPU (the headless browser renders in software, so frame rate there means nothing), Bluetooth controllers on real hardware, and Safari.
 
 ## Known limitations
+
+- Not yet tried on a real phone: the frame rate, tilt direction and feel, and touch layout need a check on your iPhone and iPad. If tilt steers the wrong way, that's a one-line fix.
+- iPhone Safari can't go full screen from a web page; add the game to the Home Screen for the full-screen app experience.
 
 - All models and scenery are procedural placeholders (see `ASSETS.md`). The capybaras read best from the side; from directly behind they are mostly hat and back of head.
 - Collisions with scenery are track-based: karts are held in by the fence line, but palm trees, arch posts and huts are not solid.
