@@ -47,6 +47,9 @@
 | 43 | 2026-12-06 | A word filter swaps rude names and plates for defaults; short words only match as whole words so names like Dickens or Scunthorpe pass | Kids see each other's names online and on boards |
 | 44 | 2026-12-06 | Public website at the root (www.capykart.com), game at /play/, like the studio's other game sites; every player-facing update gets an entry at the top of `site/devnotes.json` | CD bought capykart.com and asked for a site like the other games |
 | 45 | 2026-12-06 | Balloon Battle arenas are wide rings (track generator, 32–34 m road) so the race physics, walls, items and CPU drivers all carry over; 3 balloons, 2:30 limit, any power-up hit pops one; solo vs 5 CPUs first, online next | Ships quickly and reuses tested systems |
+| 46 | 2026-12-06 | Hazards are pure functions of the race clock (no randomness): three kinds (roller, burst, crossing) themed per course, two sites a lap, never on the start straight, jumps, bridges, boost pads or shortcut mouths | Fair, learnable, and free to sync online |
+| 47 | 2026-12-06 | Shortcuts: one per course where the layout has a suitable bend (15 of 20), auto-found and driven in tests; dirt at 82% speed so a boost makes them shine | Mario Kart feel without hand-editing 19 layouts |
+| 48 | 2026-12-06 | Respawns use a **Rescue Pelican** (CD's choice over a UFO or balloon) that holds the kart for 1.4 s | Readable, funny, and a small cost for leaving the road |
 
 ## Open questions for the CD
 1. Default CPU difficulty: Normal (current) or Easy for younger players?

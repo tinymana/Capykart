@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.0 — Hazards, shortcuts, Rescue Pelican (6 Dec 2026)
+- **A themed hazard on every course** (two sites per lap): rollers (snowballs, coconuts, barrels, melons, cabbages, beach balls, tumbleweeds) that you can jump over; bursts (lava, steam, geysers, falling pans and boulders, crystal spikes, lightning) with a flashing red warning, always one side clear; and crossings (capybara stampede, tram, bus, disco laser) with zebra stripes and flashing lights. A hit spins you out like an item (shields, the duck and Chill Mode protect you; in Battle it pops a balloon). Hazards run off the race clock, so online they're in sync without extra data.
+- **Hidden shortcuts** on 15 of 20 courses: a packed-dirt path across the inside of a big bend, entered through a gap in the fence. Dirt is 82% of road speed (boosts ignore that), saving 30–80 m of road. Found automatically from each layout and tested by driving every one.
+- **Rescue Pelican:** respawns (stuck, wrong way, R/Select) are now a pelican lowering your kart back onto the road over 1.4 seconds, then flying off.
+- Protocol 6 (the kart's rescue timer and shortcut flag are synced online).
+
 ## 0.11.1 — Clearer connection messages (6 Dec 2026)
 - **Fixed:** the lobby could say "Waking up the race server" forever. It now says when the server can't be reached after a while, and when the server refuses this web address (with the setting to change).
 - The server forgives spaces, quotes, capitals and trailing slashes in `ALLOWED_ORIGINS`, and logs any address it refuses.

@@ -75,7 +75,9 @@ export type KartEvent =
   | 'trick-boost'
   | 'wall'
   | 'bump'
-  | 'respawn';
+  | 'respawn'
+  | 'rescued'
+  | 'hazard';
 
 export interface KartState {
   x: number;
@@ -108,6 +110,10 @@ export interface KartState {
   wallCooldown: number;
   /** Seconds before the same boost pad can fire again. */
   padCooldown: number;
+  /** On a shortcut path (no fences there; progress may jump ahead). */
+  inShortcut: boolean;
+  /** Being carried back by the Rescue Pelican (seconds left); the kart waits meanwhile. */
+  rescue: number;
   /** Track projection cache. */
   s: number;
   d: number;
@@ -163,6 +169,8 @@ export function createKart(track: Track, s: number, d: number): KartState {
     trick: false,
     trickSpin: 0,
     padCooldown: 0,
+    inShortcut: false,
+    rescue: 0,
     drifting: false,
     driftDir: 0,
     driftTime: 0,
@@ -212,8 +220,14 @@ export function respawn(k: KartState, track: Track, back = 12): void {
   k.stuck = 0;
   k.spin = 0;
   k.si = track.project(k.x, k.z).i;
+  k.inShortcut = false;
+  // The Rescue Pelican carries the kart back; it waits in the beak for a moment.
+  k.rescue = RESCUE_TIME;
   k.events.push('respawn');
 }
+
+export const RESCUE_TIME = 1.4;
+export const SHORTCUT_SPEED = 0.82;
 
 function endDrift(k: KartState, stats: KartStats): void {
   if (k.tier > 0) {
@@ -230,6 +244,16 @@ function endDrift(k: KartState, stats: KartStats): void {
 
 export function stepKart(k: KartState, input: KartInput, dt: number, track: Track, stats: KartStats, opts: StepOptions): void {
   k.events.length = 0;
+  if (k.rescue > 0) {
+    // Hanging from the Rescue Pelican: no driving until it lets go.
+    k.rescue = Math.max(0, k.rescue - dt);
+    k.speed = 0;
+    k.lat = 0;
+    k.vy = 0;
+    k.driftHeld = input.drift;
+    if (k.rescue === 0) k.events.push('rescued');
+    return;
+  }
   const pressed = input.drift && !k.driftHeld;
   k.driftHeld = input.drift;
   k.wallCooldown = Math.max(0, k.wallCooldown - dt);
@@ -265,7 +289,10 @@ export function stepKart(k: KartState, input: KartInput, dt: number, track: Trac
 
   // --- Speed ---
   let top = stats.maxSpeed;
-  if (k.offroad && !k.air && k.boost <= 0) top *= 0.55;
+  // Shortcut paths are packed dirt: slower than the road, much faster than the grass.
+  if (k.inShortcut) {
+    if (!k.air && k.boost <= 0) top *= SHORTCUT_SPEED;
+  } else if (k.offroad && !k.air && k.boost <= 0) top *= 0.55;
   if (k.draft > 1) top *= 1.07;
   if (k.chillTime > 0) top *= 1.12;
   if (k.drowsy > 0) top *= 0.85;
@@ -347,7 +374,10 @@ export function stepKart(k: KartState, input: KartInput, dt: number, track: Trac
   k.z += (fz * k.speed + fx * k.lat) * dt;
 
   // --- Track: shoulders and barriers ---
-  const p = track.project(k.x, k.z, k.si);
+  // On a shortcut the nearest bit of road can be far along the lap, so search the whole track.
+  const scY = track.shortcut ? track.shortcutAt(k.x, k.z) : null;
+  k.inShortcut = scY !== null;
+  const p = track.project(k.x, k.z, scY !== null ? -1 : k.si);
   k.si = p.i;
   k.s = p.s;
   k.d = p.d;
@@ -366,7 +396,7 @@ export function stepKart(k: KartState, input: KartInput, dt: number, track: Trac
   const half = p.w / 2;
   const wall = p.bridge ? half + 0.6 : half + track.def.shoulder;
   k.offroad = Math.abs(p.d) > half + 0.4;
-  if (Math.abs(p.d) > wall - 0.7) {
+  if (scY === null && Math.abs(p.d) > wall - 0.7) {
     const side = Math.sign(p.d);
     const over = Math.abs(p.d) - (wall - 0.7);
     k.x -= p.rx * side * over;
@@ -389,8 +419,8 @@ export function stepKart(k: KartState, input: KartInput, dt: number, track: Trac
     k.lat = 0;
   }
 
-  // --- Height: follow the road, leave it when it falls away ---
-  const ground = p.y;
+  // --- Height: follow the road (or the shortcut path), leave it when it falls away ---
+  const ground = scY ?? p.y;
   if (!k.air) {
     const cand = k.y + k.vy * dt - 0.5 * GRAVITY * dt * dt;
     if (cand > ground + 0.06 && k.vy > 1.2) {

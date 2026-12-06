@@ -11,7 +11,7 @@ import type { Racer } from '../game/race';
  * and steering input. Everything about the race comes from the server.
  */
 
-export const PROTOCOL = 5;
+export const PROTOCOL = 6;
 export const MAX_PLAYERS = 8;
 export const SNAP_HZ = 20;
 export const INPUT_HZ = 30;
@@ -78,9 +78,9 @@ export type S2C =
 const KART_KEYS = [
   'x', 'z', 'y', 'vy', 'h', 'speed', 'lat', 'airTime', 'trickSpin', 'driftDir', 'driftTime', 'tier', 'boost', 'boostTier',
   'draft', 'stuck', 'wallCooldown', 's', 'd', 'si', 'trackTx', 'trackTz', 'steerVis',
-  'spin', 'slow', 'drowsy', 'boostMul', 'chillTime',
+  'spin', 'slow', 'drowsy', 'boostMul', 'chillTime', 'rescue',
 ] as const satisfies readonly (keyof KartState)[];
-const KART_FLAGS = ['air', 'hopping', 'trick', 'drifting', 'driftHeld', 'offroad'] as const satisfies readonly (keyof KartState)[];
+const KART_FLAGS = ['air', 'hopping', 'trick', 'drifting', 'driftHeld', 'offroad', 'inShortcut'] as const satisfies readonly (keyof KartState)[];
 
 const r3 = (v: number) => Math.round(v * 1000) / 1000;
 
