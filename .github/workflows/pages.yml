@@ -26,6 +26,9 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+        env:
+          # Set this repository variable to the room server's wss:// address to switch on online races.
+          VITE_SERVER_URL: ${{ vars.CAPYKART_SERVER_URL }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

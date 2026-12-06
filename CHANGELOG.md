@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0 — Phase 2 multiplayer (5 Dec 2026)
+- **Private online rooms** for up to eight racers: create a room, share the 4-letter code, friends join from any device. No accounts, no chat.
+- **Lobby:** racer names, eight capybara presets, ready check, host settings for laps (1/3/5), CPU fill and CPU difficulty. Empty seats fill with CPUs.
+- **Server-authoritative racing:** a Node.js room server runs the race; your own kart is predicted for instant response and corrected smoothly; other karts are interpolated.
+- **Reconnection:** dropped or reloaded players rejoin automatically and get their kart back (a CPU drives it meanwhile). The host role passes on if the host leaves.
+- **Results** come from the server; the host takes everyone back to the lobby for another race.
+- **New CPU racers:** Sleepy Steve and Big Boy (heavy: he shoves).
+- **Hosting:** `render.yaml` and `Dockerfile` for the room server; the Pages build reads `CAPYKART_SERVER_URL`.
+- Fixed: panels no longer scroll their heading out of view when a button takes focus.
+
 ## 0.1.0 — Phase 1 racing prototype (5 Dec 2026)
 - **Playable race:** you against four CPU capybaras, three laps of Coconut Coast, with countdown, places, lap times, minimap and results.
 - **Handling:** speed-sensitive steering, hop into a power slide, countersteer, blue/orange/pink mini-turbos, a jump ramp with tricks and landing boosts, slipstreaming, sand slowdown, fences, kart-to-kart bumps, automatic recovery.

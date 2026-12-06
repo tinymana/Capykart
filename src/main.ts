@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import './ui/style.css';
 import { Sound, type SoundName } from './audio/sound';
 import { CPU_ROSTER, DIFFICULTIES, type Difficulty } from './game/ai';
-import { respawn } from './game/kart';
+import { NO_INPUT, respawn, type KartState } from './game/kart';
+import { CPU_LOOK, presetLook } from './game/looks';
 import { Race, type Entrant, type RacerLook } from './game/race';
 import { Track } from './game/track';
 import { COCONUT_COAST } from './game/tracks';
@@ -11,20 +12,16 @@ import { AttractCamera, ChaseCamera } from './render/camera';
 import { Effects } from './render/effects';
 import { buildRacer, poseRacer, rearTyres, type RacerModel } from './render/models';
 import { buildWorld } from './render/world';
+import { OnlineRace } from './net/online';
 import { Hud } from './ui/hud';
+import { Multiplayer } from './ui/multiplayer';
 import { loadSettings, saveSettings, type Settings } from './ui/settings';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
 // --- Looks (placeholder cosmetics matching the CD's concept art) ---
-const PLAYER_LOOK: RacerLook = { kart: '#e8473c', trim: '#ffffff', fur: '#a8693d', hat: 'cap', hatColor: '#e8473c', glasses: 'shades', shirt: 'hawaiian' };
-const CPU_LOOKS: Record<string, RacerLook> = {
-  'Captain Capy': { kart: '#2a8ff0', trim: '#ffd23f', fur: '#9c6238', hat: 'helmet', hatColor: '#2a6fd0', glasses: 'goggles', shirt: '#2a6fd0' },
-  'Sir Chillsworth': { kart: '#7a4be0', trim: '#ffd23f', fur: '#b07a4a', hat: 'tophat', hatColor: '#222222', glasses: 'none', shirt: '#333344' },
-  'Coconut Carl': { kart: '#4cbf4a', trim: '#ffffff', fur: '#8d5a33', hat: 'viking', hatColor: '#9aa3ad', glasses: 'none', shirt: '#4c8a3a' },
-  'Princess Pebbles': { kart: '#ff7eb6', trim: '#ffffff', fur: '#b8794a', hat: 'flowers', hatColor: '#ffffff', glasses: 'hearts', shirt: '#ff9ac6' },
-  'Turbo Tina': { kart: '#ff9a1f', trim: '#1d1240', fur: '#a26a3c', hat: 'helmet', hatColor: '#ff6a2a', glasses: 'shades', shirt: '#ff6a2a' },
-};
+const PLAYER_LOOK: RacerLook = presetLook(0);
+const CPU_LOOKS: Record<string, RacerLook> = Object.fromEntries(Object.entries(CPU_LOOK).map(([n, i]) => [n, presetLook(i)]));
 
 // --- Boot ---
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
@@ -73,6 +70,7 @@ applyQuality();
 type Mode = 'title' | 'hub' | 'race' | 'paused' | 'results';
 let mode: Mode = 'title';
 let race!: Race;
+let online: OnlineRace | null = null;
 let models: RacerModel[] = [];
 let spins: { a: number }[] = [];
 const tyres = [new THREE.Vector3(), new THREE.Vector3()];
@@ -94,6 +92,11 @@ function setupRace(attract: boolean): void {
     // Fast-forward so the title opens mid-race with the pack spread out.
     for (let i = 0; i < 120 * 14; i++) race.step(1 / 120, { steer: 0, throttle: 0, brake: 0, drift: false });
   }
+  buildModels();
+}
+
+function buildModels(): void {
+  for (const m of models) world.scene.remove(m.root);
   models = race.racers.map((r) => {
     const m = buildRacer(r.look);
     world.scene.add(m.root);
@@ -147,7 +150,7 @@ function choose(i: number): void {
     toast('The capybara creator arrives in Phase 3');
   } else {
     sfx('menu');
-    toast('Private rooms with friends arrive in Phase 2');
+    mp.open();
   }
 }
 title.addEventListener('pointerdown', openHub);
@@ -159,6 +162,7 @@ $('back').addEventListener('click', closeHub);
 $('opts').addEventListener('click', () => openOptions());
 
 function startRace(): void {
+  online = null;
   sound.unlock();
   sfx('go');
   hub.classList.remove('on');
@@ -173,6 +177,7 @@ function startRace(): void {
 }
 
 function toMenu(): void {
+  online = null;
   $('results').hidden = true;
   $('pauseMenu').hidden = true;
   hud.show(false);
@@ -189,7 +194,7 @@ function pause(on: boolean): void {
     mode = 'paused';
     $('pauseMenu').hidden = false;
     sound.engine(0, false, false, false);
-    ($('resume') as HTMLButtonElement).focus();
+    ($('resume') as HTMLButtonElement).focus({ preventScroll: true });
   } else if (!on && mode === 'paused') {
     mode = 'race';
     $('pauseMenu').hidden = true;
@@ -198,9 +203,68 @@ function pause(on: boolean): void {
 $('pause').addEventListener('click', () => pause(true));
 $('resume').addEventListener('click', () => pause(false));
 $('restart').addEventListener('click', startRace);
-$('quit').addEventListener('click', toMenu);
-$('again').addEventListener('click', startRace);
-$('menuBtn').addEventListener('click', toMenu);
+$('quit').addEventListener('click', () => (online ? mp.leave() : toMenu()));
+$('again').addEventListener('click', () => (online ? mp.backToLobby() : startRace()));
+$('menuBtn').addEventListener('click', () => (online ? mp.leave() : toMenu()));
+
+// --- Multiplayer ---
+function showRaceScreen(): void {
+  hub.classList.remove('on');
+  document.body.classList.remove('menu-open');
+  title.hidden = true;
+  mode = 'race';
+  hud.show(true);
+  $('touch').hidden = !(isTouch || input.usingTouch);
+  $('gasBtn').hidden = settings.autoAccel;
+  $('results').hidden = true;
+  $('pauseMenu').hidden = true;
+  ($('restart') as HTMLButtonElement).hidden = !!online;
+  $('quit').textContent = online ? 'LEAVE RACE' : 'MAIN MENU';
+}
+
+function backToMenuScene(): void {
+  online = null;
+  $('results').hidden = true;
+  $('pauseMenu').hidden = true;
+  hud.show(false);
+  $('touch').hidden = true;
+  $('rotate').hidden = true;
+  sound.engine(0, false, false, false);
+  setupRace(true);
+  title.hidden = false;
+  mode = 'hub';
+  document.body.classList.add('menu-open');
+  hub.classList.add('on');
+  hub.removeAttribute('aria-hidden');
+}
+
+const mp = new Multiplayer({
+  sfx,
+  assist: () => settings.assist,
+  start(m) {
+    sound.unlock();
+    online = new OnlineRace(track, m, mp.pid, { assist: settings.assist, autoRecover: settings.autoRecover }, (msg) => mp.net?.send(msg), performance.now());
+    race = online.race;
+    buildModels();
+    mp.close();
+    finishShownAt = -1;
+    showRaceScreen();
+  },
+  race(m) {
+    online?.receive(m, performance.now());
+  },
+  lobby() {
+    backToMenuScene();
+    mp.open();
+  },
+  status(st) {
+    if (online && mode !== 'results' && st === 'reconnecting') hud.banner('Reconnecting…', true, 2.5);
+  },
+  left() {
+    if (online || mode === 'race' || mode === 'results' || mode === 'paused') backToMenuScene();
+    mp.close();
+  },
+});
 
 // --- Options ---
 type OptDef = { key: keyof Settings; label: string; vals: { v: Settings[keyof Settings]; l: string }[] };
@@ -291,6 +355,7 @@ function poseAll(t: number, dt: number): void {
     const k = r.kart;
     const ground = track.project(k.x, k.z, k.si).y;
     poseRacer(m, k, ground, t, dt, spins[i]);
+    if (r.ox || r.oz || r.oy) m.root.position.add(v3.set(r.ox, r.oy, r.oz));
     if (k.drifting || (k.offroad && !k.air && Math.abs(k.speed) > 6) || k.boost > 0) {
       rearTyres(m, tyres);
       const fx = Math.cos(k.h);
@@ -301,6 +366,12 @@ function poseAll(t: number, dt: number): void {
       });
     }
   });
+}
+
+/** The kart as drawn: simulation state plus any network-correction smoothing. */
+function displayKart(r: Race['racers'][number]): KartState {
+  if (!r.ox && !r.oy && !r.oz) return r.kart;
+  return { ...r.kart, x: r.kart.x + r.ox, y: r.kart.y + r.oy, z: r.kart.z + r.oz };
 }
 
 let wrongShown = false;
@@ -328,13 +399,18 @@ let t = 0;
 
 function frame(now: number): void {
   requestAnimationFrame(frame);
-  const dt = Math.min(0.1, (now - last) / 1000);
+  const realDt = Math.min(0.25, (now - last) / 1000);
+  const dt = Math.min(0.1, realDt);
   last = now;
   t += dt;
 
   for (const p of input.takePresses()) {
     if (!$('options').hidden) {
       if (p === 'Escape' || p === 'PadB') ($('optsDone') as HTMLButtonElement).click();
+      continue;
+    }
+    if (mp.isOpen) {
+      if ((p === 'Escape' || p === 'PadB') && !mp.inRoom) mp.close(true);
       continue;
     }
     if (mode === 'title') openHub();
@@ -345,16 +421,21 @@ function frame(now: number): void {
       else if (p === 'Escape' || p === 'Backspace' || p === 'KeyB' || p === 'PadB') closeHub();
     } else if (mode === 'race') {
       if (p === 'Escape' || p === 'KeyP' || p === 'PadStart') pause(true);
-      if ((p === 'KeyR' || p === 'PadY') && race.phase === 'racing' && race.player && !race.player.finished) respawn(race.player.kart, track);
+      if (!online && (p === 'KeyR' || p === 'PadY') && race.phase === 'racing' && race.player && !race.player.finished) respawn(race.player.kart, track);
     } else if (mode === 'paused') {
       if (p === 'Escape' || p === 'KeyP' || p === 'PadStart' || p === 'PadB') pause(false);
     } else if (mode === 'results') {
-      if (p === 'Enter' || p === 'PadA') startRace();
-      if (p === 'Escape' || p === 'PadB') toMenu();
+      if (p === 'Enter' || p === 'PadA') ($('again') as HTMLButtonElement).click();
+      if (p === 'Escape' || p === 'PadB') ($('menuBtn') as HTMLButtonElement).click();
     }
   }
 
-  const simulating = mode === 'race' || mode === 'results' || mode === 'title' || mode === 'hub';
+  if (online) {
+    // Online, the server runs in real time, so prediction must too (even on a slow frame).
+    online.step(realDt, mode === 'race' ? input.read() : NO_INPUT, now);
+    handleEvents();
+  }
+  const simulating = !online && (mode === 'race' || mode === 'results' || mode === 'title' || mode === 'hub');
   if (simulating) {
     acc += dt;
     const playerInput = mode === 'race' ? input.read() : { steer: 0, throttle: 0, brake: 0, drift: false };
@@ -369,7 +450,7 @@ function frame(now: number): void {
   effects.update(dt);
   const me = race.player;
   if (me && (mode === 'race' || mode === 'paused' || mode === 'results')) {
-    if (mode !== 'paused') chase.update(me.kart, track, dt);
+    if (mode !== 'paused' || online) chase.update(displayKart(me), track, dt);
     updateRaceHud(dt);
     world.update(t, dt, v3.set(me.kart.x, me.kart.y, me.kart.z));
   } else {
@@ -381,9 +462,12 @@ function frame(now: number): void {
     finishShownAt = -1;
     mode = 'results';
     hud.results(race);
+    $('again').textContent = online ? (mp.isHost ? 'BACK TO LOBBY' : 'WAITING FOR HOST') : 'RACE AGAIN';
+    ($('again') as HTMLButtonElement).disabled = !!online && !mp.isHost;
+    $('menuBtn').textContent = online ? 'LEAVE ROOM' : 'MAIN MENU';
     $('results').hidden = false;
     $('touch').hidden = true;
-    ($('again') as HTMLButtonElement).focus();
+    ($('again') as HTMLButtonElement).focus({ preventScroll: true });
   }
   if (toastT > 0) {
     toastT -= dt;
@@ -403,6 +487,11 @@ requestAnimationFrame((n) => {
     $('loading').classList.add('gone');
     title.hidden = false;
     setTimeout(() => $('press').classList.add('on'), 700);
+    // A reload in the middle of an online session rejoins the same room.
+    if (mp.resume()) {
+      openHub();
+      mp.open();
+    }
   }, 250);
 });
 
@@ -412,5 +501,7 @@ requestAnimationFrame((n) => {
   get race() { return race; },
   startRace,
   toMenu,
+  get online() { return online; },
+  get mp() { return mp; },
   get info() { return renderer.info.render; },
 };

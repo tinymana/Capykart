@@ -2,7 +2,7 @@
 
 *Zero stress. Maximum chaos.* — Tiny Mana Studios' browser-based 3D kart racer where every racer is a very relaxed capybara.
 
-**Status: Phase 1, playable racing prototype.** One track (Coconut Coast), one kart (The Chillmobile), you against four CPU capybaras over three laps. The full brief is in [`MASTER_PROMPT.md`](MASTER_PROMPT.md).
+**Status: Phase 2, online multiplayer.** One track (Coconut Coast), one kart (The Chillmobile). Quick Race against four CPU capybaras, or a private online room for up to eight friends with a 4-letter code (CPUs fill empty seats). The full brief is in [`MASTER_PROMPT.md`](MASTER_PROMPT.md); how online play works and how to host it is in [`MULTIPLAYER.md`](MULTIPLAYER.md).
 
 ## Run it locally
 
@@ -10,7 +10,8 @@ You need Node.js 20 or newer.
 
 ```bash
 npm install
-npm run dev        # open the URL it prints; add --host to test on a phone on the same Wi-Fi
+npm run dev        # open the URL it prints (it listens on your network, so phones on the same Wi-Fi can join)
+npm run server     # the multiplayer room server on port 8787 (the game finds it automatically on localhost)
 ```
 
 Other commands:
@@ -19,6 +20,7 @@ Other commands:
 npm test           # racing-core tests, including a full simulated 5-kart race
 npm run build      # type-check and build the static site into dist/
 npm run preview    # serve dist/ locally
+npm run build:server && npm start   # production room server
 ```
 
 The build is a static site with relative paths. Pushing to `main` builds and deploys it through `.github/workflows/pages.yml` (repo Settings → Pages → Source: **GitHub Actions**).
@@ -52,6 +54,8 @@ src/game/      Pure simulation, no rendering (runs in tests and, later, on the s
   race.ts        Grid, countdown, ordered checkpoints, laps, places, collisions, slipstream, results
 src/render/    Three.js presentation (world, procedural capybara karts, chase/attract cameras, particles)
 src/ui/        Title, menu, HUD, options, styles
+src/net/       Wire protocol, WebSocket client with reconnection, online race (prediction/interpolation)
+server/        Room server: lobby, codes, server-authoritative race, reconnection, host hand-over
 src/input/     Keyboard, multi-touch and gamepad
 src/audio/     Synthesized engine and sound effects with a named registry
 tests/         Vitest
@@ -60,6 +64,12 @@ tests/         Vitest
 Gameplay never reads from the renderer: the race steps at a fixed 120 Hz and the scene is posed from its state each frame.
 
 ## What was tested
+
+**Phase 2 (multiplayer)**
+- `npm test` is now 20 tests. New ones cover: room codes; joining; errors for wrong codes, old clients and a ninth racer; host-only settings; name cleaning; a full 8-kart race run by the server with CPU fill and validated results; a dropped player's kart driven by a CPU then handed back on reconnect; host hand-over; stale and garbage input; empty-room cleanup. There's also a prediction test against the real server over a simulated laggy link (80 ms and 180 ms round trip), which ends with the client's result matching the server's.
+- Two headless browsers against a local server (a desktop host and a touch "phone" guest): create a room, join by code, pick a capybara, ready up, host sets laps, start. Both drove with the real controls, the guest reloaded mid-race and rejoined with its kart, both reached the same results, and the host took everyone back to the lobby. No console errors.
+
+**Phase 1**
 
 - `npm test`: 10 tests covering the track spline, acceleration and top speed, hop-drift through all three tiers into a boost, ramp airtime and trick boost, sand and barriers, a full 3-lap CPU race (all finish, sensible lap times, few recoveries), a centre-line driver beating Family CPUs, and checkpoint/teleport protection.
 - Headless Chrome with software WebGL at 1280×720: title, menu, countdown and two and a half laps driven through the real keyboard input by a scripted driver (took the lead), no console errors.
@@ -74,7 +84,10 @@ Not tested yet: a real iPhone, iPad or GPU (the headless browser renders in soft
 - Only one camera (chase). No rear view, no replays.
 - No music yet; sound effects are synthesized placeholders.
 - Results for CPUs still racing when the grace period ends are estimated from their pace (shown with ~).
-- Coins, Customize and Multiplayer are visible on the menu but arrive in Phases 2 and 3.
+- Coins and Customize are visible on the menu but arrive in Phase 3. Online players choose from eight capybara presets until then.
+- Online races need the room server hosted somewhere (see `MULTIPLAYER.md`). Until `CAPYKART_SERVER_URL` is set, the Multiplayer screen says online races aren't switched on.
+- The room server keeps rooms in memory: restarting it ends any race in progress.
+- Online multiplayer hasn't been tested on real phones over mobile data yet.
 
 See [`ROADMAP.md`](ROADMAP.md), [`CHANGELOG.md`](CHANGELOG.md) and [`DECISIONS.md`](DECISIONS.md).
 
