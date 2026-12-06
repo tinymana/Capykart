@@ -3,6 +3,7 @@ import type { WorldObject } from '../game/items';
 import { SPIN_TIME } from '../game/items';
 import type { Race, Racer } from '../game/race';
 import type { Effects } from './effects';
+import { DEFAULT_CAPY } from '../game/cosmetics';
 import { mergeStatic } from './batch';
 import { buildCapybara, mat, type RacerModel } from './models';
 
@@ -190,7 +191,7 @@ export class PowerUpView {
     aura.add(ring, glow);
     const herd = new THREE.Group();
     for (const [x, z] of [[-1.6, -2.2], [-1.6, 2.2], [-3.2, 0]]) {
-      const c = buildCapybara({ kart: '', trim: '', fur: '#a26a3c', hat: 'none', hatColor: '', glasses: 'none', shirt: '#a26a3c' }, false);
+      const c = buildCapybara({ ...DEFAULT_CAPY, fur: '#c48a55', hat: 'none', glasses: 'none', outfit: 'tee', outfitColor: '#c48a55', eyes: 'round', mouth: 'grin' }, false);
       mergeStatic(c.group);
       c.group.scale.setScalar(0.75);
       c.group.position.set(x, 0, z);

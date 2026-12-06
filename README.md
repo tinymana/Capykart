@@ -2,7 +2,14 @@
 
 *Zero stress. Maximum chaos.* — Tiny Mana Studios' browser-based 3D kart racer where every racer is a very relaxed capybara.
 
-**Status: Phase 2, online multiplayer.** One track (Coconut Coast), one kart (The Chillmobile). Quick Race against four CPU capybaras, or a private online room for up to eight friends with a 4-letter code (CPUs fill empty seats). The full brief is in [`MASTER_PROMPT.md`](MASTER_PROMPT.md); how online play works and how to host it is in [`MULTIPLAYER.md`](MULTIPLAYER.md).
+**Status: Phase 3, customization** (on top of online multiplayer, power-ups and music). One track (Coconut Coast), one kart (The Chillmobile). Quick Race against four CPU capybaras, or a private online room for up to eight friends with a 4-letter code (CPUs fill empty seats). The full brief is in [`MASTER_PROMPT.md`](MASTER_PROMPT.md); how online play works and how to host it is in [`MULTIPLAYER.md`](MULTIPLAYER.md).
+
+## Customize
+
+Tap **CUSTOMIZE** for the capybara creator and kart garage, on a turntable you can spin with a finger:
+- **Capybara:** fur colour, pattern, size, chubbiness, ears, nose; eyes and expression; hats (cap, racing helmet, cowboy, viking, straw, flower crown, crown, top hat), glasses, gold chain, bow tie, scarf, headphones; outfits (T-shirt, Hawaiian shirt, racing suit, tuxedo, pajamas, pirate, superhero cape, dinosaur costume, holiday sweater); and a **personality** (Extremely Chill, Sleepy, Overconfident, Competitive, Goofy, Fancy, Chaotic) that changes animations and victory celebrations, never speed.
+- **Garage:** ten karts (The Chillmobile, Coconut Cruiser, Hot Tub Express, Banana Rocket, Duckmobile, Capy Camper, The Big Chill, Turbo Tater, Bamboo Bandit, The Golden Capy), each spending the same stat budget differently; paint, trim, livery, wheels, spoiler, exhaust, underglow, boost trail, horn (H to honk) and number plate.
+- **Capy Coins** from every race (finishing, position, clean racing, pink mini-turbos, online races, best laps, achievements) buy the extras; racing licenses run Rookie → Bronze → Silver → Gold → Platinum → Diamond → Grand Capy. Tap your player card for stats and 12 achievements.
 
 ## Mobile first
 

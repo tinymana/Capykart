@@ -1,6 +1,7 @@
 import { CPU_ROSTER, CpuDriver, DIFFICULTIES } from '../src/game/ai';
 import type { KartInput } from '../src/game/kart';
-import { CPU_LOOK, LOOK_PRESETS, presetLook } from '../src/game/looks';
+import { sanitizeLook, type RacerLook } from '../src/game/cosmetics';
+import { cpuLook } from '../src/game/looks';
 import { Race, type Entrant, type Racer } from '../src/game/race';
 import { Track } from '../src/game/track';
 import { COCONUT_COAST } from '../src/game/tracks';
@@ -22,7 +23,7 @@ export interface Conn {
 interface Player {
   pid: string;
   name: string;
-  look: number;
+  look: RacerLook;
   assist: boolean;
   ready: boolean;
   conn: Conn | null;
@@ -83,7 +84,7 @@ export class Room {
   }
 
   /** Add or re-attach a player. Returns an error code or null. */
-  attach(conn: Conn, pid: string, name: string, look: number, assist: boolean): 'full' | 'started' | null {
+  attach(conn: Conn, pid: string, name: string, look: RacerLook, assist: boolean): 'full' | 'started' | null {
     const existing = this.players.find((p) => p.pid === pid);
     if (existing) {
       existing.conn?.close();
@@ -165,7 +166,7 @@ export class Room {
         break;
       case 'look':
         if (this.state === 'lobby') {
-          p.look = num(m.look, 0, LOOK_PRESETS.length - 1) | 0;
+          p.look = sanitizeLook(m.look);
           this.broadcastRoom();
         }
         break;
@@ -210,12 +211,12 @@ export class Room {
     const cpuCount = this.settings.cpuFill ? Math.min(CPU_ROSTER.length, MAX_PLAYERS - this.players.length) : 0;
     const cpus = CPU_ROSTER.slice(0, cpuCount);
     this.entrants = [
-      ...cpus.map((c) => ({ name: c.name, look: CPU_LOOK[c.name] ?? 1, pid: null, cpu: c.name })),
+      ...cpus.map((c) => ({ name: c.name, look: cpuLook(c.name), pid: null, cpu: c.name })),
       ...this.players.map((p) => ({ name: p.name, look: p.look, pid: p.pid, cpu: null })),
     ];
     const entrants: Entrant[] = this.entrants.map((e) => ({
       name: e.name,
-      look: presetLook(e.look),
+      look: e.look,
       cpu: e.cpu ? CPU_ROSTER.find((c) => c.name === e.cpu)! : null,
     }));
     this.seed = (Math.random() * 2 ** 31) | 0;
@@ -364,7 +365,7 @@ export class RoomManager {
         return;
       }
       const name = cleanName(m.name);
-      const look = num(m.look, 0, LOOK_PRESETS.length - 1) | 0;
+      const look = sanitizeLook(m.look);
       let room: Room | undefined;
       if (m.t === 'create') {
         if (this.rooms.size >= MAX_ROOMS) {

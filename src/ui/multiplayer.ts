@@ -1,5 +1,6 @@
 import { DIFFICULTIES } from '../game/ai';
-import { LOOK_PRESETS } from '../game/looks';
+import { CAPY_OPTIONS, type RacerLook } from '../game/cosmetics';
+import { KART_BY_ID } from '../game/karts';
 import { NetClient, playerId, serverUrl, type NetStatus } from '../net/client';
 import { cleanName, MAX_PLAYERS, PROTOCOL, type S2C } from '../net/protocol';
 
@@ -11,6 +12,12 @@ type RoomMsg = Extract<S2C, { t: 'room' }>;
 export interface MpHooks {
   sfx(name: 'menu' | 'back' | 'go'): void;
   assist(): boolean;
+  /** The player's racer (from their profile) and name. */
+  look(): RacerLook;
+  name(): string;
+  setName(name: string): void;
+  /** Open the creator; Multiplayer reopens when it closes. */
+  customize(): void;
   /** Server started (or resumed) a race. */
   start(m: Extract<S2C, { t: 'start' }>): void;
   /** Snapshot or results for the running race. */
@@ -30,22 +37,16 @@ export class Multiplayer {
   net: NetClient | null = null;
   room: RoomMsg | null = null;
   readonly pid = playerId();
-  name = 'CapyRacer';
-  look = 0;
   private readonly hooks: MpHooks;
   private readonly url = serverUrl();
 
   constructor(hooks: MpHooks) {
     this.hooks = hooks;
-    try {
-      this.name = cleanName(localStorage.getItem('capykart.name') ?? 'CapyRacer');
-      this.look = Number(localStorage.getItem('capykart.look') ?? 0) || 0;
-    } catch {
-      /* defaults */
-    }
-    $('mpName').addEventListener('input', () => {
-      this.name = cleanName(($('mpName') as HTMLInputElement).value);
-      this.save();
+    $('mpName').addEventListener('input', () => this.hooks.setName(cleanName(($('mpName') as HTMLInputElement).value)));
+    for (const id of ['mpCustomize', 'lobbyCustomize']) $(id).addEventListener('click', () => {
+      this.hooks.sfx('menu');
+      this.close();
+      this.hooks.customize();
     });
     const code = $('mpCode') as HTMLInputElement;
     code.addEventListener('input', () => (code.value = code.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4)));
@@ -71,17 +72,6 @@ export class Multiplayer {
       this.net?.send({ t: 'settings', settings: k === 'laps' ? { laps: Number(v) } : k === 'cpuFill' ? { cpuFill: v === '1' } : k === 'items' ? { items: v === '1' } : { difficulty: v as never } });
       this.hooks.sfx('menu');
     });
-    for (const id of ['mpLooks', 'lobbyLooks']) {
-      $(id).addEventListener('click', (e) => {
-        const b = (e.target as HTMLElement).closest('button');
-        if (!b) return;
-        this.look = Number(b.dataset.look);
-        this.save();
-        this.net?.send({ t: 'look', look: this.look });
-        this.renderLooks();
-        this.hooks.sfx('menu');
-      });
-    }
   }
 
   get enabled(): boolean {
@@ -100,19 +90,12 @@ export class Multiplayer {
     return this.room?.players.find((p) => p.pid === this.pid);
   }
 
-  private save(): void {
-    try {
-      localStorage.setItem('capykart.name', this.name);
-      localStorage.setItem('capykart.look', String(this.look));
-    } catch {
-      /* ignore */
-    }
-  }
-
   open(): void {
     $('mp').hidden = false;
-    ($('mpName') as HTMLInputElement).value = this.name;
+    ($('mpName') as HTMLInputElement).value = this.hooks.name();
     this.renderLooks();
+    // Came back from Customize: tell the room about the new look.
+    if (this.room) this.net?.send({ t: 'look', look: this.hooks.look() });
     this.showLobby(!!this.room);
     if (!this.url) {
       this.status("Online races aren't switched on for this build yet.");
@@ -157,7 +140,7 @@ export class Multiplayer {
   }
 
   private hello() {
-    return { pid: this.pid, name: this.name, look: this.look, assist: this.hooks.assist(), v: PROTOCOL };
+    return { pid: this.pid, name: this.hooks.name(), look: this.hooks.look(), assist: this.hooks.assist(), v: PROTOCOL };
   }
 
   create(): void {
@@ -246,11 +229,11 @@ export class Multiplayer {
   }
 
   private renderLooks(): void {
-    const html = LOOK_PRESETS.map(
-      (p) => `<button role="radio" aria-checked="${p.id === this.look}" data-look="${p.id}" class="${p.id === this.look ? 'on' : ''}"><i style="background:${p.look.kart}"></i>${p.label}</button>`,
-    ).join('');
-    $('mpLooks').innerHTML = html;
-    $('lobbyLooks').innerHTML = html;
+    const look = this.hooks.look();
+    const persona = CAPY_OPTIONS.personality.find((p) => p.id === look.capy.personality)?.label ?? '';
+    const html = `<i style="background:${look.kart.paint}"></i>${esc(KART_BY_ID[look.kart.kart].name)} · ${esc(persona)}`;
+    $('mpRacer').innerHTML = html;
+    $('lobbyRacer').innerHTML = html;
   }
 
   renderLobby(): void {
@@ -258,7 +241,7 @@ export class Multiplayer {
     if (!r) return;
     $('lobbyCode').textContent = r.code;
     const rows: string[] = r.players.map((p) => {
-      const col = LOOK_PRESETS[p.look]?.look.kart ?? '#fff';
+      const col = p.look?.kart?.paint ?? '#fff';
       const badges = [p.host ? '<span class="badge host">HOST</span>' : '', !p.connected ? '<span class="badge off">AWAY</span>' : p.ready ? '<span class="badge ok">READY</span>' : ''].join('');
       return `<li class="${p.pid === this.pid ? 'me' : ''}"><i style="background:${col}"></i><span class="nm">${esc(p.name)}${p.pid === this.pid ? ' (you)' : ''}</span>${badges}</li>`;
     });

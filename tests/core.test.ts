@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CPU_ROSTER } from '../src/game/ai';
 import { BOOST_FACTOR, CHILLMOBILE, createKart, stepKart, type KartInput, type KartState } from '../src/game/kart';
+import { DEFAULT_LOOK } from '../src/game/cosmetics';
 import { Race, type Entrant, type RacerLook } from '../src/game/race';
 import { Track } from '../src/game/track';
 import { COCONUT_COAST } from '../src/game/tracks';
@@ -8,7 +9,7 @@ import { COCONUT_COAST } from '../src/game/tracks';
 const track = new Track(COCONUT_COAST);
 const dt = 1 / 60;
 const opts = { assist: false, autoRecover: true };
-const look: RacerLook = { kart: '#f33', trim: '#fff', fur: '#a0673f', hat: 'none', hatColor: '#000', glasses: 'none', shirt: '#f33' };
+const look: RacerLook = DEFAULT_LOOK;
 
 /** Steer a kart along the centre line (a simple test driver). */
 function follow(k: KartState, extra: Partial<KartInput> = {}): KartInput {

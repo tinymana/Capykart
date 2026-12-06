@@ -1,18 +1,11 @@
 import { CpuDriver, type CpuProfile, type Difficulty } from './ai';
-import { CHILLMOBILE, createKart, NO_INPUT, respawn, stepKart, type KartInput, type KartState, type KartStats } from './kart';
+import type { RacerLook } from './cosmetics';
+import { kartStats } from './karts';
+import { createKart, NO_INPUT, respawn, stepKart, type KartInput, type KartState, type KartStats } from './kart';
 import { freshItemState, PowerUps, type ItemState } from './powerups';
 import type { Track } from './track';
 
-/** How a racer looks. Rendering reads this; the simulation ignores it. */
-export interface RacerLook {
-  kart: string;
-  trim: string;
-  fur: string;
-  hat: 'cap' | 'helmet' | 'viking' | 'flowers' | 'tophat' | 'none';
-  hatColor: string;
-  glasses: 'shades' | 'hearts' | 'goggles' | 'none';
-  shirt: string;
-}
+export type { RacerLook };
 
 export interface Racer {
   id: number;
@@ -111,12 +104,12 @@ export class Race {
       const s = L - back;
       const half = track.at(s).w / 2;
       const kart = createKart(track, s, col * half * 0.45);
-      const stats: KartStats = { ...CHILLMOBILE };
+      const stats: KartStats = kartStats(e.look.kart.kart);
       const ai = e.cpu ? new CpuDriver(e.cpu, opts.difficulty) : null;
       if (ai) {
         stats.maxSpeed *= ai.paceScale;
         if (e.cpu?.weight) {
-          stats.weight = e.cpu.weight;
+          stats.weight = Math.max(stats.weight, e.cpu.weight);
           stats.accel *= 1 / Math.sqrt(e.cpu.weight);
         }
       }

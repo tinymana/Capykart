@@ -159,7 +159,7 @@ export class Hud {
       const [x, y] = this.toMap(r.kart.x, r.kart.z);
       g.beginPath();
       g.arc(x, y, r === me ? 8 : 6, 0, Math.PI * 2);
-      g.fillStyle = r === me ? '#ffd23f' : r.look.kart;
+      g.fillStyle = r === me ? '#ffd23f' : r.look.kart.paint;
       g.fill();
       g.lineWidth = 3;
       g.strokeStyle = r === me ? '#1d1240' : '#ffffff';
