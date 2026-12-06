@@ -56,6 +56,7 @@
 | 52 | 2026-12-06 | The announcer talks one line at a time by priority (finish and records beat item hits), skips the 3-2-1 when it opened with a welcome line, rations repeat lines (gotcha, boost pad) with cooldowns and odds, ducks the music while talking, and can be turned off in Options | Fun, not chatty |
 | 53 | 2026-12-06 | Weather (day, sunset, night, rain) is cosmetic only, so records and ghosts stay comparable; Surprise (default) is 50% day; indoor courses ignore it, night courses stay at night, rain is snow on snowy courses; online the server rolls it in the lobby so every device preloads the same sky | Variety without changing the racing |
 | 54 | 2026-12-06 | Replays record what was on screen at 20 Hz (all karts, projectiles, boxes, coins; solo and online), keep only the last race, and play back with Auto/Chase/TV/Heli cameras; photo mode and BRAG certificates share through the phone's share sheet (download on desktop), with nothing uploaded | No server cost, no accounts, kid-safe sharing the parent controls |
+| 55 | 2026-12-06 | Economy rebalance: every shop price ×2 (one `PRICE_SCALE` constant) and race pay cut to about ⅔ (place 65→7, finish 15, clean 15, online 15, track coins max 40, GP trophies 200/130/70); achievements unchanged. The whole shop (58,500) now takes about three times as many races. Existing savings and owned items are kept as they are | CD: "I want it to be a bit of a grind" |
 
 ## Open questions for the CD
 1. Default CPU difficulty: Normal (current) or Easy for younger players?

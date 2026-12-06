@@ -106,7 +106,8 @@ export interface Reward {
   newBestLap: boolean;
 }
 
-const PLACE_COINS = [100, 70, 50, 35, 25, 20, 15, 10];
+/** Race pay (Moderate grind: about ⅔ of the launch rates). */
+const PLACE_COINS = [65, 45, 35, 25, 18, 14, 10, 7];
 const PLACE_POINTS = [10, 7, 5, 4, 3, 2, 1, 1];
 
 export function newProfile(name = 'CapyRacer'): Profile {
@@ -123,16 +124,16 @@ export function newProfile(name = 'CapyRacer'): Profile {
 
 /** Coins, stats, license and achievements for a finished race. Mutates the profile. */
 export function applyRace(p: Profile, r: RaceSummary): Reward {
-  const lines: Reward['lines'] = [{ label: 'Finished', coins: 20 }];
+  const lines: Reward['lines'] = [{ label: 'Finished', coins: 15 }];
   const placeCoins = PLACE_COINS[Math.min(PLACE_COINS.length, r.place) - 1] ?? 10;
   lines.push({ label: `${r.place}${['th', 'st', 'nd', 'rd'][r.place] ?? 'th'} place`, coins: placeCoins });
-  if (r.clean) lines.push({ label: 'Clean race', coins: 25 });
-  if (r.tier3) lines.push({ label: 'Pink mini-turbos', coins: Math.min(20, r.tier3 * 2) });
-  if (r.online) lines.push({ label: 'Online race', coins: 20 });
-  if (r.coins) lines.push({ label: `Track coins ×${r.coins}`, coins: Math.min(60, r.coins * 2) });
+  if (r.clean) lines.push({ label: 'Clean race', coins: 15 });
+  if (r.tier3) lines.push({ label: 'Pink mini-turbos', coins: Math.min(14, r.tier3 * 2) });
+  if (r.online) lines.push({ label: 'Online race', coins: 15 });
+  if (r.coins) lines.push({ label: `Track coins ×${r.coins}`, coins: Math.min(40, r.coins * 2) });
   const prevBest = p.stats.bestLaps[r.track];
   const newBestLap = r.bestLap > 0 && (!prevBest || r.bestLap < prevBest);
-  if (newBestLap && prevBest) lines.push({ label: 'New best lap', coins: 30 });
+  if (newBestLap && prevBest) lines.push({ label: 'New best lap', coins: 20 });
 
   const s = p.stats;
   const before = licenseOf(s.points).index;
