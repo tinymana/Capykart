@@ -66,6 +66,9 @@ export type KartEvent =
   | 'boost1'
   | 'boost2'
   | 'boost3'
+  | 'boost-pad'
+  | 'boost-rocket'
+  | 'stall'
   | 'airborne'
   | 'trick'
   | 'land'
@@ -103,6 +106,8 @@ export interface KartState {
   /** Seconds below walking pace while trying to drive (for automatic recovery). */
   stuck: number;
   wallCooldown: number;
+  /** Seconds before the same boost pad can fire again. */
+  padCooldown: number;
   /** Track projection cache. */
   s: number;
   d: number;
@@ -135,6 +140,9 @@ export const HOP_SPEED = 4.2;
 export const DRIFT_TIERS = [0.75, 1.6, 2.6];
 export const BOOST_TIME = [0, 0.55, 0.95, 1.45];
 export const BOOST_FACTOR = 1.32;
+export const PAD_BOOST = 0.9;
+/** Rocket start: press the gas in this window of the countdown (seconds before GO). */
+export const ROCKET_WINDOW: [number, number] = [-1.45, -0.35];
 export const MIN_DRIFT_SPEED = 9;
 
 const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
@@ -154,6 +162,7 @@ export function createKart(track: Track, s: number, d: number): KartState {
     hopping: false,
     trick: false,
     trickSpin: 0,
+    padCooldown: 0,
     drifting: false,
     driftDir: 0,
     driftTime: 0,
@@ -342,6 +351,16 @@ export function stepKart(k: KartState, input: KartInput, dt: number, track: Trac
   k.si = p.i;
   k.s = p.s;
   k.d = p.d;
+  // Boost pads: a short, strong kick whenever the wheels touch one.
+  k.padCooldown = Math.max(0, k.padCooldown - dt);
+  if (!k.air && k.spin <= 0 && k.padCooldown <= 0 && track.pads.length && track.padAt(k.s, k.d)) {
+    k.boost = Math.max(k.boost, PAD_BOOST);
+    k.boostMul = Math.max(k.boost > PAD_BOOST ? k.boostMul : 0, 1.4);
+    k.boostTier = Math.max(k.boostTier, 2);
+    k.speed = Math.max(k.speed, stats.maxSpeed * 1.05);
+    k.padCooldown = 0.5;
+    k.events.push('boost-pad');
+  }
   k.trackTx = p.tx;
   k.trackTz = p.tz;
   const half = p.w / 2;

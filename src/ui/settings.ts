@@ -12,6 +12,8 @@ export interface Settings {
   steering: 'buttons' | 'wheel' | 'tilt';
   vibrate: boolean;
   items: boolean;
+  /** Speed class for solo races. */
+  cc: 50 | 100 | 150;
 }
 
 const KEY = 'capykart.settings.v2';
@@ -28,6 +30,7 @@ export function loadSettings(touch: boolean): Settings {
     steering: 'buttons',
     vibrate: true,
     items: true,
+    cc: 100,
   };
   try {
     const raw = localStorage.getItem(KEY);

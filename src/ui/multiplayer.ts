@@ -22,7 +22,7 @@ export interface MpHooks {
   /** Server started (or resumed) a race. */
   start(m: Extract<S2C, { t: 'start' }>): void;
   /** Host only: open the course picker for the room. */
-  pickCourse(current: string, done: (id: string) => void): void;
+  pickCourse(current: string, cc: 50 | 100 | 150, done: (id: string) => void): void;
   /** Snapshot or results for the running race. */
   race(m: S2C): void;
   /** The room went back to its lobby after a race. */
@@ -72,11 +72,11 @@ export class Multiplayer {
       if (!b || !this.isHost) return;
       const k = b.dataset.k!;
       if (k === 'course') {
-        this.hooks.pickCourse(this.room?.settings.course ?? '', (id) => this.net?.send({ t: 'settings', settings: { course: id } }));
+        this.hooks.pickCourse(this.room?.settings.course ?? '', this.room?.settings.cc ?? 100, (id) => this.net?.send({ t: 'settings', settings: { course: id } }));
         return;
       }
       const v = b.dataset.v!;
-      this.net?.send({ t: 'settings', settings: k === 'laps' ? { laps: Number(v) } : k === 'cpuFill' ? { cpuFill: v === '1' } : k === 'items' ? { items: v === '1' } : { difficulty: v as never } });
+      this.net?.send({ t: 'settings', settings: k === 'laps' ? { laps: Number(v) } : k === 'cc' ? { cc: Number(v) as 50 | 100 | 150 } : k === 'cpuFill' ? { cpuFill: v === '1' } : k === 'items' ? { items: v === '1' } : { difficulty: v as never } });
       this.hooks.sfx('menu');
     });
   }
@@ -260,6 +260,7 @@ export class Multiplayer {
       `<div class="seg">${opts.map(([v, l]) => `<button data-k="${k}" data-v="${v}" class="${v === cur ? 'on' : ''}" ${host ? '' : 'disabled'}>${l}</button>`).join('')}</div>`;
     $('lobbyOpts').innerHTML = [
       `<div class="opt"><span>Course</span><div class="seg"><button data-k="course" class="on" ${host ? '' : 'disabled'}>${esc(courseById(r.settings.course).name)}${host ? ' ›' : ''}</button></div></div>`,
+      `<div class="opt"><span>Speed</span>${seg('cc', [['50', '50cc'], ['100', '100cc'], ['150', '150cc']], String(r.settings.cc ?? 100))}</div>`,
       `<div class="opt"><span>Laps</span>${seg('laps', [['1', '1'], ['3', '3'], ['5', '5']], String(r.settings.laps))}</div>`,
       `<div class="opt"><span>Items</span>${seg('items', [['1', 'On'], ['0', 'Off']], r.settings.items ? '1' : '0')}</div>`,
       `<div class="opt"><span>Fill seats with CPUs</span>${seg('cpuFill', [['1', 'On'], ['0', 'Off']], r.settings.cpuFill ? '1' : '0')}</div>`,

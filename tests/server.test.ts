@@ -75,7 +75,7 @@ describe('rooms', () => {
     m.message(b, { t: 'settings', settings: { laps: 1 } });
     expect(a.last('room')!.settings.laps).toBe(3);
     m.message(a, { t: 'settings', settings: { laps: 1, cpuFill: false, difficulty: 'easy' } });
-    expect(a.last('room')!.settings).toEqual({ course: 'coconut-coast', laps: 1, cpuFill: false, difficulty: 'easy', items: true });
+    expect(a.last('room')!.settings).toEqual({ course: 'coconut-coast', cc: 100, laps: 1, cpuFill: false, difficulty: 'easy', items: true });
     m.message(b, { t: 'start' });
     expect(a.last('start')).toBeUndefined();
     const c = new Fake();

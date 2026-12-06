@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.0 — Trophy ceremony, speed classes, boost pads (6 Dec 2026)
+- **Speed classes:** 50cc, 100cc and 150cc for Quick Race and Grand Prix (and online rooms). Everyone's top speed and acceleration change together. Records, best times and trophies are kept per class.
+- **Trophy ceremony:** after the fourth Grand Prix race, the top three stand on a gold, silver and bronze podium and celebrate in their own style, with confetti and the crowd.
+- **Cups unlock in order:** Tropical is open; winning any trophy in a cup opens the next. (Testing: add `?unlockall` to the address.)
+- **Boost pads:** glowing arrow strips on every course: one before each jump, plus a few on the straights.
+- **Rocket start:** press the gas just as "1" shows in the countdown for a boost off the line. Floor it far too early and the engine bogs down for a moment. CPUs get rocket starts too, more often on harder settings.
+
 ## 0.6.1 — Studio logo (6 Dec 2026)
 - The official Tiny Mana Studios logo on the title screen and the main menu.
 

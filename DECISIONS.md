@@ -39,6 +39,9 @@
 | 35 | 2026-12-06 | World records: one fastest lap and one fastest 3-lap race per course. Online times are trusted (the server ran the race); solo times are sent by the game, so they are only checked for being physically possible and rate-limited | Full replay checking would be needed to stop a determined cheater; not worth it yet |
 | 36 | 2026-12-06 | Online racers show their full racer name (no arcade initials) | CD choice |
 | 37 | 2026-12-06 | Cloud profiles and world records live in tables in the existing **tiny-mana-jams** Supabase project (no extra cost) | CD choice |
+| 38 | 2026-12-06 | Speed classes scale everyone's top speed / acceleration: 50cc ×0.84/×0.88, 100cc ×1, 150cc ×1.14/×1.12. CPU skill stays on its own setting | Keeps the Family difficulty usable at any class |
+| 39 | 2026-12-06 | Cups unlock in order by winning any trophy in the previous cup; online hosts can pick any course | Mario Kart-style progression without locking friends out online |
+| 40 | 2026-12-06 | Boost pads: a 0.9 s kick at ×1.4 top speed; rocket start window 1.45 s to 0.35 s before GO | Readable, forgiving timing for kids |
 
 ## Open questions for the CD
 1. Default CPU difficulty: Normal (current) or Easy for younger players?

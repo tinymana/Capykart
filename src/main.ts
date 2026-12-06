@@ -6,7 +6,7 @@ import { CPU_ROSTER, DIFFICULTIES, type Difficulty } from './game/ai';
 import { NO_INPUT, respawn, type KartState } from './game/kart';
 import { cpuLook } from './game/looks';
 import { ACHIEVEMENTS, applyRace, licenseOf, LICENSES, sanitizeProfile, wearable, type Profile, type RaceSummary } from './game/profile';
-import { Race, type Entrant, type RacerLook } from './game/race';
+import { courseKey, Race, type SpeedClass, type Entrant, type RacerLook } from './game/race';
 import { Track } from './game/track';
 import { courseById, COURSES } from './game/courses';
 import { Input } from './input/input';
@@ -19,7 +19,8 @@ import { buildWorld } from './render/world';
 import { Creator } from './ui/creator';
 import { Cloud, CLOUD_ERRORS } from './net/cloud';
 import { Records } from './net/records';
-import { CoursePicker } from './ui/courses';
+import { cupKey, CoursePicker } from './ui/courses';
+import { Podium } from './render/podium';
 import { OnlineRace } from './net/online';
 import { fmtTime, Hud } from './ui/hud';
 import { Multiplayer } from './ui/multiplayer';
@@ -149,7 +150,7 @@ document.addEventListener('gesturestart', (e) => e.preventDefault());
 applyQuality();
 
 // --- Race setup ---
-type Mode = 'title' | 'hub' | 'race' | 'paused' | 'results' | 'creator';
+type Mode = 'title' | 'hub' | 'race' | 'paused' | 'results' | 'creator' | 'podium';
 let mode: Mode = 'title';
 let race!: Race;
 let online: OnlineRace | null = null;
@@ -170,6 +171,7 @@ function setupRace(attract: boolean): void {
     autoRecover: settings.autoRecover,
     seed: (Math.random() * 1e9) | 0,
     items: attract ? true : settings.items,
+    cc: attract ? 150 : gp ? gp.cc : settings.cc,
   });
   if (attract) {
     // Fast-forward so the title opens mid-race with the pack spread out.
@@ -252,18 +254,24 @@ const records = new Records();
 const picker = new CoursePicker(profile, records, sfx);
 const GP_POINTS = [15, 12, 10, 8, 6, 4, 3, 2];
 const GP_COINS = [300, 200, 100];
-let gp: { cup: string; i: number; pts: Map<string, number> } | null = null;
+let gp: { cup: string; cc: SpeedClass; i: number; pts: Map<string, number> } | null = null;
+let podium: Podium | null = null;
 const cupCourses = (cup: string) => COURSES.filter((c) => c.cup === cup);
 function openPicker(): void {
   picker.open({
     mode: 'solo',
     current: track.def.id,
+    cc: settings.cc,
+    setCc: (cc) => {
+      settings.cc = cc;
+      saveSettings(settings);
+    },
     pick: (id) => {
       gp = null;
       startRace(id);
     },
     grandPrix: (cup) => {
-      gp = { cup, i: 0, pts: new Map() };
+      gp = { cup, cc: settings.cc, i: 0, pts: new Map() };
       startRace(cupCourses(cup)[0].id);
     },
     close: () => btns[sel]?.focus({ preventScroll: true }),
@@ -359,11 +367,8 @@ $('quit').addEventListener('click', () => {
 });
 $('again').addEventListener('click', () => {
   if (online) mp.backToLobby();
-  else if (gp && gp.i >= 4) {
-    gp = null;
-    toMenu();
-    openPicker();
-  } else if (gp) startRace(cupCourses(gp.cup)[gp.i].id);
+  else if (gp && gp.i >= 4) startPodium();
+  else if (gp) startRace(cupCourses(gp.cup)[gp.i].id);
   else startRace();
 });
 $('menuBtn').addEventListener('click', () => {
@@ -423,8 +428,8 @@ const mp = new Multiplayer({
     saveProfile();
   },
   customize: () => openCreator('mp'),
-  pickCourse(cur, done) {
-    picker.open({ mode: 'lobby', current: cur, pick: done, close: () => undefined });
+  pickCourse(cur, cc, done) {
+    picker.open({ mode: 'lobby', current: cur, cc, pick: done, close: () => undefined });
   },
   start(m) {
     unlockAudio();
@@ -577,7 +582,7 @@ function giveRewards(): void {
   if (!me || rewarded) return;
   rewarded = true;
   const summary: RaceSummary = {
-    track: track.def.id,
+    track: courseKey(track.def.id, race.opts.cc),
     place: me.place,
     field: race.racers.length,
     online: !!online,
@@ -597,9 +602,48 @@ function giveRewards(): void {
   if (r.achievements.length || r.licenseUp) setTimeout(() => sfx('chillReady'), 400);
 }
 
+// --- Grand Prix trophy ceremony ---
+function startPodium(): void {
+  if (!gp) return;
+  const rows = [...gp.pts.entries()].sort((a, b) => b[1] - a[1]);
+  const top = rows.slice(0, 3).map(([n]) => models[race.racers.findIndex((r) => r.name === n)]);
+  for (const m of models) m.root.visible = false;
+  $('results').hidden = true;
+  hud.show(false);
+  $('touch').hidden = true;
+  mode = 'podium';
+  podium = new Podium(scene, track, top);
+  const myRank = rows.findIndex(([n]) => n === profile.name) + 1;
+  const places = ['1st', '2nd', '3rd'];
+  $('podiumCup').textContent = `${gp.cup} · ${gp.cc}cc`;
+  $('podiumMsg').textContent = myRank === 1 ? 'Champion!' : myRank <= 3 ? `${places[myRank - 1]} place: trophy won!` : `You finished ${myRank}th`;
+  $('podiumList').innerHTML = rows
+    .slice(0, 3)
+    .map(([n, p], i) => `<div class="${n === profile.name ? 'me' : ''}"><b>${['🥇', '🥈', '🥉'][i]}</b> ${escHtml(n)} <span>${p} pts</span></div>`)
+    .join('');
+  $('podiumUI').hidden = false;
+  sfx('finish');
+  setTimeout(() => sfx('crowd'), 400);
+  buzz([60, 40, 60, 40, 160]);
+  ($('podiumDone') as HTMLButtonElement).focus({ preventScroll: true });
+}
+function endPodium(): void {
+  podium?.dispose();
+  podium = null;
+  $('podiumUI').hidden = true;
+  for (const m of models) m.root.visible = true;
+  gp = null;
+  toMenu();
+  openPicker();
+}
+$('podiumDone').addEventListener('click', () => {
+  sfx('menu');
+  endPodium();
+});
+
 // --- World records and Grand Prix results ---
 function recordHtml(lapNew: boolean, raceNew: boolean): string {
-  const wr = records.get(track.def.id);
+  const wr = records.get(courseKey(track.def.id, race.opts.cc));
   const out: string[] = [];
   if (lapNew) out.push('<span class="new">NEW WORLD RECORD LAP!</span>');
   if (raceNew) out.push('<span class="new">NEW WORLD RECORD RACE!</span>');
@@ -614,9 +658,9 @@ function showRecords(): void {
   if (!me || !me.lapTimes.length) return;
   const lap = Math.min(...me.lapTimes);
   const total = race.opts.laps === 3 && me.lapTimes.length === 3 ? me.lapTimes.reduce((a, b) => a + b, 0) : 0;
-  const course = track.def.id;
+  const course = courseKey(track.def.id, race.opts.cc);
   const celebrate = (l: boolean, r: boolean) => {
-    if (track.def.id !== course) return;
+    if (courseKey(track.def.id, race.opts.cc) !== course) return;
     el.innerHTML = recordHtml(l, r);
     if (l || r) {
       sfx('chillReady');
@@ -640,14 +684,15 @@ function showGrandPrix(): void {
   gp.i++;
   const rows = [...gp.pts.entries()].sort((a, b) => b[1] - a[1]);
   const myRank = rows.findIndex(([n]) => n === race.player?.name) + 1;
-  let head = `<h3>${escHtml(gp.cup)} · race ${gp.i} of 4</h3>`;
+  let head = `<h3>${escHtml(gp.cup)} ${gp.cc}cc · race ${gp.i} of 4</h3>`;
   if (gp.i >= 4) {
     head = `<div class="trophy">${['🏆', '🥈', '🥉'][myRank - 1] ?? '🏁'}</div><h3>${escHtml(gp.cup)}: ${myRank <= 3 ? ['Champion!', '2nd place', '3rd place'][myRank - 1] : `${myRank}th place`}</h3>`;
     if (myRank <= 3) {
       const coins = GP_COINS[myRank - 1];
       profile.coins += coins;
-      const prev = profile.stats.cups[gp.cup];
-      if (!prev || myRank < prev) profile.stats.cups[gp.cup] = myRank;
+      const key = cupKey(gp.cup, gp.cc);
+      const prev = profile.stats.cups[key];
+      if (!prev || myRank < prev) profile.stats.cups[key] = myRank;
       saveProfile();
       head += `<div class="reward"><div class="line total"><span>Cup bonus</span><b>+${coins}</b></div></div>`;
       setTimeout(() => sfx('coin'), 700);
@@ -767,6 +812,9 @@ function handleEvents(): void {
         if (ev.type === 'boost3') tally.tier3++;
         if (ev.type === 'trick-boost') tally.tricks++;
         sfx('boost'); chase.shake = 0.15; buzz(25); break;
+      case 'boost-pad': sfx('boost'); chase.shake = 0.12; buzz(20); break;
+      case 'boost-rocket': sfx('golden'); hud.banner('ROCKET START!', false, 1.4); chase.shake = 0.2; buzz([30, 30, 60]); break;
+      case 'stall': sfx('slip'); hud.banner('Too early!', false, 1.2); break;
       case 'trick': sfx('trick'); break;
       case 'land': sfx('land'); buzz(15); break;
       case 'wall': tally.walls++; sfx('wall'); chase.shake = 0.25; buzz(35); break;
@@ -915,6 +963,8 @@ function frame(now: number): void {
       if (!online && (p === 'KeyR' || p === 'PadSelect') && race.phase === 'racing' && race.player && !race.player.finished) respawn(race.player.kart, track);
     } else if (mode === 'paused') {
       if (p === 'Escape' || p === 'KeyP' || p === 'PadStart' || p === 'PadB') pause(false);
+    } else if (mode === 'podium') {
+      if (p === 'Enter' || p === 'PadA' || p === 'Escape' || p === 'PadB') endPodium();
     } else if (mode === 'results') {
       if (p === 'Enter' || p === 'PadA') ($('again') as HTMLButtonElement).click();
       if (p === 'Escape' || p === 'PadB') ($('menuBtn') as HTMLButtonElement).click();
@@ -943,6 +993,13 @@ function frame(now: number): void {
     }
   }
 
+  if (mode === 'podium' && podium) {
+    podium.update(dt, camera, effects);
+    effects.update(dt);
+    world.update(t, dt, podium.center);
+    renderer.render(scene, camera);
+    return;
+  }
   poseAll(t, dt);
   puView.update(race, models, t, dt);
   effects.update(dt);
@@ -963,7 +1020,7 @@ function frame(now: number): void {
     giveRewards();
     showRecords();
     showGrandPrix();
-    $('again').textContent = online ? (mp.isHost ? 'BACK TO LOBBY' : 'WAITING FOR HOST') : gp ? (gp.i >= 4 ? 'PICK A CUP' : `NEXT: ${cupCourses(gp.cup)[gp.i].name.toUpperCase()}`) : 'RACE AGAIN';
+    $('again').textContent = online ? (mp.isHost ? 'BACK TO LOBBY' : 'WAITING FOR HOST') : gp ? (gp.i >= 4 ? 'TROPHY CEREMONY' : `NEXT: ${cupCourses(gp.cup)[gp.i].name.toUpperCase()}`) : 'RACE AGAIN';
     ($('again') as HTMLButtonElement).disabled = !!online && !mp.isHost;
     $('menuBtn').textContent = online ? 'LEAVE ROOM' : 'MAIN MENU';
     $('results').hidden = false;
@@ -1022,6 +1079,11 @@ requestAnimationFrame((n) => {
   toMenu,
   loadCourse,
   set aerial(v: boolean) { aerial = v; },
+  /** Test: jump straight to a trophy ceremony with the current racers. */
+  demoPodium() {
+    gp = { cup: 'Tropical Cup', cc: 100, i: 4, pts: new Map(race.racers.map((r, i) => [r.name, 60 - i * 9])) };
+    startPodium();
+  },
   get online() { return online; },
   get music() { return music; },
   get mp() { return mp; },

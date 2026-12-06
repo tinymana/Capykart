@@ -41,9 +41,12 @@ export class CpuDriver {
   private wobble = 0;
   private wobbleT = 0;
 
+  /** Chance of a rocket start, higher on harder settings. */
+  rocketChance = 0.3;
   constructor(profile: CpuProfile, difficulty: Difficulty) {
     this.profile = profile;
     const d = DIFFICULTIES.find((x) => x.id === difficulty) ?? DIFFICULTIES[2];
+    this.rocketChance = 0.1 + d.drift * 0.45;
     this.paceScale = d.pace * profile.pace;
     this.driftChance = d.drift * profile.drifter;
   }
