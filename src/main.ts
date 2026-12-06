@@ -11,6 +11,8 @@ import { Track } from './game/track';
 import { courseFor, COURSES } from './game/courses';
 import { effectiveWeather, rollWeather, type Weather } from './game/weather';
 import { ReplayPlayer, ReplayRecorder } from './game/replay';
+import { checkDaily, dailyChallenges, dayKey, DAILY_BONUS, untilTomorrow, type DailyRace } from './game/daily';
+import { Tutor, TUTOR_STEPS, TUTORIAL_COINS, type Controls } from './game/tutorial';
 import { OrbitCamera, REPLAY_SHOTS, ReplayCamera } from './render/replaycam';
 import { drawCertificate, type CertInfo } from './render/certificate';
 import { shareCanvas, slug } from './ui/share';
@@ -74,6 +76,10 @@ function updateHubCard(): void {
   el('pName')!.textContent = profile.name;
   el('pLicense')!.textContent = `${licenseOf(profile.stats.points).name} license`;
   el('hubCoinsN')!.textContent = String(profile.coins);
+  const done = profile.daily?.day === dayKey() ? profile.daily.done.length : 0;
+  el('dailyN')!.textContent = `${done}/3`;
+  el('dailyBtn')!.classList.toggle('all', done === 3);
+  el('dailyBtn')!.classList.toggle('new', done === 0);
 }
 const playerLook = (): RacerLook => wearable(profile);
 
@@ -185,18 +191,18 @@ const tyres = [new THREE.Vector3(), new THREE.Vector3()];
 function setupRace(attract: boolean): void {
   for (const m of models) scene.remove(m.root);
   clearGhosts();
-  const cpus = attract ? CPU_ROSTER.slice(0, 5) : tt ? [] : battleMode ? CPU_ROSTER.slice(0, 5) : CPU_ROSTER.slice(0, 4);
+  const cpus = attract ? CPU_ROSTER.slice(0, 5) : tt ? [] : battleMode ? CPU_ROSTER.slice(0, 5) : practice ? CPU_ROSTER.slice(0, 3) : CPU_ROSTER.slice(0, 4);
   const entrants: Entrant[] = cpus.map((cpu) => ({ name: cpu.name, look: cpuLook(cpu.name), cpu }));
   if (!attract) entrants.push({ name: profile.name, look: playerLook(), cpu: null });
   race = new Race(track, entrants, {
-    laps: attract ? 999 : 3,
-    difficulty: attract ? 'hard' : settings.difficulty,
+    laps: attract ? 999 : practice ? 2 : 3,
+    difficulty: attract ? 'hard' : practice ? 'family' : settings.difficulty,
     attract,
     assist: settings.assist,
     autoRecover: settings.autoRecover,
     seed: (Math.random() * 1e9) | 0,
-    items: attract ? true : settings.items,
-    cc: attract ? 150 : gp ? gp.cc : settings.cc,
+    items: attract || practice ? true : settings.items,
+    cc: attract ? 150 : practice ? 50 : gp ? gp.cc : settings.cc,
     timeTrial: !attract && !!tt,
     battle: !attract && battleMode,
   });
@@ -289,6 +295,13 @@ function closeHub(): void {
   title.focus({ preventScroll: true });
 }
 function choose(i: number): void {
+  if (i === 0 && profile.stats.races === 0 && !profile.tutorial && !askedFirst) {
+    askedFirst = true;
+    $('firstTime').hidden = false;
+    sfx('menu');
+    ($('ftYes') as HTMLButtonElement).focus({ preventScroll: true });
+    return;
+  }
   if (i === 0) openPicker();
   else if (i === 1) {
     sfx('menu');
@@ -404,6 +417,7 @@ function applySteerUI(): void {
 
 function toMenu(): void {
   endReplayUI();
+  endPractice();
   online = null;
   clearGhosts();
   battleMode = false;
@@ -484,6 +498,7 @@ function showRaceScreen(): void {
 
 function backToMenuScene(): void {
   endReplayUI();
+  endPractice();
   online = null;
   clearGhosts();
   battleMode = false;
@@ -1246,6 +1261,164 @@ document.addEventListener('click', (e) => {
 });
 const clsLabel = () => speedClass(race.opts.cc).label;
 
+
+// --- Daily challenges ---
+function renderDaily(): void {
+  const today = dayKey();
+  const done = profile.daily?.day === today ? profile.daily.done : [];
+  const stars = ['⭐', '⭐⭐', '⭐⭐⭐'];
+  $('dailyList').innerHTML = dailyChallenges(today)
+    .map((c) => {
+      const ok = done.includes(c.id);
+      return `<li class="${ok ? 'done' : ''}"><span class="tier">${stars[c.tier]}<b>${['Easy', 'Medium', 'Hard'][c.tier]}</b></span><span>${escHtml(c.text)}</span><span class="pay">${ok ? '✓ Done' : `+${c.coins}`}</span></li>`;
+    })
+    .join('');
+  $('dailyBonus').textContent = done.length === 3 ? `All three done! Bonus +${DAILY_BONUS} collected 🎉` : `Finish all three for a +${DAILY_BONUS} bonus`;
+  $('dailyNext').textContent = `New challenges in ${untilTomorrow()}`;
+}
+function openDaily(): void {
+  renderDaily();
+  $('daily').hidden = false;
+  sfx('menu');
+  ($('dailyDone') as HTMLButtonElement).focus({ preventScroll: true });
+}
+$('dailyBtn').addEventListener('click', openDaily);
+$('dailyClose').addEventListener('click', () => {
+  $('daily').hidden = true;
+  sfx('back');
+});
+$('dailyDone').addEventListener('click', () => {
+  $('daily').hidden = true;
+  openPicker();
+});
+/** Check today's challenges against the race that just ended and pay out. */
+function runDaily(): void {
+  const me = race.player;
+  if (!me || race.opts.attract || (!me.finished && !race.opts.battle)) return;
+  const wx = effectiveWeather(track.def.theme, weatherNow);
+  const r: DailyRace = {
+    course: track.def.id,
+    cup: track.def.cup,
+    cc: race.opts.cc ?? 100,
+    weather: wx === 'snow' ? 'rain' : wx,
+    place: me.place,
+    field: race.racers.length,
+    online: !!online,
+    battle: !!race.opts.battle,
+    timeTrial: !!tt,
+    clean: tally.walls === 0,
+    coins: tally.coins,
+    tier3: tally.tier3,
+    tricks: tally.tricks,
+    chills: tally.chills,
+    hitsLanded: tally.hitsLanded,
+    items: tally.items,
+  };
+  profile.daily ??= { day: dayKey(), done: [] };
+  const res = checkDaily(profile.daily, r);
+  if (!res.coins) {
+    saveProfile();
+    return;
+  }
+  profile.coins += res.coins;
+  saveProfile();
+  updateHubCard();
+  const rows = res.completed.map((c) => `<div class="line daily"><span>📅 Daily: ${escHtml(c.text)}</span><b>+${c.coins}</b></div>`);
+  if (res.bonus) rows.push(`<div class="line daily"><span>📅 All three dailies done!</span><b>+${DAILY_BONUS}</b></div>`);
+  $('reward').insertAdjacentHTML('beforeend', rows.join(''));
+  hud.banner(res.bonus ? 'ALL DAILIES DONE!' : 'DAILY CHALLENGE!', false, 2.2);
+  setTimeout(() => sfx('chillReady'), 600);
+}
+
+// --- Practice lap (tutorial) ---
+let practice = false;
+let askedFirst = false;
+let tutor: Tutor | null = null;
+let lastSteer = 0;
+const tutorFlags = { boosted: false, gotItem: false };
+function controlsNow(): Controls {
+  if ([...(navigator.getGamepads?.() ?? [])].some((p) => p && p.connected)) return 'pad';
+  return isTouch || input.usingTouch ? 'touch' : 'keys';
+}
+function showCoach(): void {
+  if (!tutor) return;
+  const s = tutor.step;
+  $('coachTitle').textContent = s.title;
+  $('coachText').textContent = s.id === 'go' && settings.autoAccel ? 'Your kart drives itself. Just steer!' : s.text[controlsNow()];
+  $('coachDots').innerHTML = TUTOR_STEPS.map((_, i) => `<i class="${i <= tutor!.i ? 'on' : ''}"></i>`).join('');
+  for (const b of document.querySelectorAll('#touch .pulse')) b.classList.remove('pulse');
+  const btn = s.btn === 'gas' ? $('gasBtn') : s.btn === 'item' ? $('itemBtn') : s.btn === 'drift' ? document.querySelector('#touch [data-act="drift"]') : null;
+  btn?.classList.add('pulse');
+  const c = $('coach');
+  c.hidden = false;
+  c.style.animation = 'none';
+  void c.offsetWidth;
+  c.style.animation = '';
+}
+function startPractice(): void {
+  $('firstTime').hidden = true;
+  gp = null;
+  tt = null;
+  battleMode = false;
+  practice = true;
+  loadCourse('coconut-coast', 50, 'day');
+  startRace();
+  tutor = new Tutor();
+  tutorFlags.boosted = tutorFlags.gotItem = false;
+  showCoach();
+}
+function stepPractice(dt: number): void {
+  const me = race.player;
+  if (!tutor || !me) return;
+  $('coach').hidden = mode !== 'race';
+  if (mode !== 'race' || race.phase !== 'racing') return;
+  const changed = tutor.update(dt, {
+    speed: me.kart.speed,
+    steer: lastSteer,
+    drifting: me.kart.drifting,
+    boosted: tutorFlags.boosted,
+    gotItem: tutorFlags.gotItem,
+    hasItem: !!me.items.item,
+    used: tally.items,
+  });
+  tutorFlags.boosted = tutorFlags.gotItem = false;
+  if (changed) {
+    sfx('chillReady');
+    showCoach();
+  }
+}
+function endPractice(): void {
+  tutor = null;
+  practice = false;
+  $('coach').hidden = true;
+  for (const b of document.querySelectorAll('#touch .pulse')) b.classList.remove('pulse');
+}
+/** Results of the practice lap: a one-off reward, then normal races from here on. */
+function finishPractice(): void {
+  if (!practice) return;
+  const first = !profile.tutorial;
+  endPractice();
+  if (!first) return;
+  profile.tutorial = true;
+  profile.coins += TUTORIAL_COINS;
+  saveProfile();
+  updateHubCard();
+  $('reward').insertAdjacentHTML('beforeend', `<div class="line daily"><span>🎓 Practice lap complete!</span><b>+${TUTORIAL_COINS}</b></div>`);
+}
+$('coachSkip').addEventListener('click', () => {
+  endPractice();
+  sfx('back');
+});
+$('howBtn').addEventListener('click', () => {
+  unlockAudio();
+  startPractice();
+});
+$('ftYes').addEventListener('click', startPractice);
+$('ftNo').addEventListener('click', () => {
+  $('firstTime').hidden = true;
+  openPicker();
+});
+
 // --- Options ---
 type OptDef = { key: keyof Settings; label: string; vals: { v: Settings[keyof Settings]; l: string }[] };
 const OPTS: OptDef[] = [
@@ -1363,6 +1536,8 @@ function handleEvents(): void {
       setTimeout(() => sfx('squeak'), 250); // the capybara has thoughts about this
       continue;
     }
+    if (mine && (ev.type === 'boost1' || ev.type === 'boost2' || ev.type === 'boost3')) tutorFlags.boosted = true;
+    if (mine && ev.type === 'item-get') tutorFlags.gotItem = true;
     if (ev.type.startsWith('hit-by-me:')) {
       tally.hitsLanded++;
       if (!race.opts.battle && race.clock - ann.gotchaAt > 3 && Math.random() < 0.6) {
@@ -1555,6 +1730,16 @@ function frame(now: number): void {
       if (p === 'Escape' || p === 'PadB') ($('profDone') as HTMLButtonElement).click();
       continue;
     }
+    if (!$('daily').hidden) {
+      if (p === 'Escape' || p === 'PadB') ($('dailyClose') as HTMLButtonElement).click();
+      if (p === 'Enter' || p === 'PadA') ($('dailyDone') as HTMLButtonElement).click();
+      continue;
+    }
+    if (!$('firstTime').hidden) {
+      if (p === 'Escape' || p === 'PadB') ($('ftNo') as HTMLButtonElement).click();
+      if (p === 'Enter' || p === 'PadA') ($('ftYes') as HTMLButtonElement).click();
+      continue;
+    }
     if (mode === 'creator') {
       if (p === 'Escape' || p === 'PadB') creator.done();
       continue;
@@ -1604,6 +1789,7 @@ function frame(now: number): void {
   if (simulating) {
     acc += dt;
     const playerInput = mode === 'race' ? input.read() : { steer: 0, throttle: 0, brake: 0, drift: false };
+    lastSteer = playerInput.steer;
     while (acc >= STEP) {
       race.step(STEP, playerInput);
       handleEvents();
@@ -1615,6 +1801,7 @@ function frame(now: number): void {
 
   // Record what's on screen for the replay (solo and online), from just before GO to the results.
   if (mode === 'race' && race.player) recorder.add(race);
+  if (tutor) stepPractice(dt);
   if (mode === 'replay' && replay) {
     stepReplay(dt);
     hazardView.update(replay.clock);
@@ -1676,6 +1863,8 @@ function frame(now: number): void {
       showRecords();
       showGrandPrix();
     }
+    finishPractice();
+    runDaily();
     $('again').textContent = online ? (mp.isHost ? 'BACK TO LOBBY' : 'WAITING FOR HOST') : tt ? 'RETRY' : race.opts.battle ? 'BATTLE AGAIN' : gp ? (gp.i >= 4 ? 'TROPHY CEREMONY' : `NEXT: ${cupCourses(gp.cup)[gp.i].name.toUpperCase()}`) : 'RACE AGAIN';
     ($('again') as HTMLButtonElement).disabled = !!online && !mp.isHost;
     $('menuBtn').textContent = online ? 'LEAVE ROOM' : 'MAIN MENU';

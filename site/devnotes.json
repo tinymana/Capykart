@@ -2,6 +2,21 @@
   "_howto": "Newest first. Add an entry at the top each time you push an update; the website reads this file. tag: new | improved | fixed. Written for players, not developers.",
   "notes": [
     {
+      "version": "0.17",
+      "date": "2026-12-06",
+      "title": "Daily challenges and a practice lap",
+      "items": [
+        {
+          "tag": "new",
+          "text": "Daily challenges: three fresh challenges every day, the same for everyone. Finish all three for a bonus. Tap DAILY on the main menu."
+        },
+        {
+          "tag": "new",
+          "text": "Practice lap: a friendly coach shows new racers how to drive, drift, boost and use items. Find it under 🎓 Practice lap."
+        }
+      ]
+    },
+    {
       "version": "0.16.1",
       "date": "2026-12-06",
       "title": "Shop rebalance",

@@ -1,3 +1,4 @@
+import type { DailyState } from './daily';
 import { DEFAULT_LOOK, ownKey, sanitizeLook, unownedParts, type RacerLook } from './cosmetics';
 import { KART_BY_ID, kartPrice } from './karts';
 
@@ -36,6 +37,10 @@ export interface Profile {
   coins: number;
   stats: CareerStats;
   achievements: string[];
+  /** Today's daily challenges done (resets each day). */
+  daily?: DailyState;
+  /** Finished the practice lap (tutorial). */
+  tutorial?: boolean;
 }
 
 export const LICENSES = [
@@ -217,6 +222,11 @@ export function sanitizeProfile(v: unknown): Profile {
     stats: { ...base.stats, bestLaps: {}, bestRaces: {}, cups: {} },
     achievements: Array.isArray(x.achievements) ? x.achievements.filter((a) => ACHIEVEMENTS.some((d) => d.id === a)) : [],
   };
+  const d = x.daily;
+  if (d && typeof d === 'object' && typeof d.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.day) && Array.isArray(d.done)) {
+    p.daily = { day: d.day, done: d.done.filter((k) => typeof k === 'string' && k.length < 60).slice(0, 3) };
+  }
+  if (x.tutorial === true) p.tutorial = true;
   if (x.stats && typeof x.stats === 'object') {
     for (const key of Object.keys(base.stats) as (keyof CareerStats)[]) {
       if (key === 'bestLaps' || key === 'bestRaces' || key === 'cups') continue;

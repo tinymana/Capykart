@@ -34,7 +34,10 @@
 <div class="hub" id="hub" aria-hidden="true">
   <div class="top">
     <button class="player" id="playerCard" aria-label="Your profile"><img src="assets/avatar.webp" alt=""><div><span class="pname" id="pName">Player 1</span><span id="pLicense">Rookie</span></div></button>
-    <div class="coins" id="hubCoins" aria-label="Capy Coins"><i>$</i><span id="hubCoinsN">0</span></div>
+    <div class="topr">
+      <button class="dailybtn" id="dailyBtn" aria-label="Daily challenges"><span>📅</span><b>DAILY</b><i id="dailyN">0/3</i></button>
+      <div class="coins" id="hubCoins" aria-label="Capy Coins"><i>$</i><span id="hubCoinsN">0</span></div>
+    </div>
   </div>
   <div class="side">
     <img src="assets/logo.webp" alt="Capy Kart" width="1200" height="600">
@@ -50,8 +53,15 @@
   <div class="hints">
     <span class="conf"><i class="ka">A</i>Confirm</span>
     <button id="back"><i class="kb">B</i>Back</button>
+    <button id="howBtn">🎓 Practice lap</button>
     <button id="opts"><svg viewBox="0 0 24 24"><path d="M10.3 2h3.4l.5 2.6 1.9.8 2.2-1.5 2.4 2.4-1.5 2.2.8 1.9 2.6.5v3.4l-2.6.5-.8 1.9 1.5 2.2-2.4 2.4-2.2-1.5-1.9.8-.5 2.6h-3.4l-.5-2.6-1.9-.8-2.2 1.5-2.4-2.4 1.5-2.2-.8-1.9L2 13.7v-3.4l2.6-.5.8-1.9-1.5-2.2 2.4-2.4 2.2 1.5 1.9-.8zM12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/></svg>Options</button>
   </div>
+</div>
+
+<div class="coach" id="coach" hidden aria-live="polite">
+  <img src="assets/avatar.webp" alt="">
+  <div><b id="coachTitle"></b><span id="coachText"></span><div class="cdots" id="coachDots"></div></div>
+  <button id="coachSkip" aria-label="End the practice lap">Skip</button>
 </div>
 
 <div class="hud" id="hud" hidden>
@@ -152,6 +162,24 @@
     <div class="ccards" id="courseCards"></div>
     <div class="wxrow" id="wxRow"><span>Weather</span><div class="seg wx" id="wxTabs" role="group" aria-label="Weather"></div></div>
     <div class="row"><button class="pbtn go" id="gpBtn">GRAND PRIX</button><button class="pbtn mu" id="boardBtn" hidden>🏆 TOP 10</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="daily" hidden>
+  <div class="panel dailyp">
+    <h2>Daily Challenges</h2>
+    <ul class="dlist" id="dailyList"></ul>
+    <p class="dbonus" id="dailyBonus"></p>
+    <p class="dnext" id="dailyNext"></p>
+    <div class="row"><button class="pbtn go" id="dailyDone">LET’S RACE</button><button class="pbtn mu" id="dailyClose">CLOSE</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="firstTime" hidden>
+  <div class="panel">
+    <h2>First time racing?</h2>
+    <p class="ftxt">Take a quick practice lap: a friendly coach shows you how to drive, drift and use items. Finish it for <b>150 Capy Coins</b>!</p>
+    <div class="row"><button class="pbtn go" id="ftYes">PRACTICE LAP</button><button class="pbtn mu" id="ftNo">JUST RACE</button></div>
   </div>
 </div>
 
