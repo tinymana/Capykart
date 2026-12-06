@@ -2,6 +2,8 @@
 
 *Zero stress. Maximum chaos.* — Tiny Mana Studios' browser-based 3D kart racer where every racer is a very relaxed capybara.
 
+**Website:** [www.capykart.com](https://www.capykart.com) (the game is at `/play/`). Player-facing dev notes live in `site/devnotes.json`; add an entry at the top for every update.
+
 **Status: Phase 3 done, plus 20 courses** (on top of online multiplayer, power-ups, music and customization). 20 courses in 5 cups, Quick Race or a 4-race Grand Prix against four CPU capybaras, world records per course, or a private online room for up to eight friends with a 4-letter code (CPUs fill empty seats, the host picks the course). The full brief is in [`MASTER_PROMPT.md`](MASTER_PROMPT.md); how online play works and how to host it is in [`MULTIPLAYER.md`](MULTIPLAYER.md).
 
 ## Customize

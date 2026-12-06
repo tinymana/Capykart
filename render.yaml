@@ -14,4 +14,4 @@ services:
       - key: NODE_VERSION
         value: "22"
       - key: ALLOWED_ORIGINS
-        value: https://tinymana.github.io
+        value: https://www.capykart.com,https://capykart.com,https://tinymana.github.io
