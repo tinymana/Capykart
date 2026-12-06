@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { CPU_ROSTER } from '../src/game/ai';
 import { ITEM_IDS, rollItem } from '../src/game/items';
 import type { KartInput } from '../src/game/kart';
+import { DEFAULT_LOOK } from '../src/game/cosmetics';
 import { Race, type Entrant, type RacerLook } from '../src/game/race';
 import { Track } from '../src/game/track';
 import { packObject, packRacer, unpackObject, unpackRacer } from '../src/net/protocol';
 import { COCONUT_COAST } from '../src/game/tracks';
 
 const track = new Track(COCONUT_COAST);
-const look: RacerLook = { kart: '#f33', trim: '#fff', fur: '#a0673f', hat: 'none', hatColor: '#000', glasses: 'none', shirt: '#f33' };
+const look: RacerLook = DEFAULT_LOOK;
 const dt = 1 / 120;
 const idle: KartInput = { steer: 0, throttle: 0, brake: 0, drift: false };
 

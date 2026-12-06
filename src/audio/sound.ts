@@ -191,6 +191,21 @@ export const REGISTRY = {
     // A warm major chord swelling in: everything gets very relaxed.
     for (const f of [262, 330, 392, 523]) s.tone('triangle', f, f, t, 1.2, 0.07);
   }) as Synth,
+  // Horns (Kart garage)
+  horn_beep: ((s, t) => {
+    s.tone('square', 660, 660, t, 0.12, 0.14);
+    s.tone('square', 660, 660, t + 0.16, 0.16, 0.14);
+  }) as Synth,
+  horn_toot: ((s, t) => s.tone('triangle', 330, 320, t, 0.45, 0.2)) as Synth,
+  horn_quack: ((s, t) => {
+    s.tone('sawtooth', 460, 320, t, 0.14, 0.13);
+    s.tone('sawtooth', 420, 300, t + 0.17, 0.14, 0.11);
+  }) as Synth,
+  horn_squeak: ((s, t) => {
+    s.tone('sine', 1300, 1900, t, 0.1, 0.12);
+    s.tone('sine', 1500, 2100, t + 0.13, 0.1, 0.1);
+  }) as Synth,
+  horn_fanfare: ((s, t) => notes(s, t, [523, 659, 784, 1046], 0.09, 'square', 0.12)) as Synth,
   chillNote: ((s, t) => {
     const scale = [523, 587, 659, 784, 880, 1046];
     const f = scale[Math.floor(Math.random() * scale.length)];

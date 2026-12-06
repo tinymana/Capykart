@@ -1,6 +1,6 @@
 import { CPU_ROSTER } from '../game/ai';
 import { stepKart, type KartEvent, type KartInput } from '../game/kart';
-import { presetLook } from '../game/looks';
+import { sanitizeLook } from '../game/cosmetics';
 import { Race, type Entrant, type RaceEvent } from '../game/race';
 import type { Track } from '../game/track';
 import { FIELD, FINISHED_BIT, FLAGS, INPUT_HZ, unpackObject, unpackRacer, type C2S, type ResultRow, type S2C } from './protocol';
@@ -64,7 +64,7 @@ export class OnlineRace {
     this.autoRecover = opts.autoRecover;
     const entrants: Entrant[] = start.entrants.map((e) => ({
       name: e.name,
-      look: presetLook(e.look),
+      look: sanitizeLook(e.look),
       // Everyone except the local player is "driven" by the server; give them a CPU tag locally.
       cpu: e.pid === myPid ? null : (CPU_ROSTER.find((c) => c.name === e.cpu) ?? CPU_ROSTER[0]),
     }));

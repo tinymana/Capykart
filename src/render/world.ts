@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Sample, Track } from '../game/track';
 import { mergeStatic } from './batch';
+import { DEFAULT_CAPY } from '../game/cosmetics';
 import { buildCapybara, mat } from './models';
 import * as tex from './textures';
 
@@ -451,7 +452,7 @@ export function buildWorld(track: Track, quality: 'high' | 'low'): World {
     foam.push(f);
   }
   // A giant, serene stone capybara watching over the course.
-  const statue = buildCapybara({ kart: '', trim: '', fur: '#a59a90', hat: 'flowers', hatColor: '', glasses: 'none', shirt: '#a59a90' }, false);
+  const statue = buildCapybara({ ...DEFAULT_CAPY, fur: '#a59a90', nose: '#8a5a44', hat: 'flowers', glasses: 'none', outfit: 'tee', outfitColor: '#a59a90', eyes: 'relaxed', mouth: 'serene' }, false);
   statue.group.scale.setScalar(9);
   statue.group.position.set(wf.x - 30, wf.top + 7, wf.z + 12);
   statue.group.rotation.y = Math.PI / 2;
@@ -465,7 +466,7 @@ export function buildWorld(track: Track, quality: 'high' | 'low'): World {
     { hat: 'none' as const, glasses: 'none' as const },
   ];
   looks.forEach((l, i) => {
-    const c = buildCapybara({ kart: '', trim: '', fur: '#a8693d', hat: l.hat, hatColor: '#fff', glasses: l.glasses, shirt: '#a8693d' }, false);
+    const c = buildCapybara({ ...DEFAULT_CAPY, hat: l.hat, glasses: l.glasses, outfit: 'tee', outfitColor: '#a8693d' }, false);
     const a = 1.2 + i * 1.1;
     c.group.position.set(sc.lagoon.x + Math.cos(a) * 18, -0.45, sc.lagoon.z + Math.sin(a) * 14);
     c.group.rotation.y = -a + Math.PI;

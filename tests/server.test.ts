@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { S2C } from '../src/net/protocol';
+import { DEFAULT_LOOK } from '../src/game/cosmetics';
 import { FIELD, PROTOCOL } from '../src/net/protocol';
 import { Track } from '../src/game/track';
 import { COCONUT_COAST } from '../src/game/tracks';
@@ -20,7 +21,7 @@ class Fake implements Conn {
   }
 }
 
-const hello = (pid: string, name: string) => ({ pid, name, look: 0, assist: true, v: PROTOCOL });
+const hello = (pid: string, name: string) => ({ pid, name, look: DEFAULT_LOOK, assist: true, v: PROTOCOL });
 
 function setup() {
   const m = new RoomManager();
@@ -61,7 +62,7 @@ describe('rooms', () => {
     const x = new Fake();
     m.message(x, { t: 'join', code: 'ZZZZ', ...hello('player-xxxx', 'X') });
     expect(x.last('error')!.code).toBe('no-room');
-    m.message(x, { t: 'join', code, pid: 'player-xxxx', name: 'X', look: 0, assist: true, v: 0 });
+    m.message(x, { t: 'join', code, pid: 'player-xxxx', name: 'X', look: DEFAULT_LOOK, assist: true, v: 0 });
     expect(x.last('error')!.code).toBe('version');
     for (let i = 0; i < 6; i++) m.message(new Fake(), { t: 'join', code, ...hello(`player-${i}${i}${i}${i}`, `P${i}`) });
     const late = new Fake();

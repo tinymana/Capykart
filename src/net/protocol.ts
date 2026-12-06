@@ -1,6 +1,7 @@
 import type { Difficulty } from '../game/ai';
 import type { KartState } from '../game/kart';
 import { ITEM_IDS, OBJ_TYPES, type WorldObject } from '../game/items';
+import type { RacerLook } from '../game/cosmetics';
 import type { Racer } from '../game/race';
 
 /**
@@ -9,7 +10,7 @@ import type { Racer } from '../game/race';
  * and steering input. Everything about the race comes from the server.
  */
 
-export const PROTOCOL = 2;
+export const PROTOCOL = 3;
 export const MAX_PLAYERS = 8;
 export const SNAP_HZ = 20;
 export const INPUT_HZ = 30;
@@ -24,7 +25,7 @@ export interface RoomSettings {
 export interface LobbyPlayer {
   pid: string;
   name: string;
-  look: number;
+  look: RacerLook;
   ready: boolean;
   connected: boolean;
   host: boolean;
@@ -34,7 +35,7 @@ export type RoomState = 'lobby' | 'racing' | 'results';
 
 export interface EntrantInfo {
   name: string;
-  look: number;
+  look: RacerLook;
   /** Player id for humans, null for CPUs. */
   pid: string | null;
   cpu: string | null;
@@ -48,10 +49,10 @@ export interface ResultRow {
 }
 
 export type C2S =
-  | { t: 'create'; pid: string; name: string; look: number; assist: boolean; v: number }
-  | { t: 'join'; code: string; pid: string; name: string; look: number; assist: boolean; v: number }
+  | { t: 'create'; pid: string; name: string; look: RacerLook; assist: boolean; v: number }
+  | { t: 'join'; code: string; pid: string; name: string; look: RacerLook; assist: boolean; v: number }
   | { t: 'ready'; ready: boolean }
-  | { t: 'look'; look: number }
+  | { t: 'look'; look: RacerLook }
   | { t: 'settings'; settings: Partial<RoomSettings> }
   | { t: 'start' }
   | { t: 'lobby' }

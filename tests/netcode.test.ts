@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { KartState } from '../src/game/kart';
 import { Track } from '../src/game/track';
 import { COCONUT_COAST } from '../src/game/tracks';
+import { DEFAULT_LOOK } from '../src/game/cosmetics';
 import { OnlineRace } from '../src/net/online';
 import { PROTOCOL, type C2S, type S2C } from '../src/net/protocol';
 import { RoomManager, type Conn } from '../server/rooms';
@@ -45,7 +46,7 @@ describe('netcode', () => {
     it(`predicts the local kart closely with ${ping * 2} ms round trip and reaches the same result as the server`, () => {
       const m = new RoomManager();
       const L = link(m, ping, jitter);
-      L.send({ t: 'create', pid: 'player-test1', name: 'Tester', look: 0, assist: true, v: PROTOCOL });
+      L.send({ t: 'create', pid: 'player-test1', name: 'Tester', look: DEFAULT_LOOK, assist: true, v: PROTOCOL });
       let now = 0;
       const dt = 1 / 60;
       let online: OnlineRace | null = null;

@@ -1,6 +1,7 @@
 import { createServer } from 'node:http';
 import { WebSocketServer, type WebSocket } from 'ws';
 import type { S2C } from '../src/net/protocol';
+import { ProfileService, storeFromEnv } from './profiles';
 import { RoomManager, type Conn } from './rooms';
 
 /**
@@ -11,11 +12,49 @@ import { RoomManager, type Conn } from './rooms';
 const PORT = Number(process.env.PORT ?? 8787);
 const ORIGINS = (process.env.ALLOWED_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
 const manager = new RoomManager();
+const { store, kind } = storeFromEnv();
+const profiles = new ProfileService(store);
+
+function cors(origin: string): Record<string, string> {
+  const allow = !ORIGINS.length || ORIGINS.includes(origin) ? origin || '*' : ORIGINS[0];
+  return { 'access-control-allow-origin': allow, 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-allow-headers': 'content-type', vary: 'origin' };
+}
 
 const http = createServer((req, res) => {
+  const origin = String(req.headers.origin ?? '');
   if (req.url === '/health' || req.url === '/') {
     res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' });
-    res.end(JSON.stringify({ ok: true, game: 'capykart', rooms: manager.rooms.size }));
+    res.end(JSON.stringify({ ok: true, game: 'capykart', rooms: manager.rooms.size, profiles: kind.split(':')[0] }));
+    return;
+  }
+  if (req.url?.startsWith('/api/')) {
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204, cors(origin)).end();
+      return;
+    }
+    let body = '';
+    req.on('data', (c) => {
+      body += c;
+      if (body.length > 64_000) req.destroy();
+    });
+    req.on('end', async () => {
+      const send = (code: number, data: unknown) => {
+        res.writeHead(code, { 'content-type': 'application/json', ...cors(origin) });
+        res.end(JSON.stringify(data));
+      };
+      try {
+        const m = JSON.parse(body || '{}');
+        const addr = String(req.headers['x-forwarded-for'] ?? req.socket.remoteAddress ?? '').split(',')[0].trim();
+        let out: unknown;
+        if (req.url === '/api/register') out = await profiles.register(m.name, m.pin, m.profile);
+        else if (req.url === '/api/login') out = await profiles.login(m.name, m.pin, addr);
+        else if (req.url === '/api/save') out = await profiles.save(m.token, m.profile);
+        else return send(404, { error: 'not-found' });
+        send((out as { error?: string }).error ? 400 : 200, out);
+      } catch {
+        send(500, { error: 'server' });
+      }
+    });
     return;
   }
   res.writeHead(404).end();
@@ -60,4 +99,4 @@ setInterval(() => {
   last = now;
 }, 1000 / 60);
 
-http.listen(PORT, () => console.log(`capykart server on :${PORT}`));
+http.listen(PORT, () => console.log(`capykart server on :${PORT} (profiles: ${kind})`));

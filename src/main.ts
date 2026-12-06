@@ -4,7 +4,8 @@ import { Music } from './audio/music';
 import { Sound, type SoundName } from './audio/sound';
 import { CPU_ROSTER, DIFFICULTIES, type Difficulty } from './game/ai';
 import { NO_INPUT, respawn, type KartState } from './game/kart';
-import { CPU_LOOK, presetLook } from './game/looks';
+import { cpuLook } from './game/looks';
+import { ACHIEVEMENTS, applyRace, licenseOf, LICENSES, sanitizeProfile, wearable, type Profile, type RaceSummary } from './game/profile';
 import { Race, type Entrant, type RacerLook } from './game/race';
 import { Track } from './game/track';
 import { COCONUT_COAST } from './game/tracks';
@@ -13,7 +14,10 @@ import { AttractCamera, ChaseCamera } from './render/camera';
 import { Effects } from './render/effects';
 import { buildRacer, poseRacer, rearTyres, type RacerModel } from './render/models';
 import { PowerUpView } from './render/powerups';
+import { Studio } from './render/studio';
 import { buildWorld } from './render/world';
+import { Creator } from './ui/creator';
+import { Cloud, CLOUD_ERRORS } from './net/cloud';
 import { OnlineRace } from './net/online';
 import { Hud } from './ui/hud';
 import { Multiplayer } from './ui/multiplayer';
@@ -22,8 +26,42 @@ import { loadSettings, saveSettings, type Settings } from './ui/settings';
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
 // --- Looks (placeholder cosmetics matching the CD's concept art) ---
-const PLAYER_LOOK: RacerLook = presetLook(0);
-const CPU_LOOKS: Record<string, RacerLook> = Object.fromEntries(Object.entries(CPU_LOOK).map(([n, i]) => [n, presetLook(i)]));
+// --- Profile (local first; synced to the cloud when signed in) ---
+const PROFILE_KEY = 'capykart.profile.v1';
+function loadProfile(): Profile {
+  try {
+    const raw = localStorage.getItem(PROFILE_KEY);
+    if (raw) return sanitizeProfile(JSON.parse(raw));
+    const p = sanitizeProfile(null);
+    const oldName = localStorage.getItem('capykart.name');
+    if (oldName) p.name = sanitizeProfile({ name: oldName }).name;
+    return p;
+  } catch {
+    return sanitizeProfile(null);
+  }
+}
+const profile: Profile = loadProfile();
+const cloud = new Cloud();
+void cloud.check();
+const profileListeners: (() => void)[] = [];
+function saveProfile(): void {
+  try {
+    localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+  } catch {
+    /* storage may be unavailable */
+  }
+  cloud.queueSave(profile);
+  updateHubCard();
+  for (const f of profileListeners) f();
+}
+function updateHubCard(): void {
+  const el = (id: string) => document.getElementById(id);
+  if (!el('pName')) return;
+  el('pName')!.textContent = profile.name;
+  el('pLicense')!.textContent = `${licenseOf(profile.stats.points).name} license`;
+  el('hubCoinsN')!.textContent = String(profile.coins);
+}
+const playerLook = (): RacerLook => wearable(profile);
 
 // --- Boot ---
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
@@ -89,7 +127,7 @@ document.addEventListener('gesturestart', (e) => e.preventDefault());
 applyQuality();
 
 // --- Race setup ---
-type Mode = 'title' | 'hub' | 'race' | 'paused' | 'results';
+type Mode = 'title' | 'hub' | 'race' | 'paused' | 'results' | 'creator';
 let mode: Mode = 'title';
 let race!: Race;
 let online: OnlineRace | null = null;
@@ -100,8 +138,8 @@ const tyres = [new THREE.Vector3(), new THREE.Vector3()];
 function setupRace(attract: boolean): void {
   for (const m of models) world.scene.remove(m.root);
   const cpus = attract ? CPU_ROSTER.slice(0, 5) : CPU_ROSTER.slice(0, 4);
-  const entrants: Entrant[] = cpus.map((cpu) => ({ name: cpu.name, look: CPU_LOOKS[cpu.name], cpu }));
-  if (!attract) entrants.push({ name: 'You', look: PLAYER_LOOK, cpu: null });
+  const entrants: Entrant[] = cpus.map((cpu) => ({ name: cpu.name, look: cpuLook(cpu.name), cpu }));
+  if (!attract) entrants.push({ name: profile.name, look: playerLook(), cpu: null });
   race = new Race(track, entrants, {
     laps: attract ? 999 : 3,
     difficulty: attract ? 'hard' : settings.difficulty,
@@ -172,7 +210,7 @@ function choose(i: number): void {
   if (i === 0) startRace();
   else if (i === 1) {
     sfx('menu');
-    toast('The capybara creator arrives in Phase 3');
+    openCreator('hub');
   } else {
     sfx('menu');
     mp.open();
@@ -193,6 +231,8 @@ function startRace(): void {
   sfx('go');
   music.play('race');
   setupRace(false);
+  resetTally();
+  $('reward').innerHTML = '';
   showRaceScreen();
 }
 
@@ -310,12 +350,21 @@ function backToMenuScene(): void {
 const mp = new Multiplayer({
   sfx,
   assist: () => settings.assist,
+  look: playerLook,
+  name: () => profile.name,
+  setName(n) {
+    profile.name = n;
+    saveProfile();
+  },
+  customize: () => openCreator('mp'),
   start(m) {
     unlockAudio();
     music.play('race');
     online = new OnlineRace(track, m, mp.pid, { assist: settings.assist, autoRecover: settings.autoRecover }, (msg) => mp.net?.send(msg), performance.now());
     race = online.race;
     buildModels();
+    resetTally();
+    $('reward').innerHTML = '';
     mp.close();
     finishShownAt = -1;
     showRaceScreen();
@@ -335,6 +384,146 @@ const mp = new Multiplayer({
     mp.close();
   },
 });
+
+// --- Customize: creator, garage and shop ---
+const studio = new Studio();
+studio.bindDrag($('crDrag'));
+let creatorReturn: 'hub' | 'mp' = 'hub';
+const hornSound = (h: RacerLook['kart']['horn']) => (`horn_${h}` as SoundName);
+const creator = new Creator({
+  profile: () => profile,
+  save: saveProfile,
+  preview: (look) => studio.show(look),
+  celebrate: () => studio.playCelebration(),
+  horn: (h) => sfx(hornSound(h)),
+  sfx,
+  close() {
+    mode = 'hub';
+    title.hidden = false;
+    hub.classList.add('on');
+    hub.removeAttribute('aria-hidden');
+    document.body.classList.add('menu-open');
+    // The attract race shows off the new look straight away.
+    setupRace(true);
+    if (creatorReturn === 'mp') mp.open();
+    else btns[1].focus({ preventScroll: true });
+  },
+});
+function openCreator(from: 'hub' | 'mp'): void {
+  unlockAudio();
+  creatorReturn = from;
+  mode = 'creator';
+  hub.classList.remove('on');
+  title.hidden = true;
+  creator.open();
+}
+
+// --- Profile panel ---
+function renderProfile(): void {
+  const lic = licenseOf(profile.stats.points);
+  ($('profName') as HTMLInputElement).value = profile.name;
+  $('profLicense').textContent = `${lic.name} license`;
+  $('profLicenseBar').style.width = `${Math.round(lic.progress * 100)}%`;
+  $('profLicenseNext').textContent = lic.next ? `${lic.next - profile.stats.points} points to ${LICENSES[lic.index + 1].name}` : 'Top license!';
+  const s = profile.stats;
+  const best = s.bestLaps['coconut-coast'];
+  const cell = (n: string | number, l: string) => `<div><b>${n}</b>${l}</div>`;
+  $('profStats').innerHTML = [
+    cell(profile.coins, 'Capy Coins'), cell(s.races, 'Races'), cell(s.wins, 'Wins'), cell(s.podiums, 'Podiums'),
+    cell(s.bestStreak, 'Best streak'), cell(best ? best.toFixed(2) : '–', 'Best lap (s)'),
+  ].join('');
+  renderCloud();
+  $('profAchs').innerHTML = ACHIEVEMENTS.map((a) => `<div class="${profile.achievements.includes(a.id) ? 'got' : ''}"><b>${a.name}</b><em>${a.coins}</em><span>${a.desc}</span></div>`).join('');
+}
+// Cloud save: racer name + 4-digit PIN. Guests just keep playing on this device.
+let cloudMsg = '';
+function renderCloud(): void {
+  const el = $('profCloud');
+  if (!cloud.available) {
+    el.innerHTML = '<span>Your progress is saved on this device. Cloud save (play on any device with a PIN) is coming soon.</span>';
+    return;
+  }
+  if (cloud.session) {
+    el.innerHTML = `<span>Saved to the cloud as <b>${escHtml(cloud.session.name)}</b>. Sign in with your name and PIN on any device.</span><div class="pinrow"><button class="pbtn mu mini" id="cloudOut">SIGN OUT</button></div><span class="status">${escHtml(cloudMsg)}</span>`;
+  } else {
+    el.innerHTML = `<span>Play on another device? Save your racer with a 4-digit PIN (uses the name above; no email).</span>
+      <div class="pinrow"><input id="cloudPin" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="PIN" autocomplete="off" aria-label="4-digit PIN">
+      <button class="pbtn go mini" id="cloudNew">CREATE</button><button class="pbtn cu mini" id="cloudIn">SIGN IN</button></div><span class="status">${escHtml(cloudMsg)}</span>`;
+  }
+}
+const escHtml = (x: string) => x.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+cloud.onSignedOut = () => {
+  cloudMsg = CLOUD_ERRORS['signed-out'];
+  if (!$('profilePanel').hidden) renderCloud();
+};
+$('profCloud').addEventListener('click', async (e) => {
+  const b = (e.target as HTMLElement).closest('button');
+  if (!b) return;
+  if (b.id === 'cloudOut') {
+    cloud.signOut();
+    cloudMsg = 'Signed out. Progress stays on this device.';
+    renderCloud();
+    return;
+  }
+  const pin = ($('cloudPin') as HTMLInputElement | null)?.value.trim() ?? '';
+  cloudMsg = b.id === 'cloudNew' ? 'Saving…' : 'Signing in…';
+  renderCloud();
+  const r = b.id === 'cloudNew' ? await cloud.register(profile.name, pin, profile) : await cloud.login(profile.name, pin);
+  if ('error' in r) {
+    cloudMsg = CLOUD_ERRORS[r.error] ?? 'Something went wrong.';
+  } else {
+    // Signing in brings that racer's saved progress to this device.
+    Object.assign(profile, sanitizeProfile(r.profile));
+    cloudMsg = b.id === 'cloudNew' ? 'Saved! Sign in with this name and PIN on any device.' : 'Welcome back!';
+    saveProfile();
+    setupRace(true);
+  }
+  renderProfile();
+});
+
+$('playerCard').addEventListener('click', () => {
+  sfx('menu');
+  renderProfile();
+  $('profilePanel').hidden = false;
+});
+$('profName').addEventListener('input', () => {
+  profile.name = sanitizeProfile({ name: ($('profName') as HTMLInputElement).value }).name;
+  saveProfile();
+});
+$('profDone').addEventListener('click', () => {
+  $('profilePanel').hidden = true;
+  sfx('back');
+});
+
+// --- Race rewards ---
+let tally = { tier3: 0, tricks: 0, chills: 0, items: 0, hitsLanded: 0, walls: 0 };
+let rewarded = true;
+function resetTally(): void {
+  tally = { tier3: 0, tricks: 0, chills: 0, items: 0, hitsLanded: 0, walls: 0 };
+  rewarded = false;
+}
+function giveRewards(): void {
+  const me = race.player;
+  if (!me || rewarded) return;
+  rewarded = true;
+  const summary: RaceSummary = {
+    track: track.def.id,
+    place: me.place,
+    field: race.racers.length,
+    online: !!online,
+    clean: tally.walls === 0,
+    bestLap: me.lapTimes.length ? Math.min(...me.lapTimes) : 0,
+    ...tally,
+  };
+  const r = applyRace(profile, summary);
+  saveProfile();
+  const esc = (x: string) => x.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!);
+  $('reward').innerHTML =
+    r.lines.map((l) => `<div class="line"><span>${esc(l.label)}</span><b>+${l.coins}</b></div>`).join('') +
+    `<div class="line total"><span>Capy Coins</span><b>+${r.total}</b></div>` +
+    (r.licenseUp ? `<div class="up">${esc(r.licenseUp)} license unlocked!</div>` : '');
+  if (r.achievements.length || r.licenseUp) sfx('chillReady');
+}
 
 // --- Options ---
 type OptDef = { key: keyof Settings; label: string; vals: { v: Settings[keyof Settings]; l: string }[] };
@@ -417,25 +606,30 @@ function handleEvents(): void {
     if (ev.type === 'burst' && me) sfx('burst');
     if (!mine && ev.racer !== -1) continue;
     if (ev.type.startsWith('use:')) {
+      tally.items++;
       const id = ev.type.slice(4);
       sfx(id === 'duck' ? 'quack' : id === 'bubble' ? 'shield' : id === 'freeze' ? 'freeze' : id === 'sleepy' ? 'sleepy' : id === 'pelican' ? 'pelican' : id === 'stampede' ? 'stampede' : id === 'golden' ? 'boost' : id === 'slick' || id === 'bananas' ? 'drop' : 'throw');
       if (id === 'golden' || id === 'stampede') chase.shake = 0.2;
       continue;
     }
     if (ev.type.startsWith('hit-by-me:')) {
+      tally.hitsLanded++;
       hud.banner('GOTCHA!', false, 1);
       continue;
     }
     switch (ev.type) {
-      case 'go': sfx('go'); buzz(40); break;
+      case 'go': sfx('go'); buzz(40); setTimeout(() => sfx(hornSound(playerLook().kart.horn)), 350); break;
       case 'hop': sfx('hop'); break;
       case 'tier1': sfx('tier1'); break;
       case 'tier2': sfx('tier2'); break;
       case 'tier3': sfx('tier3'); break;
-      case 'boost1': case 'boost2': case 'boost3': case 'trick-boost': sfx('boost'); chase.shake = 0.15; buzz(25); break;
+      case 'boost1': case 'boost2': case 'boost3': case 'trick-boost':
+        if (ev.type === 'boost3') tally.tier3++;
+        if (ev.type === 'trick-boost') tally.tricks++;
+        sfx('boost'); chase.shake = 0.15; buzz(25); break;
       case 'trick': sfx('trick'); break;
       case 'land': sfx('land'); buzz(15); break;
-      case 'wall': sfx('wall'); chase.shake = 0.25; buzz(35); break;
+      case 'wall': tally.walls++; sfx('wall'); chase.shake = 0.25; buzz(35); break;
       case 'bump': sfx('bump'); buzz(20); break;
       case 'respawn': hud.banner('Back on track!'); break;
       case 'box': sfx('box'); break;
@@ -444,7 +638,7 @@ function handleEvents(): void {
       case 'blocked': sfx('shield'); hud.banner('BLOCKED!', false, 1); break;
       case 'duck-saved': sfx('quack'); hud.banner('Saved by the duck!', false, 1.4); break;
       case 'chill-ready': sfx('chillReady'); hud.banner('CHILL READY!', false, 1.4); break;
-      case 'chill': sfx('chill'); hud.banner('CHILL MODE', false, 1.8); chase.shake = 0.2; buzz(60); break;
+      case 'chill': tally.chills++; sfx('chill'); hud.banner('CHILL MODE', false, 1.8); chase.shake = 0.2; buzz(60); break;
       case 'lap': sfx('lap'); break;
       case 'final-lap': sfx('final'); hud.banner('FINAL LAP!'); break;
       case 'finish':
@@ -463,7 +657,7 @@ function poseAll(t: number, dt: number): void {
     const m = models[i];
     const k = r.kart;
     const ground = track.project(k.x, k.z, k.si).y;
-    poseRacer(m, k, ground, t, dt, spins[i]);
+    poseRacer(m, k, ground, t, dt, spins[i], r.finished && race.phase !== 'countdown' ? race.clock - r.finishTime : -1);
     if (r.ox || r.oz || r.oy) m.root.position.add(v3.set(r.ox, r.oy, r.oz));
     if (k.drifting || (k.offroad && !k.air && Math.abs(k.speed) > 6) || k.boost > 0) {
       rearTyres(m, tyres);
@@ -554,6 +748,14 @@ function frame(now: number): void {
       if (p === 'Escape' || p === 'PadB') ($('optsDone') as HTMLButtonElement).click();
       continue;
     }
+    if (!$('profilePanel').hidden) {
+      if (p === 'Escape' || p === 'PadB') ($('profDone') as HTMLButtonElement).click();
+      continue;
+    }
+    if (mode === 'creator') {
+      if (p === 'Escape' || p === 'PadB') creator.done();
+      continue;
+    }
     if (mp.isOpen) {
       if ((p === 'Escape' || p === 'PadB') && !mp.inRoom) mp.close(true);
       continue;
@@ -566,6 +768,7 @@ function frame(now: number): void {
       else if (p === 'Escape' || p === 'Backspace' || p === 'KeyB' || p === 'PadB') closeHub();
     } else if (mode === 'race') {
       if (p === 'Escape' || p === 'KeyP' || p === 'PadStart') pause(true);
+      if (p === 'KeyH') sfx(hornSound(playerLook().kart.horn));
       if (!online && (p === 'KeyR' || p === 'PadSelect') && race.phase === 'racing' && race.player && !race.player.finished) respawn(race.player.kart, track);
     } else if (mode === 'paused') {
       if (p === 'Escape' || p === 'KeyP' || p === 'PadStart' || p === 'PadB') pause(false);
@@ -579,6 +782,12 @@ function frame(now: number): void {
     // Online, the server runs in real time, so prediction must too (even on a slow frame).
     online.step(realDt, mode === 'race' ? input.read() : NO_INPUT, now);
     handleEvents();
+  }
+  if (mode === 'creator') {
+    studio.update(dt, t, innerWidth, innerHeight);
+    if (toastT > 0 && (toastT -= dt) <= 0) $('toast').classList.remove('on');
+    renderer.render(studio.scene, studio.camera);
+    return;
   }
   const simulating = !online && (mode === 'race' || mode === 'results' || mode === 'title' || mode === 'hub');
   if (simulating) {
@@ -608,6 +817,7 @@ function frame(now: number): void {
     finishShownAt = -1;
     mode = 'results';
     hud.results(race);
+    giveRewards();
     $('again').textContent = online ? (mp.isHost ? 'BACK TO LOBBY' : 'WAITING FOR HOST') : 'RACE AGAIN';
     ($('again') as HTMLButtonElement).disabled = !!online && !mp.isHost;
     $('menuBtn').textContent = online ? 'LEAVE ROOM' : 'MAIN MENU';
@@ -626,6 +836,7 @@ function frame(now: number): void {
 }
 
 // --- Go ---
+updateHubCard();
 setupRace(true);
 const bar = $('loadbar');
 bar.style.width = '100%';

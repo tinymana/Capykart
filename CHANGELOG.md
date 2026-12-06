@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0 — Phase 3: customization (6 Dec 2026)
+- **Capybara creator** with a spinning turntable preview: appearance, face, hats and accessories, outfits and personality (all from the brief). Built from modular slots, so new cosmetics never touch the base model.
+- **Personalities** change idle animations and finish-line celebrations (lean back, nap, chin-up, hops, donuts, a bow, flips); never performance.
+- **Kart garage:** all ten karts from the brief with their own looks, on an equal 21-point stat budget (the Chillmobile keeps Phase 1's handling exactly). Parts: paint, trim, livery, wheels, spoilers, exhausts, underglow, boost trails, horns and number plates.
+- **Capy Coins, shop, licenses and achievements:** race rewards on the results screen, prices on locked items with a buy button in Customize, seven license tiers (the Golden Capy needs Gold), twelve achievements, and a profile panel with stats.
+- **CPU rivals** now wear signature looks and drive different karts (Sir Chillsworth's Big Chill, Big Boy's Capy Camper, Sleepy Steve's hot tub…).
+- **Online:** your custom racer is sent to the room (validated by the server); the lobby shows your kart and personality with a Customize button.
+- **Cloud profiles (ready, switched off):** racer name + 4-digit PIN accounts on the room server (hashed PINs, lockout after five wrong tries). Waiting on permanent storage; see `MULTIPLAYER.md`.
+
 ## 0.4.2 — Music (5 Dec 2026)
 - The CD's intro song plays on the title and menus; the three race tracks take turns, one per race, fading in at the start line.
 - Music sits back while paused, during Chill Mode (so its melody comes through) and on the results screen; it pauses when the game goes to the background.
