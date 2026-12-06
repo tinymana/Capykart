@@ -1,6 +1,6 @@
 import type { C2S, S2C } from './protocol';
 
-export type NetStatus = 'idle' | 'connecting' | 'open' | 'reconnecting' | 'closed';
+export type NetStatus = 'idle' | 'connecting' | 'open' | 'reconnecting' | 'closed' | 'blocked';
 
 /**
  * One WebSocket to the room server with automatic reconnection. The last create/join message is
@@ -9,7 +9,7 @@ export type NetStatus = 'idle' | 'connecting' | 'open' | 'reconnecting' | 'close
 export class NetClient {
   private ws: WebSocket | null = null;
   private hello: C2S | null = null;
-  private retries = 0;
+  retries = 0;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private pingTimer: ReturnType<typeof setInterval> | null = null;
   status: NetStatus = 'idle';
@@ -66,11 +66,16 @@ export class NetClient {
       if (m.t === 'pong') this.rtt = this.rtt * 0.7 + ((performance.now() - m.c) / 1000) * 0.3;
       this.onMessage(m);
     };
-    ws.onclose = () => {
+    ws.onclose = (e) => {
       if (this.ws !== ws) return;
       this.ws = null;
       if (this.pingTimer) clearInterval(this.pingTimer);
       if (this.status === 'closed') return;
+      // 1008: the server refused this web address (its allowed-origins list). Retrying won't help.
+      if (e.code === 1008) {
+        this.setStatus('blocked');
+        return;
+      }
       this.scheduleRetry();
     };
     ws.onerror = () => ws.close();

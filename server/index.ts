@@ -13,7 +13,9 @@ import { finishHooks, RoomManager, type Conn } from './rooms';
  */
 
 const PORT = Number(process.env.PORT ?? 8787);
-const ORIGINS = (process.env.ALLOWED_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+// Forgiving about spaces, quotes, letter case and trailing slashes in the Render setting.
+const normOrigin = (o: string) => o.trim().replace(/^["']|["']$/g, '').replace(/\/+$/, '').toLowerCase();
+const ORIGINS = (process.env.ALLOWED_ORIGINS ?? '').split(/[,\s]+/).map(normOrigin).filter(Boolean);
 const manager = new RoomManager();
 const { store, kind } = storeFromEnv();
 const profiles = new ProfileService(store);
@@ -29,7 +31,7 @@ finishHooks.push((course, laps, race, cc) => {
 });
 
 function cors(origin: string): Record<string, string> {
-  const allow = !ORIGINS.length || ORIGINS.includes(origin) ? origin || '*' : ORIGINS[0];
+  const allow = !ORIGINS.length || ORIGINS.includes(normOrigin(origin)) ? origin || '*' : ORIGINS[0];
   return { 'access-control-allow-origin': allow, 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'content-type', vary: 'origin' };
 }
 
@@ -82,7 +84,8 @@ const wss = new WebSocketServer({ server: http, maxPayload: 4096 });
 
 wss.on('connection', (ws: WebSocket, req) => {
   const origin = req.headers.origin ?? '';
-  if (ORIGINS.length && !ORIGINS.includes(origin)) {
+  if (ORIGINS.length && !ORIGINS.includes(normOrigin(origin))) {
+    console.log(`refused a game from origin "${origin}" (allowed: ${ORIGINS.join(', ')})`);
     ws.close(1008, 'origin not allowed');
     return;
   }
