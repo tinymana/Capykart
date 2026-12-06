@@ -41,3 +41,16 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+  server:
+    # Redeploy the race server on Render with every update to main (set the RENDER_DEPLOY_HOOK
+    # repository secret to the service's deploy hook URL; without it this step does nothing).
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Render deploy
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then echo "RENDER_DEPLOY_HOOK not set; skipping"; exit 0; fi
+          curl -fsS -X POST "$HOOK" > /dev/null && echo "Render deploy triggered"
+
