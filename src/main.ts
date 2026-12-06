@@ -2016,6 +2016,10 @@ requestAnimationFrame((n) => {
   },
   openPhoto,
   pause,
+  /** Website art: a portrait of a named racer (CPU, rival or the player's own look). */
+  portraitOf(name?: string, size = 384) {
+    return studio.portrait(renderer, name ? cpuLook(name) : playerLook(), size).toDataURL('image/png');
+  },
   /** Test: a portrait of a species (signature colour) as a data URL. */
   demoSpecies(id: Species) {
     const look = structuredClone(DEFAULT_LOOK);

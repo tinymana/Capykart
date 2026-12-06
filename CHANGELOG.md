@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.19.1 — Website refresh (6 Dec 2026)
+- capykart.com: new feature sections for Balloon Battle online, weather and night, daily challenges and the practice lap, and replays / photo mode / BRAG certificates, with fresh screenshots; a Friends gallery with every unlockable character and how to get them; updated meta description, hero text, stats, garage text and privacy note; announcer, cup music and emotes mentioned.
+- Fixed: Puddles the Duck had no signature look, so the unlock card (and website art) showed a capybara.
+
 ## 0.19.0 — Balloon Battle online (6 Dec 2026)
 - Hosts can switch a room to **🎈 Balloon Battle** and pick one of the four arenas. Everyone's balloons, pops and knock-outs are synced by the server; CPUs fill the empty seats as usual. Daily challenges such as "Win a Balloon Battle" count online too.
 - Protocol 9: refresh both devices before playing online.

@@ -44,6 +44,6 @@ describe('characters', () => {
       expect(r).toBeTruthy();
       expect(cpuLook(r.name).capy.species).toBe(r.id);
     }
-    expect(cpuLook('Pip the Penguin').capy.species).toBe('penguin');
+    for (const c of CHARACTERS.filter((x) => x.id !== 'capybara')) expect(cpuLook(c.name).capy.species, c.name).toBe(c.id);
   });
 });

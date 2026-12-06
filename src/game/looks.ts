@@ -30,6 +30,8 @@ export const CPU_LOOKS: Record<string, RacerLook> = {
     { kart: 'hottub', paint: '#2fc4b2', trim: '#9be15d', plate: 'KOBI' }),
   'Ribbit the Frog': L({ species: 'frog', fur: '#5fbf4a', hat: 'crown', glasses: 'none', outfit: 'tuxedo', outfitColor: '#2b2633', personality: 'fancy', eyes: 'round', mouth: 'smug' },
     { kart: 'golden', paint: '#ffd23f', trim: '#4cbf4a', plate: 'RIBBIT' }),
+  'Puddles the Duck': L({ species: 'duck', fur: '#ffd23f', hat: 'none', glasses: 'none', neck: 'bowtie', outfit: 'tee', outfitColor: '#59c8ff', personality: 'chill', eyes: 'round', mouth: 'content' },
+    { kart: 'duck', paint: '#ffd23f', trim: '#59c8ff', plate: 'QUACK' }),
   'Pip the Penguin': L({ species: 'penguin', fur: '#2b2d42', hat: 'none', glasses: 'none', neck: 'bowtie', outfit: 'tuxedo', outfitColor: '#2b2633', personality: 'competitive', eyes: 'round' },
     { kart: 'bigchill', paint: '#59c8ff', trim: '#ffffff', livery: 'stripe', plate: 'PIP' }),
 };
