@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.10.1 — Menu logo fix (6 Dec 2026)
+- **Fixed:** on shorter tablet screens (e.g. iPad in Chrome) the menu logo was squeezed to a sliver behind the tagline. The logo now keeps its size and the buttons shrink to fit.
+
 ## 0.10.0 — Website (6 Dec 2026)
 - **capykart.com:** a public website with features, every course, the garage, the roadmap and player-facing dev notes (`site/`). The game moved to `/play/`.
 - The room server accepts players from capykart.com.

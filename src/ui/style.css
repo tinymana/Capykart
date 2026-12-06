@@ -52,15 +52,16 @@ button { font: inherit; color: inherit; }
 .coins { display: flex; align-items: center; gap: 8px; background: rgba(29,18,64,.82); border: 3px solid #fff; border-radius: 999px; padding: 4px 16px 4px 4px; font: 400 20px/1 "Lilita One", sans-serif; box-shadow: 0 4px 0 var(--ol); }
 .coins i { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3a0, #ffc21f 55%, #e08a00); border: 2px solid #8a4a00; font-style: normal; color: #8a4a00; font-size: 16px; }
 .side { position: absolute; left: 50%; transform: translateX(-50%); top: calc(max(8vh, 70px) + var(--safe-t)); bottom: calc(max(6vh, 64px) + var(--safe-b)); width: min(580px, 90vw); display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 2vh; }
-.side > img { display: block; width: 100%; max-height: 34vh; min-height: 0; flex: 0 1 auto; object-fit: contain; filter: drop-shadow(0 8px 0 rgba(29,18,64,.28)); }
+/* The logo keeps its size; the buttons give way on short screens (they never squeeze the logo away). */
+.side > img { display: block; height: clamp(80px, 27vh, 290px); width: auto; max-width: 100%; max-height: 34vh; min-height: 0; flex: 0 0 auto; object-fit: contain; filter: drop-shadow(0 8px 0 rgba(29,18,64,.28)); }
 .side .tag { margin-top: -3.5vh; }
 .btns { display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%; margin-top: 1vh; flex: none; }
-.btns button, .pbtn { width: 92%; min-height: 64px; display: flex; align-items: center; justify-content: center; gap: 16px; border: 4px solid var(--ol); border-radius: 16px;
+.btns button, .pbtn { width: 92%; min-height: clamp(44px, 8.6vh, 64px); display: flex; align-items: center; justify-content: center; gap: 16px; border: 4px solid var(--ol); border-radius: 16px;
   font: 400 clamp(24px, 3vw, 40px)/1 "Lilita One", sans-serif; letter-spacing: .02em; color: #fff; -webkit-text-stroke: .07em var(--ol); paint-order: stroke fill;
   text-shadow: 0 3px 0 var(--ol); transform: skewX(-10deg); box-shadow: 0 6px 0 var(--ol), inset 0 4px 0 rgba(255,255,255,.4); cursor: pointer; transition: transform .12s, filter .12s, box-shadow .12s; }
 .btns button > * { transform: skewX(10deg); }
 .btns svg { width: 1.05em; height: 1.05em; flex: none; fill: #fff; stroke: var(--ol); stroke-width: 1.6; paint-order: stroke fill; overflow: visible; }
-.btns .go { width: 100%; min-height: 84px; font-size: clamp(28px, 3.6vw, 48px); }
+.btns .go { width: 100%; min-height: clamp(52px, 11.5vh, 84px); font-size: clamp(26px, min(3.6vw, 6vh), 48px); }
 .go { background: linear-gradient(#ffe066, #ffb31f 60%, #ff9a00); }
 .cu { background: linear-gradient(#66d2ff, #2a8ff0 60%, #1f6fd0); }
 .mu { background: linear-gradient(#b98bff, #7a4be0 60%, #5f35c4); }
@@ -239,7 +240,7 @@ html, body { height: 100dvh; }
   .btns .go { min-height: 54px; font-size: clamp(24px, 3.8vw, 34px); }
   .hints .conf { display: none; } .mana img { height: 30px; }
 }
-@media (orientation: landscape) and (max-height: 400px) { .side .tag { display: none; } .side > img { max-height: 27vh; } }
+@media (orientation: landscape) and (max-height: 400px) { .side .tag { display: none; } .side > img { max-height: 22vh; } }
 @media (orientation: landscape) and (max-height: 360px) {
   .side { top: calc(56px + var(--safe-t)); bottom: calc(52px + var(--safe-b)); }
   .side > img { display: none; }
@@ -439,3 +440,5 @@ button.player { color: inherit; font: inherit; cursor: pointer; text-align: left
 .modes[hidden], .chead h2[hidden] { display: none; }
 .modes button { padding: 8px 14px; font-size: 17px; }
 body.tt .hud .place, body.tt #chillBar { visibility: hidden; }
+
+@media (max-height: 640px) and (min-height: 521px) { .mode { display: none; } .side { gap: 1.4vh; } }
