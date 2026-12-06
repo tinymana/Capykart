@@ -65,7 +65,10 @@ describe('netcode', () => {
             L.send({ t: 'settings', settings: { laps: 1, items: false } });
             L.send({ t: 'start' });
           }
-          if (msg.t === 'start') online = new OnlineRace(track, msg, 'player-test1', { assist: true, autoRecover: true }, L.send, now);
+          if (msg.t === 'start') {
+            online = new OnlineRace(track, msg, 'player-test1', { assist: true, autoRecover: true }, L.send, now);
+            L.send({ t: 'loaded' });
+          }
           else online?.receive(msg, now);
         }
         if (!online) continue;

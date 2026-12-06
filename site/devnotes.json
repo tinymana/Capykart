@@ -2,6 +2,21 @@
   "_howto": "Newest first. Add an entry at the top each time you push an update; the website reads this file. tag: new | improved | fixed. Written for players, not developers.",
   "notes": [
     {
+      "version": "0.12.1",
+      "date": "2026-12-06",
+      "title": "Fairer online starts",
+      "items": [
+        {
+          "tag": "fixed",
+          "text": "Online races now wait for everyone's device to finish loading the course before the countdown, so nobody joins a race that's already going (slower tablets were missing the countdown and starting mid-race)."
+        },
+        {
+          "tag": "improved",
+          "text": "The course loads in the background while the host is choosing, so races start faster."
+        }
+      ]
+    },
+    {
       "version": "0.12",
       "date": "2026-12-06",
       "title": "Hazards, shortcuts and the Rescue Pelican",

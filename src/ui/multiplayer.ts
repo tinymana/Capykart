@@ -21,6 +21,8 @@ export interface MpHooks {
   customize(): void;
   /** Server started (or resumed) a race. */
   start(m: Extract<S2C, { t: 'start' }>): void;
+  /** The host picked a course: build it now, while everyone waits in the lobby. */
+  preload(course: string): void;
   /** Host only: open the course picker for the room. */
   pickCourse(current: string, cc: 50 | 100 | 150, done: (id: string) => void): void;
   /** Snapshot or results for the running race. */
@@ -213,6 +215,7 @@ export class Multiplayer {
       this.net?.rememberJoin({ t: 'join', code: m.code, ...this.hello() });
       if (!$('mp').hidden) this.showLobby(true);
       if (m.state === 'lobby' && was && was !== 'lobby') this.hooks.lobby();
+      if (m.state === 'lobby') this.hooks.preload(m.settings.course);
       this.renderLobby();
     } else if (m.t === 'start') {
       this.hooks.start(m);

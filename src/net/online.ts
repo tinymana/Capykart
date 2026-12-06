@@ -49,7 +49,6 @@ export class OnlineRace {
   private acc = 0;
   private pending: RaceEvent[] = [];
   private startClock: number;
-  private startAt: number;
   private assist: boolean;
   private autoRecover: boolean;
   done = false;
@@ -57,7 +56,7 @@ export class OnlineRace {
   maxCorrection = 0;
   corrections = 0;
 
-  constructor(track: Track, start: Extract<S2C, { t: 'start' }>, myPid: string, opts: { assist: boolean; autoRecover: boolean }, send: (m: C2S) => void, now: number) {
+  constructor(track: Track, start: Extract<S2C, { t: 'start' }>, myPid: string, opts: { assist: boolean; autoRecover: boolean }, send: (m: C2S) => void, _now: number) {
     this.track = track;
     this.send = send;
     this.assist = opts.assist;
@@ -73,7 +72,6 @@ export class OnlineRace {
     this.race.racers[this.me].assist = opts.assist;
     this.race.clock = start.clock;
     this.startClock = start.clock;
-    this.startAt = now;
   }
 
   get mine() {
@@ -83,7 +81,8 @@ export class OnlineRace {
   /** Best estimate of the server's race clock right now. */
   clock(now: number): number {
     const last = this.snaps[this.snaps.length - 1];
-    if (!last) return this.startClock + (now - this.startAt) / 1000;
+    // Before the first snapshot the server may still be waiting for everyone to load.
+    if (!last) return this.startClock;
     return last.clock + (now - last.recv) / 1000;
   }
 

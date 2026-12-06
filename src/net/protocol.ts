@@ -11,7 +11,7 @@ import type { Racer } from '../game/race';
  * and steering input. Everything about the race comes from the server.
  */
 
-export const PROTOCOL = 6;
+export const PROTOCOL = 7;
 export const MAX_PLAYERS = 8;
 export const SNAP_HZ = 20;
 export const INPUT_HZ = 30;
@@ -63,6 +63,8 @@ export type C2S =
   | { t: 'lobby' }
   | { t: 'input'; seq: number; s: number; th: number; br: number; d: boolean; it?: boolean; ch?: boolean }
   | { t: 'leave' }
+  /** The client has built the course and is ready for the countdown. */
+  | { t: 'loaded' }
   | { t: 'ping'; c: number };
 
 export type S2C =

@@ -467,6 +467,13 @@ const mp = new Multiplayer({
     saveProfile();
   },
   customize: () => openCreator('mp'),
+  preload(course) {
+    // Build the host's chosen course behind the lobby so the race starts without a long load.
+    if (courseById(course).id !== track.def.id) {
+      loadCourse(course);
+      setupRace(true);
+    }
+  },
   pickCourse(cur, cc, done) {
     picker.open({ mode: 'lobby', current: cur, cc, pick: done, close: () => undefined });
   },
@@ -477,6 +484,10 @@ const mp = new Multiplayer({
     online = new OnlineRace(track, m, mp.pid, { assist: settings.assist, autoRecover: settings.autoRecover }, (msg) => mp.net?.send(msg), performance.now());
     race = online.race;
     buildModels();
+    // Compile every material now rather than stalling on the first frame, then tell the server
+    // this device is ready for the countdown.
+    renderer.compile(scene, camera);
+    mp.net?.send({ t: 'loaded' });
     resetTally();
     $('reward').innerHTML = '';
     mp.close();

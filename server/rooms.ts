@@ -33,7 +33,12 @@ interface Player {
   inputsThisSecond: number;
   /** Seconds since disconnect (for host hand-over and room cleanup). */
   goneFor: number;
+  /** Has built the course for this race (the countdown waits for everyone). */
+  loaded?: boolean;
 }
+
+/** Longest the countdown waits for a slow device to finish loading the course. */
+const LOAD_WAIT = 10;
 
 const STEP = 1 / 120;
 const SNAP_EVERY = 1 / SNAP_HZ;
@@ -191,6 +196,9 @@ export class Room {
       case 'start':
         if (isHost && this.state === 'lobby') this.startRace();
         break;
+      case 'loaded':
+        p.loaded = true;
+        break;
       case 'lobby':
         if (isHost && this.state === 'results') this.backToLobby();
         break;
@@ -252,6 +260,8 @@ export class Room {
       p.input = { ...NONE };
     }
     this.state = 'racing';
+    this.loadWait = 0;
+    for (const p of this.players) p.loaded = false;
     this.acc = 0;
     this.snapAcc = 0;
     this.broadcastRoom();
@@ -279,6 +289,8 @@ export class Room {
   }
 
   /** Advance real time by `dt` seconds. */
+  private loadWait = 0;
+
   advance(dt: number): void {
     const connected = this.players.some((p) => p.conn);
     this.idleFor = connected ? 0 : this.idleFor + dt;
@@ -299,6 +311,12 @@ export class Room {
     }
     if (this.state !== 'racing' || !this.race) return;
     const race = this.race;
+    // Hold the countdown until every connected player has built the course (slow phones and
+    // tablets), so nobody joins a race that's already running.
+    if (race.phase === 'countdown' && this.loadWait < LOAD_WAIT && this.players.some((p) => p.conn && !p.loaded && this.racerOf(p))) {
+      this.loadWait += dt;
+      return;
+    }
     const byRacer = new Map<number, Player>();
     this.entrants.forEach((e, i) => {
       const p = e.pid ? this.players.find((q) => q.pid === e.pid) : undefined;
