@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.6.1 — Studio logo (6 Dec 2026)
+- The official Tiny Mana Studios logo on the title screen and the main menu.
+
 ## 0.6.0 — 20 courses, Grand Prix and world records (6 Dec 2026)
 - **20 courses in 5 cups:** Tropical (Coconut Coast, Amazon Mayhem, Banana Bay, Watermelon Falls), Chill (Hot Spring Speedway, Snowy Capy Village, Bamboo Gardens, Lazy River Raceway), Neon (Tokyo Driftwood, Capy City, Disco Speedway, Midnight Market), Chaos (Volcano Vacation, Capy Carnival, Kitchen Catastrophe, Rainbow Rapids) and the new Mana Cup (Crystal Caverns, Desert Drift, Cloud Nine, Capy Castle).
 - Each course has its own layout, hills, jumps and bridge, plus its own sky, lighting, ground, road colours, trees and landmarks. Four courses race at night with glowing edge lines. Every course is raced to the finish by CPUs in the test suite.
