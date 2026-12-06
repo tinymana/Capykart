@@ -10,6 +10,10 @@ import { courseKey, MIRROR, Race, speedClass, type SpeedClass, type Entrant, typ
 import { Track } from './game/track';
 import { courseFor, COURSES } from './game/courses';
 import { effectiveWeather, rollWeather, type Weather } from './game/weather';
+import { ReplayPlayer, ReplayRecorder } from './game/replay';
+import { OrbitCamera, REPLAY_SHOTS, ReplayCamera } from './render/replaycam';
+import { drawCertificate, type CertInfo } from './render/certificate';
+import { shareCanvas, slug } from './ui/share';
 import { Input } from './input/input';
 import { AttractCamera, ChaseCamera } from './render/camera';
 import { Effects } from './render/effects';
@@ -170,7 +174,7 @@ document.addEventListener('gesturestart', (e) => e.preventDefault());
 applyQuality();
 
 // --- Race setup ---
-type Mode = 'title' | 'hub' | 'race' | 'paused' | 'results' | 'creator' | 'podium';
+type Mode = 'title' | 'hub' | 'race' | 'paused' | 'results' | 'creator' | 'podium' | 'replay' | 'photo';
 let mode: Mode = 'title';
 let race!: Race;
 let online: OnlineRace | null = null;
@@ -207,6 +211,7 @@ function setupRace(attract: boolean): void {
 
 function buildModels(): void {
   for (const m of models) scene.remove(m.root);
+  recorder = new ReplayRecorder();
   bubbles.length = 0;
   $('emoteBar').hidden = true;
   models = race.racers.map((r) => {
@@ -351,7 +356,8 @@ function startRace(courseId?: string): void {
   unlockAudio();
   sfx('go');
   // Grand Prix, Time Trials and Battle get their own themes; Quick Race keeps the original three.
-  music.play('race', battleMode ? 'battle' : tt ? 'timetrial' : gp ? gp.cup : undefined);
+  raceTheme = battleMode ? 'battle' : tt ? 'timetrial' : gp ? gp.cup : undefined;
+  music.play('race', raceTheme);
   setupRace(false);
   resetTally();
   $('reward').innerHTML = '';
@@ -397,6 +403,7 @@ function applySteerUI(): void {
 }
 
 function toMenu(): void {
+  endReplayUI();
   online = null;
   clearGhosts();
   battleMode = false;
@@ -476,6 +483,7 @@ function showRaceScreen(): void {
 }
 
 function backToMenuScene(): void {
+  endReplayUI();
   online = null;
   clearGhosts();
   battleMode = false;
@@ -913,6 +921,7 @@ function showTimeTrial(): void {
   if (pb && prev) lines.unshift('<span class="new">NEW PERSONAL BEST!</span>');
   if (pb && prev) say('tt_pb', 4);
   el.innerHTML = lines.join('');
+  if (pb && prev) offerBrag({ kind: 'pb', what: 'Time Trial', course: track.def.name, time: fmtTime(time), cls: clsLabel() }, el);
   if (pb) {
     sfx('chillReady');
     buzz([40, 60, 40]);
@@ -925,6 +934,7 @@ function showTimeTrial(): void {
     const wr = r.top[0];
     if (wr && !r.wr) extra.push(`<div class="line">World record: ${fmtTime(wr.time)} · ${escHtml(wr.name)}</div>`);
     el.innerHTML = (r.wr ? extra.concat(lines) : lines.concat(extra)).join('');
+    if (r.wr || pb) offerBrag({ kind: r.wr ? 'wr' : 'pb', what: 'Time Trial', course: track.def.name, time: fmtTime(time), cls: clsLabel() }, el);
     if (r.wr) {
       say('world_record', 6);
       sfx('finish');
@@ -955,6 +965,7 @@ function startPodium(): void {
   $('podiumUI').hidden = false;
   music.play('trophy');
   setTimeout(() => say(myRank === 1 ? 'gp_champion' : 'gp_podium', 5), 600);
+  if (myRank >= 1 && myRank <= 3) offerBrag({ kind: 'trophy', what: 'Grand Prix', course: gp.cup, time: '', cls: speedClass(gp.cc).label, place: myRank }, $('podiumList'));
   sfx('finish');
   setTimeout(() => sfx('crowd'), 400);
   buzz([60, 40, 60, 40, 160]);
@@ -996,6 +1007,7 @@ function showRecords(): void {
     if (courseKey(track.def.id, race.opts.cc) !== course) return;
     el.innerHTML = recordHtml(l, r);
     if (l || r) {
+      offerBrag({ kind: 'wr', what: r ? `${race.opts.laps}-lap race` : 'Fastest lap', course: track.def.name, time: fmtTime(r ? total : lap), cls: clsLabel() }, el);
       say('world_record', 6);
       sfx('chillReady');
       buzz([40, 60, 40, 60, 120]);
@@ -1036,6 +1048,203 @@ function showGrandPrix(): void {
     .map(([n, p], i) => `<tr class="${n === race.player?.name ? 'me' : ''}"><td>${i + 1}</td><td>${escHtml(n)}</td><td class="n">${p}</td></tr>`)
     .join('')}</tbody></table>`;
 }
+
+
+// --- Replays, photo mode and brag certificates ---
+let recorder = new ReplayRecorder();
+let raceTheme: string | undefined;
+let replay: ReplayPlayer | null = null;
+let replaySpeed = 1;
+let replayPaused = false;
+let replayWho = -1;
+let photoFrom: 'paused' | 'replay' = 'paused';
+let photoWho = -1;
+const replayCam = new ReplayCamera(camera);
+const orbitCam = new OrbitCamera(camera);
+orbitCam.bind(canvas);
+let hudWasHidden = false;
+
+function replayTarget(): number {
+  return replayWho >= 0 ? replayWho : race.player?.id ?? race.standings()[0].id;
+}
+function startReplay(): void {
+  if (recorder.frames.length < 20 || mode !== 'results') return;
+  replay = new ReplayPlayer(recorder.frames);
+  replaySpeed = 1;
+  replayPaused = false;
+  replayWho = -1;
+  replayCam.reset();
+  mode = 'replay';
+  $('results').hidden = true;
+  hudWasHidden = $('hud').hidden === true;
+  hud.show(false);
+  $('replayUI').hidden = false;
+  $('rpPlay').textContent = '⏸';
+  $('rpSpeed').textContent = '1×';
+  $('rpCam').textContent = `🎥 ${REPLAY_SHOTS.find((s) => s.id === replayCam.mode)!.label}`;
+  music.play('race', raceTheme);
+  sfx('menu');
+}
+function stopReplay(): void {
+  if (mode !== 'replay' || !replay) return;
+  // Leave every kart where the race really ended, so nothing finishes twice.
+  replay.seek(replay.end);
+  replay.apply(race);
+  endReplayUI();
+  music.play('intro');
+  mode = 'results';
+  hud.show(!hudWasHidden);
+  $('results').hidden = false;
+  sound.engine(0, false, false, false);
+  ($('again') as HTMLButtonElement).focus({ preventScroll: true });
+}
+/** Hide the replay and photo screens (leaving a race any way at all). */
+function endReplayUI(): void {
+  replay = null;
+  $('replayUI').hidden = true;
+  $('photoUI').hidden = true;
+  document.body.classList.remove('photo');
+}
+function stepReplay(dt: number): void {
+  const rp = replay!;
+  if (!replayPaused) rp.clock = Math.min(rp.end, rp.clock + dt * replaySpeed);
+  if (rp.done && !replayPaused) {
+    replayPaused = true;
+    $('rpPlay').textContent = '▶';
+  }
+  rp.apply(race);
+  const who = race.racers[replayTarget()];
+  ($('replayFill') as HTMLElement).style.width = `${(100 * (rp.clock - rp.start)) / Math.max(0.01, rp.end - rp.start)}%`;
+  $('replayWho').textContent = who?.name ?? '';
+  if (who) {
+    replayCam.update(who.kart, track, dt);
+    sound.engine(replayPaused ? 0 : who.kart.speed, who.kart.boost > 0, who.kart.drifting && !who.kart.air, !replayPaused);
+  }
+}
+$('replayBtn').addEventListener('click', startReplay);
+$('rpDone').addEventListener('click', () => {
+  sfx('back');
+  stopReplay();
+});
+$('rpPlay').addEventListener('click', () => {
+  if (!replay) return;
+  if (replay.done) replay.seek(replay.start);
+  replayPaused = !replayPaused;
+  $('rpPlay').textContent = replayPaused ? '▶' : '⏸';
+  sfx('menu');
+});
+$('rpRestart').addEventListener('click', () => {
+  replay?.seek(replay.start);
+  replayCam.reset();
+  replayPaused = false;
+  $('rpPlay').textContent = '⏸';
+  sfx('menu');
+});
+$('rpSpeed').addEventListener('click', () => {
+  replaySpeed = replaySpeed === 1 ? 2 : replaySpeed === 2 ? 0.5 : 1;
+  $('rpSpeed').textContent = replaySpeed === 0.5 ? '½×' : `${replaySpeed}×`;
+  sfx('menu');
+});
+$('rpCam').addEventListener('click', () => {
+  const i = REPLAY_SHOTS.findIndex((s) => s.id === replayCam.mode);
+  const next = REPLAY_SHOTS[(i + 1) % REPLAY_SHOTS.length];
+  replayCam.mode = next.id;
+  $('rpCam').textContent = `🎥 ${next.label}`;
+  sfx('menu');
+});
+$('rpWho').addEventListener('click', () => {
+  replayWho = (replayTarget() + 1) % race.racers.length;
+  replayCam.reset();
+  sfx('menu');
+});
+$('rpPhoto').addEventListener('click', () => openPhoto('replay'));
+
+function openPhoto(from: 'paused' | 'replay'): void {
+  if (from === 'paused' && (mode !== 'paused' || online)) return;
+  if (from === 'replay' && mode !== 'replay') return;
+  photoFrom = from;
+  photoWho = from === 'replay' ? replayTarget() : race.player?.id ?? 0;
+  mode = 'photo';
+  $('pauseMenu').hidden = true;
+  $('replayUI').hidden = true;
+  if (from === 'paused') {
+    hudWasHidden = $('hud').hidden === true;
+    hud.show(false);
+    $('touch').hidden = true;
+  }
+  $('photoUI').hidden = false;
+  document.body.classList.add('photo');
+  const tip = $('photoTip');
+  tip.style.opacity = '1';
+  setTimeout(() => (tip.style.opacity = '0'), 3500);
+  sound.engine(0, false, false, false);
+  orbitCam.reset(race.racers[photoWho].kart);
+  sfx('menu');
+}
+function closePhoto(): void {
+  if (mode !== 'photo') return;
+  $('photoUI').hidden = true;
+  document.body.classList.remove('photo');
+  sfx('back');
+  if (photoFrom === 'replay') {
+    mode = 'replay';
+    $('replayUI').hidden = false;
+  } else {
+    mode = 'paused';
+    hud.show(!hudWasHidden);
+    $('touch').hidden = !(isTouch || input.usingTouch);
+    $('pauseMenu').hidden = false;
+  }
+}
+$('photoBtn').addEventListener('click', () => openPhoto('paused'));
+$('phDone').addEventListener('click', closePhoto);
+$('phWho').addEventListener('click', () => {
+  photoWho = (photoWho + 1) % race.racers.length;
+  orbitCam.reset(race.racers[photoWho].kart);
+  sfx('menu');
+});
+$('phSnap').addEventListener('click', () => {
+  // Render now and copy the frame straight away (the WebGL canvas clears after it's shown).
+  renderer.render(scene, camera);
+  const c = document.createElement('canvas');
+  c.width = canvas.width;
+  c.height = canvas.height;
+  const g = c.getContext('2d')!;
+  g.drawImage(canvas, 0, 0);
+  // A little watermark.
+  const s = Math.max(18, c.height * 0.035);
+  g.font = `${s}px "Lilita One", sans-serif`;
+  g.textAlign = 'right';
+  g.textBaseline = 'bottom';
+  g.lineJoin = 'round';
+  g.lineWidth = s * 0.22;
+  g.strokeStyle = '#1d1240';
+  g.strokeText('CAPY KART', c.width - s * 0.8, c.height - s * 0.6);
+  g.fillStyle = '#ffd23f';
+  g.fillText('CAPY KART', c.width - s * 0.8, c.height - s * 0.6);
+  const f = $('flash');
+  f.classList.remove('on');
+  void f.offsetWidth;
+  f.classList.add('on');
+  sfx('box');
+  buzz(30);
+  shareCanvas(c, `capy-kart-${slug(track.def.name)}.jpg`, `My Capy Kart photo at ${track.def.name}!`, 'image/jpeg');
+});
+
+/** The latest brag-worthy moment of this race (a button on the results screen shares it). */
+let brag: CertInfo | null = null;
+function offerBrag(info: Omit<CertInfo, 'name' | 'date'>, into: HTMLElement): void {
+  brag = { ...info, name: profile.name, date: new Date() };
+  if (!into.querySelector('.brag')) into.insertAdjacentHTML('beforeend', '<button class="pbtn go mini brag" type="button">BRAG 🏆</button>');
+}
+document.addEventListener('click', (e) => {
+  if (!(e.target as HTMLElement).closest('.brag') || !brag) return;
+  const pic = studio.portrait(renderer, playerLook(), 512);
+  const cert = drawCertificate(brag, pic);
+  sfx('chillReady');
+  shareCanvas(cert, `capy-kart-${brag.kind}-${slug(brag.course)}.png`, brag.kind === 'trophy' ? `I won the ${brag.course} in Capy Kart! 🏆` : `I set a ${brag.kind === 'wr' ? 'WORLD RECORD' : 'personal best'} on ${brag.course} in Capy Kart: ${brag.time}! 🏁`);
+});
+const clsLabel = () => speedClass(race.opts.cc).label;
 
 // --- Options ---
 type OptDef = { key: keyof Settings; label: string; vals: { v: Settings[keyof Settings]; l: string }[] };
@@ -1214,7 +1423,7 @@ function poseAll(t: number, dt: number): void {
     const m = models[i];
     const k = r.kart;
     const ground = track.project(k.x, k.z, k.si).y;
-    poseRacer(m, k, ground, t, dt, spins[i], r.finished && race.phase !== 'countdown' ? race.clock - r.finishTime : -1);
+    poseRacer(m, k, ground, t, dt, spins[i], r.finished && race.phase !== 'countdown' ? (replay ? replay.clock : race.clock) - r.finishTime : -1);
     if (r.ox || r.oz || r.oy) m.root.position.add(v3.set(r.ox, r.oy, r.oz));
     if (k.drifting || (k.offroad && !k.air && Math.abs(k.speed) > 6) || k.boost > 0) {
       rearTyres(m, tyres);
@@ -1366,6 +1575,12 @@ function frame(now: number): void {
       if (!online && (p === 'KeyR' || p === 'PadSelect') && race.phase === 'racing' && race.player && !race.player.finished) respawn(race.player.kart, track);
     } else if (mode === 'paused') {
       if (p === 'Escape' || p === 'KeyP' || p === 'PadStart' || p === 'PadB') pause(false);
+    } else if (mode === 'replay') {
+      if (p === 'Escape' || p === 'PadB') stopReplay();
+      if (p === 'Space' || p === 'PadA') ($('rpPlay') as HTMLButtonElement).click();
+    } else if (mode === 'photo') {
+      if (p === 'Escape' || p === 'PadB') closePhoto();
+      if (p === 'Space' || p === 'Enter' || p === 'PadA') ($('phSnap') as HTMLButtonElement).click();
     } else if (mode === 'podium') {
       if (p === 'Enter' || p === 'PadA' || p === 'Escape' || p === 'PadB') endPodium();
     } else if (mode === 'results') {
@@ -1398,6 +1613,27 @@ function frame(now: number): void {
     }
   }
 
+  // Record what's on screen for the replay (solo and online), from just before GO to the results.
+  if (mode === 'race' && race.player) recorder.add(race);
+  if (mode === 'replay' && replay) {
+    stepReplay(dt);
+    hazardView.update(replay.clock);
+    poseAll(t, dt);
+    if (race.opts.battle) poseBalloons(t);
+    puView.update(race, models, t, dt);
+    effects.update(dt);
+    const k = race.racers[replayTarget()].kart;
+    world.update(t, dt, v3.set(k.x, k.y, k.z));
+    renderer.render(scene, camera);
+    return;
+  }
+  if (mode === 'photo') {
+    const k = race.racers[photoWho].kart;
+    orbitCam.update(k, track);
+    world.update(t, dt, v3.set(k.x, k.y, k.z));
+    renderer.render(scene, camera);
+    return;
+  }
   if (mode === 'podium' && podium) {
     podium.update(dt, camera, effects);
     effects.update(dt);
@@ -1514,6 +1750,18 @@ requestAnimationFrame((n) => {
   get music() { return music; },
   get mp() { return mp; },
   get sound() { return sound; },
+  /** Test: jump to the results and watch the replay so far. */
+  demoReplay() {
+    mode = 'results';
+    startReplay();
+  },
+  openPhoto,
+  pause,
+  /** Test: a certificate as a data URL. */
+  demoCert(kind: 'wr' | 'pb' | 'trophy' = 'wr') {
+    const pic = studio.portrait(renderer, playerLook(), 512);
+    return drawCertificate({ kind, name: profile.name, what: kind === 'trophy' ? 'Grand Prix' : 'Fastest lap', course: kind === 'trophy' ? 'Mana Cup' : track.def.name, time: kind === 'trophy' ? '' : '0:41.27', cls: '150cc', place: 1, date: new Date() }, pic).toDataURL('image/png');
+  },
   get info() { return { ...renderer.info.render, pixelRatio }; },
   get settings() { return settings; },
   showEmote,

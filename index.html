@@ -96,6 +96,7 @@
     <div class="col">
       <button class="pbtn go" id="resume">RESUME</button>
       <button class="pbtn cu" id="restart">RESTART</button>
+      <button class="pbtn cu" id="photoBtn">📸 PHOTO MODE</button>
       <button class="pbtn mu" id="quit">MAIN MENU</button>
     </div>
   </div>
@@ -110,6 +111,7 @@
     <table class="table"><thead><tr id="resultsHead"><th>#</th><th>Racer</th><th class="n">Time</th><th class="n">Best lap</th></tr></thead><tbody id="resultsBody"></tbody></table>
     <div class="row">
       <button class="pbtn go" id="again">RACE AGAIN</button>
+      <button class="pbtn cu" id="replayBtn">▶ REPLAY</button>
       <button class="pbtn mu" id="menuBtn">MAIN MENU</button>
     </div>
   </div>
@@ -118,6 +120,29 @@
 <div class="podiumui" id="podiumUI" hidden>
   <div class="ptop"><div class="pcup" id="podiumCup"></div><div class="pmsg" id="podiumMsg"></div></div>
   <div class="pbottom"><div class="plist" id="podiumList"></div><button class="pbtn go" id="podiumDone">CONTINUE</button></div>
+</div>
+
+<div class="replayui" id="replayUI" hidden>
+  <div class="rtop"><span class="rbadge">● REPLAY</span><div class="rbar"><i id="replayFill"></i></div><span class="rwho" id="replayWho"></span></div>
+  <div class="rbottom">
+    <button class="rbtn" id="rpRestart" aria-label="From the start">⏮</button>
+    <button class="rbtn" id="rpPlay" aria-label="Play or pause">⏸</button>
+    <button class="rbtn wide" id="rpSpeed" aria-label="Speed">1×</button>
+    <button class="rbtn wide" id="rpCam" aria-label="Camera">🎥 Auto</button>
+    <button class="rbtn" id="rpWho" aria-label="Follow another racer">👥</button>
+    <button class="rbtn" id="rpPhoto" aria-label="Photo mode">📸</button>
+    <button class="rbtn done" id="rpDone">DONE</button>
+  </div>
+</div>
+
+<div class="photoui" id="photoUI" hidden>
+  <div class="ptip" id="photoTip">Drag to look around · pinch to zoom</div>
+  <div class="pbottom2">
+    <button class="rbtn" id="phWho" aria-label="Pick a racer">👥</button>
+    <button class="snap" id="phSnap" aria-label="Take photo">📸</button>
+    <button class="rbtn done" id="phDone">DONE</button>
+  </div>
+  <div class="flash" id="flash"></div>
 </div>
 
 <div class="overlay" id="courses" hidden>

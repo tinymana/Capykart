@@ -483,3 +483,27 @@ body.touchui .emotebar kbd { display: none; }
 .seg.wx button { display: flex; align-items: center; gap: 5px; padding: 4px 10px; }
 .seg.wx button b { font-size: 18px; font-weight: 400; }
 @media (max-width: 760px), (max-height: 480px) { .seg.wx button span { display: none; } }
+
+/* --- Replays and photo mode --- */
+.replayui, .photoui { position: fixed; inset: 0; z-index: 30; pointer-events: none; font-family: "Lilita One", sans-serif; color: #fff; }
+.replayui[hidden], .photoui[hidden] { display: none; }
+.rtop { position: absolute; left: calc(14px + var(--safe-l)); right: calc(14px + var(--safe-r)); top: calc(12px + var(--safe-t)); display: flex; align-items: center; gap: 12px; }
+.rbadge { background: #e8473c; border: 3px solid #fff; border-radius: 999px; padding: 4px 14px; font-size: 20px; animation: blink 1.4s steps(2) infinite; }
+@keyframes blink { 50% { opacity: .55; } }
+.rbar { flex: 1; height: 12px; border-radius: 6px; border: 3px solid #fff; background: rgba(29,18,64,.6); overflow: hidden; }
+.rbar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ffd23f, #ff8a3d); }
+.rwho { font-size: 20px; text-shadow: 0 2px 0 var(--ol); white-space: nowrap; }
+.rbottom, .pbottom2 { position: absolute; left: 0; right: 0; bottom: calc(14px + var(--safe-b)); display: flex; justify-content: center; align-items: center; gap: 10px; flex-wrap: wrap; }
+.rbtn { pointer-events: auto; min-width: 56px; height: 56px; border-radius: 16px; border: 3px solid #fff; background: rgba(29,18,64,.72); color: #fff; font: 400 24px "Lilita One", sans-serif; cursor: pointer; padding: 0 12px; box-shadow: 0 4px 0 var(--ol); }
+.rbtn.wide { min-width: 96px; font-size: 20px; }
+.rbtn.done { background: linear-gradient(#ffd23f, #ff9f1a); color: var(--ol); font-size: 22px; }
+.rbtn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ol); }
+.snap { pointer-events: auto; width: 86px; height: 86px; border-radius: 50%; border: 6px solid #fff; background: #ff4fa3; font-size: 40px; cursor: pointer; box-shadow: 0 5px 0 var(--ol); }
+.snap:active { transform: scale(.94); }
+.ptip { position: absolute; top: calc(16px + var(--safe-t)); left: 50%; transform: translateX(-50%); background: rgba(29,18,64,.6); border: 3px solid #fff; border-radius: 999px; padding: 6px 18px; font-size: 18px; white-space: nowrap; transition: opacity .6s; }
+.flash { position: absolute; inset: 0; background: #fff; opacity: 0; }
+.flash.on { animation: flash .45s ease-out; }
+@keyframes flash { 0% { opacity: .9; } 100% { opacity: 0; } }
+body.photo canvas#gl { touch-action: none; }
+/* Brag button on records */
+.brag { margin: 8px auto 0; display: inline-flex; }
