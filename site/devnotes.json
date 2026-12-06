@@ -2,6 +2,21 @@
   "_howto": "Newest first. Add an entry at the top each time you push an update; the website reads this file. tag: new | improved | fixed. Written for players, not developers.",
   "notes": [
     {
+      "version": "0.19.1",
+      "date": "2026-12-06",
+      "title": "A fresh website",
+      "items": [
+        {
+          "tag": "improved",
+          "text": "capykart.com now shows everything new: Balloon Battle online, weather and night races, daily challenges, replays and BRAG certificates, and a gallery of the capybara's seven friends with how to unlock each one."
+        },
+        {
+          "tag": "fixed",
+          "text": "Puddles the Duck now looks like a duck on the unlock card (it showed a capybara)."
+        }
+      ]
+    },
+    {
       "version": "0.19",
       "date": "2026-12-06",
       "title": "Balloon Battle online",

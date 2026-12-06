@@ -132,3 +132,12 @@ section { padding: 64px 18px; }
 .foot p { margin: 6px 0; font-size: 14px; opacity: .85; }
 
 @media (prefers-reduced-motion: reduce) { .hero-logo { animation: none; } html { scroll-behavior: auto; } }
+
+/* Friends */
+.friend-grid { max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(46%, 220px), 1fr)); gap: 16px; padding: 0 16px; }
+.friend-grid figure { margin: 0; background: linear-gradient(#5a3db0, #3a2280); border: 3px solid #fff; border-radius: 22px; box-shadow: 0 6px 0 var(--ol); padding: 10px 10px 14px; text-align: center; transition: transform .2s; }
+.friend-grid figure:hover { transform: translateY(-4px) rotate(-1deg); }
+.friend-grid img { width: 100%; aspect-ratio: 1; object-fit: contain; display: block; }
+.friend-grid figcaption { display: flex; flex-direction: column; gap: 2px; }
+.friend-grid b { font: 400 20px "Lilita One", sans-serif; color: #ffd23f; text-shadow: 0 2px 0 var(--ol); }
+.friend-grid span { font: 700 14px Nunito, sans-serif; color: #e6dcff; }
