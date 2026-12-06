@@ -8,8 +8,8 @@ import { buy, licenseOf, wearable, type Profile } from '../game/profile';
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
-type Tab = 'capy' | 'style' | 'outfit' | 'vibe' | 'kart' | 'parts';
-const TABS: [Tab, string][] = [['capy', 'CAPYBARA'], ['style', 'STYLE'], ['outfit', 'OUTFIT'], ['vibe', 'VIBE'], ['kart', 'KART'], ['parts', 'PARTS']];
+type Tab = 'capy' | 'style' | 'extras' | 'outfit' | 'vibe' | 'kart' | 'parts';
+const TABS: [Tab, string][] = [['capy', 'CAPYBARA'], ['style', 'HATS'], ['extras', 'EXTRAS'], ['outfit', 'OUTFIT'], ['vibe', 'VIBE'], ['kart', 'KART'], ['parts', 'PARTS']];
 
 const PERSONALITY_BLURB: Record<string, string> = {
   chill: 'Leans back and lets the race come to them.',
@@ -152,13 +152,17 @@ export class Creator {
       case 'capy':
         html = row('Fur', swatches('fur', FUR_COLORS, c.fur)) + row('Pattern', chips('pattern', CAPY_OPTIONS.pattern, c.pattern)) +
           row('Size', chips('size', sizeOpts, nearest(c.size, sizeOpts))) + row('Chubbiness', chips('chub', chubOpts, nearest(c.chub, chubOpts))) +
-          row('Ears', chips('ears', CAPY_OPTIONS.ears, c.ears)) + row('Nose', swatches('nose', NOSE_COLORS, c.nose));
+          row('Ears', chips('ears', CAPY_OPTIONS.ears, c.ears)) + row('Nose', swatches('nose', NOSE_COLORS, c.nose)) +
+          row('Skin', chips('skin', CAPY_OPTIONS.skin, c.skin));
         break;
       case 'style':
         html = row('Eyes', chips('eyes', CAPY_OPTIONS.eyes, c.eyes)) + row('Expression', chips('mouth', CAPY_OPTIONS.mouth, c.mouth)) +
-          row('Hat', chips('hat', CAPY_OPTIONS.hat, c.hat)) + (['cap', 'helmet', 'cowboy', 'tophat'].includes(c.hat) ? row('Hat colour', swatches('hatColor', PAINT_COLORS, c.hatColor)) : '') +
-          row('Glasses', chips('glasses', CAPY_OPTIONS.glasses, c.glasses)) + row('Neck', chips('neck', CAPY_OPTIONS.neck, c.neck)) +
-          row('Headphones', chips('headphones', CAPY_OPTIONS.headphones, c.headphones ? 'on' : 'off'));
+          row('Hat', chips('hat', CAPY_OPTIONS.hat, c.hat)) + (['cap', 'helmet', 'cowboy', 'tophat', 'party', 'beanie', 'bucket', 'wizard', 'propeller'].includes(c.hat) ? row('Hat colour', swatches('hatColor', PAINT_COLORS, c.hatColor)) : '') +
+          row('Glasses', chips('glasses', CAPY_OPTIONS.glasses, c.glasses));
+        break;
+      case 'extras':
+        html = row('Face', chips('face', CAPY_OPTIONS.face, c.face)) + row('Neck', chips('neck', CAPY_OPTIONS.neck, c.neck)) +
+          row('On your back', chips('back', CAPY_OPTIONS.back, c.back)) + row('Headphones', chips('headphones', CAPY_OPTIONS.headphones, c.headphones ? 'on' : 'off'));
         break;
       case 'outfit':
         html = row('Outfit', chips('outfit', CAPY_OPTIONS.outfit, c.outfit)) +
@@ -180,7 +184,7 @@ export class Creator {
         break;
       }
       case 'parts':
-        html = row('Paint', swatches('paint', PAINT_COLORS, k.paint)) + row('Trim', swatches('trim', PAINT_COLORS, k.trim)) +
+        html = row('Paint', swatches('paint', PAINT_COLORS, k.paint)) + row('Wrap', chips('wrap', KART_OPTIONS.wrap, k.wrap)) + row('Trim', swatches('trim', PAINT_COLORS, k.trim)) +
           row('Livery', chips('livery', KART_OPTIONS.livery, k.livery)) + row('Wheels', chips('wheels', KART_OPTIONS.wheels, k.wheels)) +
           row('Spoiler', chips('spoiler', KART_OPTIONS.spoiler, k.spoiler)) + row('Exhaust', chips('exhaust', KART_OPTIONS.exhaust, k.exhaust)) +
           row(`Underglow${owned.has('glow') ? '' : ` <em>${GLOW_PRICE}</em>`}`, swatches('glow', GLOW_COLORS, k.glow)) +

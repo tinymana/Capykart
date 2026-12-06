@@ -1,3 +1,4 @@
+import { skinMaterial } from './patterns';
 import * as THREE from 'three';
 import type { CapyLook } from '../game/cosmetics';
 import { mat } from './materials';
@@ -187,6 +188,31 @@ export function flutter(flappy: THREE.Object3D[], t: number, speed: number, turn
   const v = Math.min(1, Math.abs(speed) / 22);
   for (const f of flappy) {
     const chain = f.userData.chain as THREE.Group[] | undefined;
+    const u = f.userData;
+    if (u.spin) {
+      f.rotation.y = t * (6 + v * 30);
+      continue;
+    }
+    if (u.bob) {
+      u.baseY ??= f.position.y;
+      f.position.y = u.baseY + Math.sin(t * 3 + f.id) * 0.02;
+      f.rotation.z = Math.sin(t * 5 + f.id) * 0.15 * (0.3 + v);
+      continue;
+    }
+    if (u.wing) {
+      f.rotation.y = u.wing * (0.25 + Math.sin(t * (3 + v * 8)) * 0.35);
+      continue;
+    }
+    if (u.balloon) {
+      // Trails back in the wind, bobbing.
+      f.rotation.z = 0.15 + v * 0.9 + Math.sin(t * 2.2 + f.id) * 0.1;
+      f.rotation.x = Math.sin(t * 1.7) * 0.15;
+      continue;
+    }
+    if (u.flicker) {
+      f.scale.y = 0.6 + Math.abs(Math.sin(t * 30 + f.id)) * 0.6 + v * 0.8;
+      continue;
+    }
     if (!chain) {
       f.rotation.x = Math.sin(t * 9 + f.id) * 0.25 * (0.3 + v);
       continue;
@@ -221,7 +247,8 @@ export function buildCapybara(look: CapyLook, sitting = true): CapyParts {
   const g = new THREE.Group();
   const flappy: THREE.Object3D[] = [];
   const furC = new THREE.Color(look.fur);
-  const fur = mat(look.fur);
+  const fur: THREE.Material =
+    look.skin === 'golden' ? mat('#ffd23f', { roughness: 0.25, metalness: 0.35, emissive: '#8a6a00', emissiveIntensity: 0.3 }) : look.skin && look.skin !== 'natural' ? skinMaterial(look.skin, look.fur) : mat(look.fur);
   const furDark = mat(furC.clone().multiplyScalar(0.72).getStyle());
   const furLight = mat(furC.clone().lerp(new THREE.Color('#f3dcc0'), 0.45).getStyle());
   const ink = mat('#2a1a12');
@@ -373,6 +400,8 @@ export function buildCapybara(look: CapyLook, sitting = true): CapyParts {
     for (let i = 0; i < 3; i++) g.add(cyl(0, 0.09, 0.2, mat('#ff9a1f'), -0.42, y0 + 0.75 - i * 0.2, 0, 4));
   }
   if (look.outfit === 'pirate' && look.hat === 'none') head.add(box(0.5, 0.1, 0.68, mat('#c0392b'), 0.06, 0.28, 0));
+  funHat(look, head, flappy);
+  face(look, head);
 
   // Glasses
   if (look.glasses === 'shades') {
@@ -384,6 +413,8 @@ export function buildCapybara(look: CapyLook, sitting = true): CapyParts {
       lens.rotation.x = Math.PI / 4;
       head.add(lens);
     }
+  } else if (look.glasses !== 'none' && look.glasses !== 'goggles') {
+    moreGlasses(look.glasses, head);
   } else if (look.glasses === 'goggles') {
     head.add(box(0.06, 0.06, 0.74, mat('#333333'), 0.3, 0.2, 0));
     for (const z of [-0.18, 0.18]) {
@@ -434,8 +465,450 @@ export function buildCapybara(look: CapyLook, sitting = true): CapyParts {
     flappy.push(tail);
   }
 
+  moreNeck(look.neck, g, neckY, chubW, flappy);
+  backItem(look.back, g, y0, chubW, flappy);
+
   head.traverse((o) => ((o as THREE.Mesh).castShadow = true));
   g.add(head);
   g.scale.setScalar(look.size);
   return { group: g, head, torso, flappy };
+}
+
+// ---------------------------------------------------------------------------
+// Shop extras: fun hats, face bits, more glasses and neckwear, back items.
+// Head space: +x is forward (snout), +y up; the top of the head is at y≈0.3.
+// ---------------------------------------------------------------------------
+
+const C = (r: number, m: THREE.Material, x = 0, y = 0, z = 0, h = 0.1, seg = 10) => cyl(r, r, h, m, x, y, z, seg);
+
+function funHat(look: CapyLook, head: THREE.Group, flappy: THREE.Object3D[]): void {
+  const hc = look.hatColor;
+  const top = 0.3;
+  switch (look.hat) {
+    case 'orange': {
+      head.add(sphere(0.2, mat('#ff9a1f'), 0.06, top + 0.18, 0, 1));
+      const leaf = sphere(0.07, mat('#4cbf4a'), 0.06, top + 0.38, 0.05, 0);
+      leaf.scale.set(1, 0.35, 1.6);
+      head.add(leaf, C(0.015, mat('#6b4424'), 0.06, top + 0.38, 0, 0.06, 4));
+      break;
+    }
+    case 'duckling': {
+      const d = new THREE.Group();
+      d.add(sphere(0.15, mat('#ffd23f'), 0, 0.12, 0, 1), sphere(0.1, mat('#ffd23f'), 0.1, 0.28, 0, 1));
+      const beak = cyl(0, 0.04, 0.1, mat('#ff9a1f'), 0.21, 0.27, 0, 6);
+      beak.rotation.z = -Math.PI / 2;
+      d.add(beak, sphere(0.018, mat('#2a1a12'), 0.16, 0.31, 0.05, 0), sphere(0.018, mat('#2a1a12'), 0.16, 0.31, -0.05, 0));
+      d.position.set(0.02, top, 0);
+      head.add(d);
+      break;
+    }
+    case 'party': {
+      head.add(cyl(0, 0.17, 0.42, mat(hc), 0.04, top + 0.22, 0, 12), sphere(0.06, mat('#ffffff'), 0.04, top + 0.45, 0, 0));
+      break;
+    }
+    case 'propeller': {
+      const cap = sphere(0.33, mat(hc), 0.06, top - 0.05, 0, 1);
+      cap.scale.set(1, 0.5, 1);
+      head.add(cap, C(0.02, mat('#2b2633'), 0.06, top + 0.18, 0, 0.12, 4));
+      const prop = new THREE.Group();
+      for (const [col, rot] of [['#e8473c', 0], ['#2a8ff0', Math.PI]] as const) {
+        const blade = box(0.34, 0.02, 0.08, mat(col), 0.17, 0, 0);
+        const piv = new THREE.Group();
+        piv.rotation.y = rot;
+        piv.add(blade);
+        prop.add(piv);
+      }
+      prop.position.set(0.06, top + 0.25, 0);
+      prop.userData.spin = true;
+      head.add(prop);
+      flappy.push(prop);
+      break;
+    }
+    case 'chef': {
+      head.add(C(0.24, mat('#ffffff'), 0.06, top + 0.08, 0, 0.2, 12));
+      for (const [x, z] of [[0.06, 0], [0.18, 0.1], [-0.06, -0.1], [0.06, 0.15], [0.0, -0.15]]) head.add(sphere(0.16, mat('#ffffff'), x, top + 0.3, z, 1));
+      break;
+    }
+    case 'wizard': {
+      head.add(cyl(0.5, 0.5, 0.04, mat(hc), 0.06, top, 0, 14));
+      const cone = cyl(0, 0.26, 0.7, mat(hc), 0.0, top + 0.35, 0, 12);
+      cone.rotation.z = 0.25;
+      head.add(cone);
+      for (const [x, y, z] of [[0.15, top + 0.2, 0.18], [-0.05, top + 0.4, -0.12], [0.1, top + 0.1, -0.2]]) head.add(sphere(0.035, mat('#ffd23f'), x, y, z, 0));
+      break;
+    }
+    case 'tricorn': {
+      const t = cyl(0.42, 0.46, 0.18, mat('#2b2633'), 0.06, top + 0.07, 0, 3);
+      t.rotation.y = Math.PI / 6;
+      head.add(t, C(0.25, mat('#2b2633'), 0.06, top + 0.18, 0, 0.18, 10), sphere(0.06, mat('#ffffff'), 0.38, top + 0.12, 0, 0));
+      break;
+    }
+    case 'bunny': {
+      for (const z of [-0.12, 0.12]) {
+        const ear = sphere(0.1, mat('#ffffff'), -0.02, top + 0.32, z, 1);
+        ear.scale.set(0.6, 2.6, 0.9);
+        ear.rotation.x = z * 1.4;
+        const inner = sphere(0.05, mat('#ffb7d0'), 0.03, top + 0.32, z, 0);
+        inner.scale.set(0.4, 3.6, 0.9);
+        inner.rotation.x = z * 1.4;
+        head.add(ear, inner);
+      }
+      break;
+    }
+    case 'frog': {
+      const dome = sphere(0.38, mat('#5fb84a'), 0.06, top - 0.05, 0, 1);
+      dome.scale.set(1, 0.6, 1);
+      head.add(dome);
+      for (const z of [-0.16, 0.16]) head.add(sphere(0.1, mat('#5fb84a'), 0.25, top + 0.15, z, 1), sphere(0.06, mat('#ffffff'), 0.32, top + 0.17, z, 0), sphere(0.03, mat('#2a1a12'), 0.37, top + 0.18, z, 0));
+      break;
+    }
+    case 'cone': {
+      head.add(cyl(0.06, 0.26, 0.6, mat('#ff6a2a'), 0.06, top + 0.3, 0, 12), cyl(0.15, 0.19, 0.1, mat('#ffffff'), 0.06, top + 0.32, 0, 12), box(0.6, 0.05, 0.6, mat('#ff6a2a'), 0.06, top, 0));
+      break;
+    }
+    case 'beanie': {
+      const b = sphere(0.36, mat(hc), 0.06, top - 0.04, 0, 1);
+      b.scale.set(1, 0.7, 1);
+      head.add(b, C(0.37, mat('#ffffff'), 0.06, top - 0.06, 0, 0.1, 12), sphere(0.1, mat('#ffffff'), 0.06, top + 0.24, 0, 1));
+      break;
+    }
+    case 'halo': {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.035, 6, 20), mat('#ffe680', { emissive: '#ffd23f', emissiveIntensity: 0.8 }));
+      ring.rotation.x = Math.PI / 2;
+      ring.position.set(0.06, top + 0.3, 0);
+      ring.userData.bob = true;
+      head.add(ring);
+      flappy.push(ring);
+      break;
+    }
+    case 'unicorn': {
+      const horn = cyl(0, 0.07, 0.42, mat('#fff0a0', { roughness: 0.3 }), 0.24, top + 0.18, 0, 8);
+      horn.rotation.z = -0.35;
+      head.add(horn);
+      for (let i = 0; i < 3; i++) head.add(sphere(0.05, mat(['#ff9ad0', '#b98bff', '#59c8ff'][i]), -0.1 - i * 0.08, top + 0.05 - i * 0.05, 0, 0));
+      break;
+    }
+    case 'antlers': {
+      for (const z of [-1, 1]) {
+        const main = cyl(0.025, 0.035, 0.38, mat('#8a5a32'), -0.02, top + 0.15, z * 0.2, 5);
+        main.rotation.x = z * 0.5;
+        const tine = cyl(0.02, 0.025, 0.2, mat('#8a5a32'), 0.06, top + 0.25, z * 0.27, 5);
+        tine.rotation.set(z * 0.3, 0, -0.6);
+        head.add(main, tine);
+      }
+      break;
+    }
+    case 'mushroom': {
+      const capM = sphere(0.42, mat('#e8473c'), 0.06, top, 0, 1);
+      capM.scale.set(1, 0.5, 1);
+      head.add(capM);
+      for (const [x, z] of [[0.2, 0.15], [-0.1, -0.2], [0.0, 0.25], [0.25, -0.15], [-0.15, 0.08]]) head.add(sphere(0.06, mat('#ffffff'), 0.06 + x, top + 0.14, z, 0));
+      break;
+    }
+    case 'grad': {
+      head.add(C(0.26, mat('#2b2633'), 0.06, top + 0.04, 0, 0.12, 10), box(0.62, 0.04, 0.62, mat('#2b2633'), 0.06, top + 0.12, 0));
+      const tassel = box(0.02, 0.22, 0.02, mat('#ffd23f'), 0.3, top + 0.02, 0.25);
+      head.add(tassel);
+      break;
+    }
+    case 'santa': {
+      head.add(C(0.33, mat('#ffffff'), 0.06, top - 0.02, 0, 0.1, 12));
+      const c = cyl(0, 0.3, 0.5, mat('#e8473c'), -0.04, top + 0.22, 0, 12);
+      c.rotation.z = 0.5;
+      head.add(c, sphere(0.07, mat('#ffffff'), -0.2, top + 0.4, 0, 0));
+      break;
+    }
+    case 'astronaut': {
+      const glass = new THREE.Mesh(new THREE.SphereGeometry(0.62, 18, 12), new THREE.MeshStandardMaterial({ color: '#cfefff', transparent: true, opacity: 0.25, roughness: 0.05, metalness: 0.2, depthWrite: false }));
+      glass.position.set(0.28, -0.02, 0);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.06, 6, 20), mat('#e8e8f0', { metalness: 0.4, roughness: 0.3 }));
+      ring.rotation.y = Math.PI / 2;
+      ring.position.set(-0.05, -0.3, 0);
+      head.add(glass, ring);
+      break;
+    }
+    case 'bucket': {
+      head.add(cyl(0.26, 0.38, 0.2, mat(hc), 0.06, top + 0.06, 0, 12), cyl(0.27, 0.26, 0.1, mat(hc), 0.06, top + 0.2, 0, 12));
+      break;
+    }
+    case 'nest': {
+      const nest = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.08, 6, 12), mat('#8a6a3e'));
+      nest.rotation.x = Math.PI / 2;
+      nest.position.set(0.06, top + 0.04, 0);
+      head.add(nest, sphere(0.06, mat('#bfe4ff'), 0.06, top + 0.06, 0.05, 1), sphere(0.06, mat('#bfe4ff'), 0.1, top + 0.06, -0.05, 1));
+      const bird = sphere(0.1, mat('#59c8ff'), -0.02, top + 0.16, 0, 1);
+      head.add(bird, sphere(0.06, mat('#59c8ff'), 0.06, top + 0.25, 0, 1));
+      break;
+    }
+    case 'banana': {
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2 + 0.4;
+        const peel = box(0.3, 0.04, 0.12, mat('#ffd23f'), 0.06 + Math.cos(a) * 0.15, top + 0.02, Math.sin(a) * 0.15);
+        peel.rotation.y = -a;
+        peel.rotation.z = -0.35;
+        head.add(peel);
+      }
+      head.add(C(0.07, mat('#f4e8a0'), 0.06, top + 0.05, 0, 0.1, 8));
+      break;
+    }
+    case 'toast': {
+      head.add(box(0.48, 0.08, 0.52, mat('#d89a50'), 0.06, top + 0.04, 0), box(0.4, 0.085, 0.44, mat('#f4d898'), 0.06, top + 0.045, 0), box(0.12, 0.09, 0.14, mat('#ffe680'), 0.1, top + 0.05, 0.05));
+      break;
+    }
+    case 'fish': {
+      const body = sphere(0.18, mat('#ff9a1f'), 0.06, top + 0.08, 0, 1);
+      body.scale.set(1.8, 0.7, 0.6);
+      const tail = cyl(0, 0.14, 0.18, mat('#ff9a1f'), -0.32, top + 0.08, 0, 3);
+      tail.rotation.z = Math.PI / 2;
+      head.add(body, tail, sphere(0.03, mat('#2a1a12'), 0.3, top + 0.12, 0.08, 0));
+      break;
+    }
+  }
+}
+
+function face(look: CapyLook, head: THREE.Group): void {
+  const ink = mat('#2a1a12');
+  switch (look.face) {
+    case 'mustache':
+      for (const z of [-1, 1]) {
+        const m = sphere(0.07, ink, 0.87, -0.08, z * 0.1, 1);
+        m.scale.set(0.5, 0.55, 1.7);
+        m.rotation.x = z * 0.3;
+        head.add(m);
+      }
+      break;
+    case 'curly':
+      for (const z of [-1, 1]) {
+        const c = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.025, 5, 10, Math.PI * 1.5), ink);
+        c.position.set(0.88, -0.08, z * 0.12);
+        c.rotation.set(0, Math.PI / 2, z > 0 ? 0 : Math.PI);
+        head.add(c);
+      }
+      break;
+    case 'beard': {
+      const b = cyl(0.02, 0.22, 0.5, mat('#f4f4f8'), 0.75, -0.42, 0, 8);
+      b.rotation.z = Math.PI;
+      head.add(b);
+      break;
+    }
+    case 'clown':
+      head.add(sphere(0.1, mat('#ff2a2a', { roughness: 0.2 }), 0.9, 0.0, 0, 1));
+      break;
+    case 'blush':
+      for (const z of [-0.33, 0.33]) {
+        const b = sphere(0.07, mat('#ff8fb0'), 0.45, -0.04, z, 1);
+        b.scale.set(0.5, 0.6, 0.4);
+        head.add(b);
+      }
+      break;
+    case 'bubble':
+      head.add(sphere(0.16, mat('#ff9ad0', { roughness: 0.2 }), 1.02, -0.17, 0, 1));
+      break;
+    case 'tongue': {
+      const t = box(0.12, 0.03, 0.1, mat('#ff6f8a'), 0.9, -0.22, 0.04);
+      t.rotation.z = -0.5;
+      head.add(t);
+      break;
+    }
+    case 'whiskers':
+      for (const z of [-1, 1])
+        for (const a of [-0.15, 0, 0.15]) {
+          const w = box(0.02, 0.012, 0.3, mat('#2a1a12'), 0.8, -0.04 + a * 0.3, z * 0.36);
+          w.rotation.x = a * z;
+          head.add(w);
+        }
+      break;
+  }
+}
+
+function moreGlasses(kind: CapyLook['glasses'], head: THREE.Group): void {
+  const frame = mat('#2b2633');
+  const lensAt = (r: number, m: THREE.Material, z: number) => {
+    const l = cyl(r, r, 0.04, m, 0.42, 0.12, z, 14);
+    l.rotation.z = Math.PI / 2;
+    return l;
+  };
+  switch (kind) {
+    case 'monocle': {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.018, 5, 16), mat('#ffd23f', { metalness: 0.5, roughness: 0.3 }));
+      ring.rotation.y = Math.PI / 2;
+      ring.position.set(0.42, 0.12, 0.22);
+      head.add(ring, lensAt(0.09, mat('#cfefff', { roughness: 0.05 }), 0.22), box(0.01, 0.3, 0.01, mat('#ffd23f'), 0.42, -0.06, 0.3));
+      break;
+    }
+    case 'nerd':
+      for (const z of [-0.2, 0.2]) {
+        const r = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.022, 5, 16), frame);
+        r.rotation.y = Math.PI / 2;
+        r.position.set(0.42, 0.12, z);
+        head.add(r);
+      }
+      head.add(box(0.02, 0.02, 0.16, frame, 0.42, 0.14, 0));
+      break;
+    case 'star':
+      for (const z of [-0.2, 0.2]) {
+        const s = cyl(0.14, 0.14, 0.04, mat('#ffd23f', { roughness: 0.3 }), 0.42, 0.12, z, 5);
+        s.rotation.z = Math.PI / 2;
+        head.add(s);
+      }
+      break;
+    case 'threed':
+      head.add(box(0.04, 0.16, 0.62, mat('#ffffff'), 0.41, 0.12, 0), box(0.045, 0.11, 0.2, mat('#e8473c', { roughness: 0.2 }), 0.42, 0.12, -0.18), box(0.045, 0.11, 0.2, mat('#2a8ff0', { roughness: 0.2 }), 0.42, 0.12, 0.18));
+      break;
+    case 'pixel':
+      for (let i = 0; i < 4; i++) head.add(box(0.05, 0.06, 0.14, mat('#111111'), 0.43, 0.15 - (i % 2) * 0.06, -0.24 + i * 0.16));
+      head.add(box(0.05, 0.05, 0.66, mat('#111111'), 0.43, 0.18, 0));
+      break;
+    case 'eyepatch':
+      head.add(box(0.04, 0.14, 0.14, mat('#111111'), 0.42, 0.12, 0.22), box(0.02, 0.025, 0.7, mat('#111111'), 0.2, 0.2, 0));
+      break;
+    case 'visor':
+      head.add(box(0.06, 0.12, 0.72, mat('#59c8ff', { emissive: '#59c8ff', emissiveIntensity: 0.6, roughness: 0.1 }), 0.42, 0.12, 0));
+      break;
+  }
+}
+
+function moreNeck(kind: CapyLook['neck'], g: THREE.Group, neckY: number, chubW: number, flappy: THREE.Object3D[]): void {
+  switch (kind) {
+    case 'lei': {
+      const cols = ['#ff6fae', '#ffd23f', '#ffffff', '#ff9a2e', '#b98bff'];
+      for (let i = 0; i < 14; i++) {
+        const a = (i / 14) * Math.PI * 2;
+        g.add(sphere(0.08, mat(cols[i % 5]), 0.05 + Math.cos(a) * 0.36 * chubW, neckY - 0.04 - Math.max(0, Math.cos(a)) * 0.08, Math.sin(a) * 0.36 * chubW, 0));
+      }
+      break;
+    }
+    case 'medal': {
+      const ribbon = new THREE.Mesh(new THREE.TorusGeometry(0.36 * chubW, 0.03, 4, 16), mat('#2a8ff0'));
+      ribbon.rotation.set(Math.PI / 2, 0, 0.3);
+      ribbon.position.set(0.05, neckY, 0);
+      const disc = cyl(0.11, 0.11, 0.03, mat('#ffd23f', { metalness: 0.6, roughness: 0.25 }), 0.4, neckY - 0.22, 0, 14);
+      disc.rotation.z = Math.PI / 2;
+      g.add(ribbon, disc);
+      break;
+    }
+    case 'bandana': {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.34 * chubW, 0.06, 5, 14), mat('#e8473c'));
+      ring.rotation.x = Math.PI / 2;
+      ring.position.set(0.02, neckY, 0);
+      const tri = cyl(0, 0.2, 0.05, mat('#e8473c'), 0.38, neckY - 0.12, 0, 3);
+      tri.rotation.set(0, 0, Math.PI / 2);
+      g.add(ring, tri);
+      break;
+    }
+    case 'pearls':
+      for (let i = 0; i < 18; i++) {
+        const a = (i / 18) * Math.PI * 2;
+        g.add(sphere(0.045, mat('#fff8f0', { roughness: 0.15, metalness: 0.2 }), 0.05 + Math.cos(a) * 0.36 * chubW, neckY - Math.max(0, Math.cos(a)) * 0.06, Math.sin(a) * 0.36 * chubW, 1));
+      }
+      break;
+    case 'bell': {
+      const collar = new THREE.Mesh(new THREE.TorusGeometry(0.35 * chubW, 0.04, 4, 16), mat('#e8473c'));
+      collar.rotation.x = Math.PI / 2;
+      collar.position.set(0.03, neckY, 0);
+      const bell = sphere(0.08, mat('#ffd23f', { metalness: 0.6, roughness: 0.3 }), 0.38, neckY - 0.12, 0, 1);
+      bell.userData.bob = true;
+      g.add(collar, bell);
+      flappy.push(bell);
+      break;
+    }
+  }
+}
+
+function backItem(kind: CapyLook['back'], g: THREE.Group, y0: number, chubW: number, flappy: THREE.Object3D[]): void {
+  const bx = -0.5;
+  const by = y0 + 0.55;
+  switch (kind) {
+    case 'backpack':
+      g.add(box(0.22, 0.5, 0.56, mat('#e8473c'), bx, by, 0), box(0.06, 0.2, 0.4, mat('#c0392b'), bx - 0.13, by - 0.08, 0));
+      break;
+    case 'wings':
+    case 'batwings':
+    case 'butterfly': {
+      const col = kind === 'wings' ? '#ffffff' : kind === 'batwings' ? '#2b2633' : '#ff9ad0';
+      for (const z of [-1, 1]) {
+        const w = new THREE.Group();
+        if (kind === 'butterfly') {
+          const up = sphere(0.3, mat(col), 0, 0.15, 0.25, 1);
+          up.scale.set(0.2, 1, 1);
+          const low = sphere(0.2, mat('#b98bff'), 0, -0.15, 0.18, 1);
+          low.scale.set(0.2, 1, 1);
+          w.add(up, low);
+        } else {
+          for (let i = 0; i < 3; i++) {
+            const f = sphere(0.16 - i * 0.03, mat(col), 0, 0.12 - i * 0.12, 0.2 + i * 0.14, kind === 'batwings' ? 0 : 1);
+            f.scale.set(0.25, 1, 1.6);
+            w.add(f);
+          }
+        }
+        w.position.set(bx, by + 0.1, z * 0.15 * chubW);
+        w.scale.z = z;
+        w.userData.wing = z;
+        g.add(w);
+        flappy.push(w);
+      }
+      break;
+    }
+    case 'jetpack': {
+      for (const z of [-0.15, 0.15]) {
+        g.add(cyl(0.12, 0.12, 0.5, mat('#c0c6cf', { metalness: 0.5, roughness: 0.3 }), bx, by, z, 10), cyl(0, 0.12, 0.14, mat('#e8473c'), bx, by + 0.32, z, 10));
+        const flame = cyl(0.09, 0, 0.3, mat('#ffb347', { emissive: '#ff6a2a', emissiveIntensity: 1 }), bx, by - 0.4, z, 8);
+        flame.userData.flicker = true;
+        g.add(flame);
+        flappy.push(flame);
+      }
+      break;
+    }
+    case 'shell': {
+      const s = sphere(0.42, mat('#4f9a4a'), bx + 0.05, by, 0, 1);
+      s.scale.set(0.55, 1, 1.1 * chubW);
+      g.add(s);
+      for (const [y, z] of [[0, 0], [0.2, 0.2], [0.2, -0.2], [-0.2, 0.2], [-0.2, -0.2]]) {
+        const p = cyl(0.1, 0.1, 0.04, mat('#7cc45a'), bx - 0.17, by + y, z * chubW, 6);
+        p.rotation.z = Math.PI / 2;
+        g.add(p);
+      }
+      break;
+    }
+    case 'guitar': {
+      const gt = new THREE.Group();
+      const b1 = sphere(0.22, mat('#c98f55'), 0, -0.1, 0, 1);
+      b1.scale.set(0.35, 1, 1);
+      const b2 = sphere(0.16, mat('#c98f55'), 0, 0.15, 0, 1);
+      b2.scale.set(0.35, 1, 1);
+      gt.add(b1, b2, box(0.05, 0.6, 0.07, mat('#6b4424'), 0, 0.5, 0), sphere(0.06, mat('#2b2633'), 0.07, -0.02, 0, 0));
+      gt.position.set(bx - 0.02, by, 0);
+      gt.rotation.x = 0.7;
+      g.add(gt);
+      break;
+    }
+    case 'balloon': {
+      const bl = new THREE.Group();
+      bl.add(box(0.01, 1.0, 0.01, mat('#ffffff'), 0, 0.5, 0));
+      const ball = sphere(0.24, mat('#ff4f6d', { roughness: 0.25 }), 0, 1.15, 0, 1);
+      ball.scale.set(1, 1.2, 1);
+      bl.add(ball);
+      bl.position.set(bx, by, 0.2);
+      bl.userData.balloon = true;
+      g.add(bl);
+      flappy.push(bl);
+      break;
+    }
+    case 'surf': {
+      const board = sphere(0.5, mat('#59c8ff'), bx, by + 0.1, 0, 1);
+      board.scale.set(0.12, 1.4, 0.45);
+      g.add(board, box(0.02, 1.2, 0.06, mat('#ffffff'), bx - 0.06, by + 0.1, 0));
+      break;
+    }
+    case 'teddy': {
+      const t = new THREE.Group();
+      t.add(sphere(0.18, mat('#c98f55'), 0, 0, 0, 1), sphere(0.13, mat('#c98f55'), 0, 0.26, 0, 1));
+      for (const z of [-0.09, 0.09]) t.add(sphere(0.05, mat('#c98f55'), 0, 0.37, z, 0));
+      t.add(sphere(0.05, mat('#e8cfa0'), -0.11, 0.24, 0, 0));
+      t.position.set(bx - 0.08, by - 0.05, 0);
+      t.rotation.y = Math.PI;
+      g.add(t);
+      break;
+    }
+  }
 }

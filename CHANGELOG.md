@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.9.0 — The big shop update (6 Dec 2026)
+- **77 new things to buy with Capy Coins:**
+  - **22 new hats:** a yuzu on your head, a duckling buddy, party hat, propeller beanie (it spins faster the quicker you go), chef hat, wizard hat, pirate hat, bunny ears, frog hat, traffic cone, pom-pom beanie, glowing halo, unicorn horn, antlers, mushroom cap, graduation cap, Santa hat, space helmet, bucket hat, bird nest (with bird), banana peel, slice of toast and a fish.
+  - **7 new glasses:** monocle, big round glasses, star glasses, 3D glasses, pixel shades, eye patch and a glowing cyber visor.
+  - **Face (new):** mustache, curly mustache, wizard beard, clown nose, rosy cheeks, bubble gum, silly tongue and cat whiskers.
+  - **5 new neck items:** flower lei, gold medal, bandana, pearls and a jingling bell collar.
+  - **On your back (new):** backpack, angel / bat / butterfly wings (they flap), jetpack (with flames), turtle shell, guitar, a balloon that trails in the wind, surfboard and a teddy bear.
+  - **Capybara skins (new):** jungle, desert and snow camo, tiger, zebra, leopard, candy stripe, pixel, rainbow, lava, galaxy and solid gold.
+  - **Kart wraps (new):** the same camo and animal prints plus carbon fibre, lava, galaxy and rainbow, over any paint colour.
+- Customize has a new **EXTRAS** tab (face, neck, back, headphones); hats and glasses are on **HATS**; skins are on **CAPYBARA**; wraps are on **PARTS**.
+
 ## 0.8.0 — Time Trials with ghosts (6 Dec 2026)
 - **Time Trials:** Start Race → Time Trial tab. Race alone with three Golden Oranges (the item button). Your best run per course and speed class is saved as a ghost and races beside you next time (white); the world record holder's ghost races too (gold).
 - Every run is uploaded and ranked; the results show your world rank, new personal bests and new world records. The server checks each uploaded ghost actually drove the course (no skipped laps, no impossible speeds).

@@ -1,3 +1,4 @@
+import { skinMaterial } from './patterns';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { KartLoadout } from '../game/cosmetics';
@@ -159,7 +160,7 @@ export function wheelMesh(style: KartLoadout['wheels'], r: number, w: number): T
 export function buildKart(load: KartLoadout): KartBuild {
   const S = SHAPES[load.kart] ?? SHAPES.chillmobile;
   const g = new THREE.Group();
-  const paint = mat(load.paint, { roughness: 0.4 });
+  const paint = load.wrap && load.wrap !== 'none' ? skinMaterial(load.wrap, load.paint, { roughness: 0.4 }) : mat(load.paint, { roughness: 0.4 });
   const trim = mat(load.trim, { roughness: 0.5 });
   const dark = mat('#2b2633');
   const chrome = mat('#d9dde3', { metalness: 0.6, roughness: 0.3 });
