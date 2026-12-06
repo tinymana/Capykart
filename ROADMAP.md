@@ -12,7 +12,7 @@ Follows the phases in `MASTER_PROMPT.md`. Each phase stops for the creative dire
 - [x] Desktop (keyboard, controller) and mobile (multi-touch) controls
 - [x] Title screen and main menu from the CD's concept, over a live CPU race
 
-## Phase 2 — Multiplayer ✅ (you are here; needs a hosted server and real-device testing)
+## Phase 2 — Multiplayer ✅ (hosted on Render; real-device testing pending)
 - [x] Private rooms for up to eight players with 4-letter room codes
 - [x] Node.js + WebSocket server running the shared race code, server-authoritative
 - [x] Client prediction with reconciliation, remote interpolation
@@ -20,8 +20,12 @@ Follows the phases in `MASTER_PROMPT.md`. Each phase stops for the creative dire
 - [x] CPU fill, validated laps and results, reconnection with a CPU stand-in, host hand-over
 - [ ] Hosted server and cross-device testing on real phones (needs the CD)
 
-## Phase 3 — Customization (next)
-- Capybara creator with modular cosmetics, kart garage, persistent profiles with PIN, Capy Coins, unlocks
+## Phase 3 — Customization ✅ (you are here)
+- [x] Capybara creator with modular cosmetics and personalities
+- [x] Kart garage: ten karts, balanced, with parts
+- [x] Profiles on the device, Capy Coins, shop, licenses, achievements
+- [x] Cloud profiles with name + PIN (server side done)
+- [ ] Switch cloud profiles on: permanent storage (Supabase) for the room server
 
 ## Phase 4 — Arcade features (power-ups pulled forward)
 - [x] Power-ups (all 12) and floating item boxes

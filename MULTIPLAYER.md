@@ -55,3 +55,11 @@ JSON over one WebSocket; types in `src/net/protocol.ts`.
 | `snap` | race clock, last input acknowledged, every kart's packed state, events |
 | `results` | final places, times and lap times |
 | `error` | `no-room`, `full`, `started`, `version`, `busy`, `bad` |
+
+## Cloud profiles
+
+`server/profiles.ts` adds `POST /api/register`, `/api/login` and `/api/save` to the room server: a racer name plus a 4-digit PIN, no email. PINs are salted and hashed (scrypt); five wrong PINs lock that name and address for five minutes; signing in on a new device signs older devices out.
+
+Storage is chosen at start-up:
+- `SUPABASE_URL` + `SUPABASE_SERVICE_KEY` set: the `capykart_profiles` table (create it with `server/supabase.sql`).
+- Otherwise a JSON file (`PROFILE_FILE`, default `./data/profiles.json`). Render's free plan wipes this whenever the server sleeps, so the game hides cloud save until `/health` reports `"profiles":"supabase"`.
