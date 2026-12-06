@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.0 — Capy Balloon Battle (6 Dec 2026)
+- **Balloon Battle** (Start Race → BATTLE): you and five CPU capybaras, three balloons each, in four arenas (Coconut Cove, Snow Globe, Neon Plaza, Crystal Bowl), wide rings round a themed island.
+- Any power-up hit pops a balloon; lose all three and you're out. Last capy standing wins, or most balloons (then most pops) after 2:30. Results show balloons left and pops.
+- 24 item boxes per arena; mid-pack odds, comeback odds on your last balloon; the Pelican chases the nearest rival; CPUs use items sooner.
+- Balloons ride on strings behind every kart, trail in the wind and pop with a burst; HUD shows your balloons, the countdown and how many are left. Wins pay coins like a race.
+- Solo for now; online battles are next.
+
 ## 0.10.1 — Menu logo fix (6 Dec 2026)
 - **Fixed:** on shorter tablet screens (e.g. iPad in Chrome) the menu logo was squeezed to a sliver behind the tagline. The logo now keeps its size and the buttons shrink to fit.
 

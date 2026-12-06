@@ -42,6 +42,8 @@ export interface TrackDef {
     /** The ocean begins south of this z. */
     oceanZ: number;
   };
+  /** A Balloon Battle arena (wide ring, no laps). */
+  arena?: boolean;
 }
 
 export const COCONUT_COAST: TrackDef = {

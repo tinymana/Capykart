@@ -442,3 +442,5 @@ button.player { color: inherit; font: inherit; cursor: pointer; text-align: left
 body.tt .hud .place, body.tt #chillBar { visibility: hidden; }
 
 @media (max-height: 640px) and (min-height: 521px) { .mode { display: none; } .side { gap: 1.4vh; } }
+
+.cups[hidden] { display: none; }

@@ -130,7 +130,19 @@ export const COURSES: TrackDef[] = [
   C({ id: 'capy-castle', name: 'Capy Castle', cup: 'Mana Cup', theme: 'castle', blurb: 'Round the castle, over the moat', seed: 191, radius: 160, aspect: 1.1, shape: [[3, 0.2], [2, 0.1], [6, 0.06]], hills: 7, hillWaves: 2, width: 15, ramps: 1, bridge: true }),
 ];
 
-export const COURSE_BY_ID: Record<string, TrackDef> = Object.fromEntries(COURSES.map((c) => [c.id, c]));
+/** Balloon Battle arenas: wide rings with an island in the middle. */
+const A = (spec: Omit<CourseSpec, 'cup' | 'hills' | 'hillWaves' | 'ramps' | 'bridge' | 'laps'>) => ({
+  ...generateCourse({ ...spec, cup: 'Battle', hills: 0, hillWaves: 1, ramps: 0, bridge: false, laps: 1, shoulder: 3 }),
+  arena: true,
+});
+export const ARENAS: TrackDef[] = [
+  A({ id: 'coconut-cove', name: 'Coconut Cove', theme: 'harbor', blurb: 'A sandy ring round a palm island', seed: 211, radius: 52, aspect: 1.25, shape: [[2, 0.08]], width: 34 }),
+  A({ id: 'snow-globe', name: 'Snow Globe', theme: 'snow', blurb: 'Slippery fun round the snowmen', seed: 223, radius: 50, aspect: 1.0, shape: [[3, 0.08]], width: 32 }),
+  A({ id: 'neon-plaza', name: 'Neon Plaza', theme: 'disco', blurb: 'Round the dance floor under the mirror ball', seed: 227, radius: 54, aspect: 1.15, shape: [[2, 0.06], [4, 0.05]], width: 34 }),
+  A({ id: 'crystal-bowl', name: 'Crystal Bowl', theme: 'crystal', blurb: 'Glowing crystals, nowhere to hide', seed: 229, radius: 48, aspect: 1.1, shape: [[3, 0.06]], width: 32 }),
+];
+
+export const COURSE_BY_ID: Record<string, TrackDef> = Object.fromEntries([...COURSES, ...ARENAS].map((c) => [c.id, c]));
 
 export function courseById(id: string | undefined): TrackDef {
   return (id && COURSE_BY_ID[id]) || COCONUT_COAST;
