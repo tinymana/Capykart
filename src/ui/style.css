@@ -49,10 +49,10 @@ button { font: inherit; color: inherit; }
 .player span { color: var(--yuzu); font-size: 16px; }
 .coins { display: flex; align-items: center; gap: 8px; background: rgba(29,18,64,.82); border: 3px solid #fff; border-radius: 999px; padding: 4px 16px 4px 4px; font: 400 20px/1 "Lilita One", sans-serif; box-shadow: 0 4px 0 var(--ol); }
 .coins i { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3a0, #ffc21f 55%, #e08a00); border: 2px solid #8a4a00; font-style: normal; color: #8a4a00; font-size: 16px; }
-.side { position: absolute; right: calc(max(3vw, 16px) + var(--safe-r)); top: calc(8vh + var(--safe-t)); bottom: calc(9vh + var(--safe-b)); width: min(580px, 46vw); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.2vh; }
-.side > img { display: block; width: 100%; max-height: 36vh; object-fit: contain; filter: drop-shadow(0 8px 0 rgba(29,18,64,.28)); }
+.side { position: absolute; left: 50%; transform: translateX(-50%); top: calc(max(8vh, 70px) + var(--safe-t)); bottom: calc(max(6vh, 64px) + var(--safe-b)); width: min(580px, 90vw); display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 2vh; }
+.side > img { display: block; width: 100%; max-height: 34vh; min-height: 0; flex: 0 1 auto; object-fit: contain; filter: drop-shadow(0 8px 0 rgba(29,18,64,.28)); }
 .side .tag { margin-top: -3.5vh; }
-.btns { display: flex; flex-direction: column; align-items: flex-end; gap: 14px; width: 100%; margin-top: 1vh; }
+.btns { display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%; margin-top: 1vh; flex: none; }
 .btns button, .pbtn { width: 92%; min-height: 64px; display: flex; align-items: center; justify-content: center; gap: 16px; border: 4px solid var(--ol); border-radius: 16px;
   font: 400 clamp(24px, 3vw, 40px)/1 "Lilita One", sans-serif; letter-spacing: .02em; color: #fff; -webkit-text-stroke: .07em var(--ol); paint-order: stroke fill;
   text-shadow: 0 3px 0 var(--ol); transform: skewX(-10deg); box-shadow: 0 6px 0 var(--ol), inset 0 4px 0 rgba(255,255,255,.4); cursor: pointer; transition: transform .12s, filter .12s, box-shadow .12s; }
@@ -75,7 +75,7 @@ button { font: inherit; color: inherit; }
 .mana svg { width: 38px; height: 42px; }
 body.menu-open .title { opacity: 0; pointer-events: none; }
 @media (max-aspect-ratio: 1/1) {
-  .side { left: 16px; right: 16px; width: auto; top: calc(78px + var(--safe-t)); bottom: calc(70px + var(--safe-b)); justify-content: space-between; }
+  .side { left: 16px; right: 16px; transform: none; width: auto; top: calc(78px + var(--safe-t)); bottom: calc(70px + var(--safe-b)); justify-content: space-between; }
   .side > img { max-height: 28vh; width: min(520px, 100%); }
   .btns { align-items: center; max-width: 480px; margin: 0 auto; }
   .btns button { width: 100%; min-height: 58px; } .btns .go { min-height: 72px; }
@@ -200,13 +200,13 @@ body.menu-open .title { opacity: 0; pointer-events: none; }
 .wheel::after { content: ""; position: absolute; left: 50%; top: -12px; width: 10px; height: 16px; background: var(--yuzu); transform: translateX(-50%); border-radius: 4px; }
 .wheelzone span, .tiltnote { font: 400 14px "Lilita One", sans-serif; text-shadow: 0 2px 0 var(--ol); opacity: .85; }
 .tiltnote { pointer-events: none; align-self: end; padding: 0 0 12px 6px; }
-body.touch .speedo { bottom: calc(18px + var(--safe-b)); }
-body.touch .speedo b { font-size: 30px; }
-body.touch .speedo span { font-size: 14px; }
-body.touch .laps { padding: 4px 14px; }
-body.touch .laps #lap { font-size: 20px; }
-body.touch .laps #time { font-size: 17px; }
-body.touch .place b { font-size: clamp(44px, 9vh, 72px); }
+body.touchui .speedo { bottom: calc(18px + var(--safe-b)); }
+body.touchui .speedo b { font-size: 30px; }
+body.touchui .speedo span { font-size: 14px; }
+body.touchui .laps { padding: 4px 14px; }
+body.touchui .laps #lap { font-size: 20px; }
+body.touchui .laps #time { font-size: 17px; }
+body.touchui .place b { font-size: clamp(44px, 9vh, 72px); }
 .touch .left button { width: clamp(84px, 12vw, 116px); height: clamp(84px, 12vw, 116px); }
 .touch .big { width: clamp(108px, 15vw, 136px); height: clamp(108px, 15vw, 136px); }
 .touch .small { width: clamp(84px, 11vw, 104px); height: 56px; }
@@ -227,11 +227,11 @@ html, body { -webkit-touch-callout: none; }
   .hint { margin-bottom: 6px; }
 }
 html, body { height: 100dvh; }
-@media (max-width: 600px) { body.touch .speedo { bottom: auto; top: calc(80px + var(--safe-t)); } }
+@media (max-width: 600px) { body.touchui .speedo { bottom: auto; top: calc(80px + var(--safe-t)); } }
 
 /* Phones held sideways: the concept's right-hand column, sized to fit a short screen. */
 @media (orientation: landscape) and (max-height: 520px) {
-  .side { width: min(560px, 54vw); top: calc(62px + var(--safe-t)); bottom: calc(58px + var(--safe-b)); justify-content: center; }
+  .side { width: min(520px, 60vw); top: calc(62px + var(--safe-t)); bottom: calc(58px + var(--safe-b)); }
   .side > img { max-height: 25vh; }
   .btns button { min-height: 46px; font-size: clamp(20px, 3.2vw, 30px); }
   .btns .go { min-height: 54px; font-size: clamp(24px, 3.8vw, 34px); }

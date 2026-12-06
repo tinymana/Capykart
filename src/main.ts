@@ -220,7 +220,7 @@ function applySteerUI(): void {
 
 function toMenu(): void {
   online = null;
-  document.body.classList.remove('touch');
+  document.body.classList.remove('touchui');
   void immersive(false);
   $('results').hidden = true;
   $('pauseMenu').hidden = true;
@@ -260,7 +260,8 @@ function showRaceScreen(): void {
   hud.show(true);
   const touchUI = isTouch || input.usingTouch;
   $('touch').hidden = !touchUI;
-  document.body.classList.toggle('touch', touchUI);
+  // Not 'touch': that name is the on-screen controls' own class, and on <body> it disabled every tap.
+  document.body.classList.toggle('touchui', touchUI);
   $('gasBtn').hidden = settings.autoAccel;
   applySteerUI();
   if (settings.steering === 'tilt') void input.enableTilt().then((ok) => ok && input.centerTilt());
@@ -273,7 +274,7 @@ function showRaceScreen(): void {
 
 function backToMenuScene(): void {
   online = null;
-  document.body.classList.remove('touch');
+  document.body.classList.remove('touchui');
   void immersive(false);
   $('results').hidden = true;
   $('pauseMenu').hidden = true;
