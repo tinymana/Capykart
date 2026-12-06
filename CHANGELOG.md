@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.18.0 — The capybara's friends (6 Dec 2026)
+- Seven unlockable characters: Ollie the Otter, Maple the Red Panda, Lottie the Axolotl, Kobi the Koala, Ribbit the Frog, Pip the Penguin and Puddles the Duck. They wear every hat, outfit and kart.
+- Each cup's friend races against you in that Grand Prix; win the cup (at any speed) to unlock them. Pip races in Mirror Grand Prix and unlocks with a Mirror trophy win; Puddles unlocks after 15 daily challenges. Or buy any friend for 6,000 Capy Coins.
+- A "New friend unlocked!" card with a TRY THEM ON button, and a Character row at the top of Customize (locked friends show how to get them).
+
 ## 0.17.0 — Daily challenges and the practice lap (6 Dec 2026)
 - **Daily challenges:** three new ones every day (easy, medium, hard: 60, 100 and 160 Capy Coins, plus 120 for doing all three). Everyone gets the same three. Tap DAILY on the main menu to see them; they count in any mode.
 - **Practice lap:** a friendly coach teaches driving, steering, drifting, mini-turbos and items on a gentle two-lap race at Coconut Coast, moving on as you do each thing. New players are offered it on their first race; anyone can take it from 🎓 Practice lap on the main menu. 150 Capy Coins the first time you finish.

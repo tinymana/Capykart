@@ -258,7 +258,10 @@ export function buildCapybara(look: CapyLook, sitting = true): CapyParts {
   // --- Body ---
   const torso = box(0.78, 0.78, 0.86 * chubW, outfitMaterial(look), -0.05, y0 + 0.42, 0);
   g.add(torso);
-  g.add(box(0.5 + look.chub * 0.12, 0.5, 0.88 * chubW, look.outfit === 'dino' ? mat('#d8f0a0') : fur, 0.2, y0 + 0.32, 0)); // belly
+  const sp = look.species ?? 'capybara';
+  const bellyMat = look.outfit === 'dino' ? mat('#d8f0a0') : sp === 'penguin' || sp === 'otter' || sp === 'redpanda' ? mat(sp === 'redpanda' ? '#3a2018' : '#f6f0e4') : sp === 'capybara' ? fur : furLight;
+  g.add(box(0.5 + look.chub * 0.12, 0.5, 0.88 * chubW, bellyMat, 0.2, y0 + 0.32, 0)); // belly
+  speciesBody(sp, g, y0, chubW, fur, furDark, furLight);
   const pawMat = look.pattern === 'socks' ? furLight : furDark;
   if (sitting) {
     for (const z of [-0.36, 0.36]) {
@@ -293,24 +296,25 @@ export function buildCapybara(look: CapyLook, sitting = true): CapyParts {
   head.position.set(0.12, (sitting ? 0.98 : 0.95) + (look.size - 1) * 0.2, 0);
   const skull = box(0.7, 0.6, 0.64, look.outfit === 'dino' ? mat('#5fb84a') : fur, 0.1, 0, 0);
   head.add(skull);
-  head.add(box(0.42, 0.46, 0.58, fur, 0.52, -0.05, 0)); // long muzzle
-  head.add(box(0.2, 0.36, 0.5, mat(look.nose), 0.76, -0.07, 0)); // blunt nose
-  head.add(box(0.04, 0.05, 0.08, ink, 0.87, 0.04, -0.12)); // nostrils
-  head.add(box(0.04, 0.05, 0.08, ink, 0.87, 0.04, 0.12));
+  // The snout: the capybara's long blunt muzzle, or each friend's own face.
+  const MX = speciesSnout(sp, look, head, fur, furLight, ink);
+  const MY = sp === 'capybara' ? 0 : 0.05;
   if (look.pattern === 'mask') head.add(box(0.3, 0.2, 0.66, furDark, 0.35, 0.1, 0));
   if (look.pattern === 'stripe') head.add(box(0.72, 0.06, 0.16, furLight, 0.12, 0.31, 0));
 
   // Mouth
-  if (look.mouth === 'content') head.add(box(0.04, 0.03, 0.22, ink, 0.86, -0.17, 0));
-  else if (look.mouth === 'serene') head.add(box(0.04, 0.025, 0.12, ink, 0.86, -0.17, 0));
-  else if (look.mouth === 'o') head.add(box(0.04, 0.08, 0.08, ink, 0.86, -0.17, 0));
+  if (sp === 'duck' || sp === 'penguin') {
+    /* a beak has no mouth line */
+  } else if (look.mouth === 'content') head.add(box(0.04, 0.03, 0.22, ink, MX, -0.17 + MY, 0));
+  else if (look.mouth === 'serene') head.add(box(0.04, 0.025, 0.12, ink, MX, -0.17 + MY, 0));
+  else if (look.mouth === 'o') head.add(box(0.04, 0.08, 0.08, ink, MX, -0.17 + MY, 0));
   else if (look.mouth === 'smug') {
-    const m = box(0.04, 0.03, 0.22, ink, 0.86, -0.16, 0.02);
+    const m = box(0.04, 0.03, 0.22, ink, MX, -0.16 + MY, 0.02);
     m.rotation.x = 0.35;
     head.add(m);
   } else {
     const grin = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.025, 4, 10, Math.PI), ink);
-    grin.position.set(0.865, -0.13, 0);
+    grin.position.set(MX + 0.005, -0.13 + MY, 0);
     grin.rotation.set(0, Math.PI / 2, Math.PI);
     head.add(grin);
   }
@@ -318,7 +322,12 @@ export function buildCapybara(look: CapyLook, sitting = true): CapyParts {
   // Eyes and ears
   for (const z of [-0.26, 0.26]) {
     const ez = z * 1.18;
-    if (look.eyes === 'relaxed') head.add(box(0.03, 0.035, 0.12, ink, 0.32, 0.12, ez));
+    if (sp === 'frog') {
+      // Frog eyes sit on bumps on top of the head.
+      head.add(sphere(0.15, fur, 0.22, 0.32, z * 1.05, 1));
+      head.add(sphere(0.1, mat('#ffffff'), 0.3, 0.36, z * 1.05, 1));
+      head.add(sphere(look.eyes === 'sparkly' ? 0.065 : 0.055, ink, 0.37, 0.37, z * 1.05, 1));
+    } else if (look.eyes === 'relaxed') head.add(box(0.03, 0.035, 0.12, ink, 0.32, 0.12, ez));
     else if (look.eyes === 'sleepy') {
       const e = box(0.03, 0.03, 0.13, ink, 0.32, 0.09, ez);
       e.rotation.x = z > 0 ? -0.25 : 0.25;
@@ -329,6 +338,7 @@ export function buildCapybara(look: CapyLook, sitting = true): CapyParts {
       head.add(sphere(big * 0.38, mat('#ffffff'), 0.37, 0.15, ez + 0.02, 0));
       if (look.eyes === 'sparkly') head.add(sphere(big * 0.22, mat('#ffffff'), 0.37, 0.09, ez - 0.02, 0));
     }
+    if (speciesEars(sp, head, z, furDark, furLight, fur)) continue;
     let ear: THREE.Mesh;
     if (look.ears === 'pointy') {
       ear = cyl(0, 0.1, 0.24, furDark, -0.14, 0.4, z * 1.05, 5);
@@ -910,5 +920,148 @@ function backItem(kind: CapyLook['back'], g: THREE.Group, y0: number, chubW: num
       g.add(t);
       break;
     }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Characters: the capybara's friends share its body and accessories; only the
+// face, ears, belly and tail change.
+// ---------------------------------------------------------------------------
+
+/** Build the snout; returns the x of the mouth line. */
+function speciesSnout(sp: string, look: CapyLook, head: THREE.Group, fur: THREE.Material, furLight: THREE.Material, ink: THREE.Material): number {
+  const nose = mat(look.nose);
+  switch (sp) {
+    case 'otter':
+      head.add(box(0.3, 0.32, 0.54, furLight, 0.48, -0.06, 0));
+      head.add(box(0.1, 0.1, 0.2, ink, 0.64, 0.04, 0));
+      for (const z of [-1, 1]) for (const dy of [-0.02, -0.08]) head.add(box(0.02, 0.015, 0.34, mat('#f6f0e4'), 0.6, dy, z * 0.3));
+      return 0.64;
+    case 'redpanda':
+      head.add(box(0.28, 0.3, 0.46, mat('#f6f0e4'), 0.47, -0.08, 0));
+      head.add(box(0.1, 0.09, 0.16, ink, 0.62, 0.02, 0));
+      // White cheek and eyebrow patches.
+      for (const z of [-1, 1]) {
+        head.add(box(0.08, 0.16, 0.2, mat('#f6f0e4'), 0.42, -0.06, z * 0.3));
+        head.add(box(0.06, 0.06, 0.12, mat('#f6f0e4'), 0.42, 0.24, z * 0.24));
+      }
+      return 0.62;
+    case 'axolotl':
+      head.add(box(0.26, 0.44, 0.7, fur, 0.48, -0.06, 0));
+      head.add(box(0.03, 0.04, 0.06, ink, 0.62, 0.06, -0.12), box(0.03, 0.04, 0.06, ink, 0.62, 0.06, 0.12));
+      return 0.62;
+    case 'koala': {
+      // A big dark oval nose is the whole face.
+      const n = sphere(0.17, mat('#2b2633', { roughness: 0.35 }), 0.5, -0.04, 0, 1);
+      n.scale.set(0.8, 1.25, 0.85);
+      head.add(n, box(0.12, 0.12, 0.34, furLight, 0.44, -0.2, 0));
+      return 0.56;
+    }
+    case 'frog':
+      head.add(box(0.3, 0.36, 0.72, fur, 0.46, -0.08, 0));
+      head.add(box(0.03, 0.03, 0.05, ink, 0.62, 0.04, -0.1), box(0.03, 0.03, 0.05, ink, 0.62, 0.04, 0.1));
+      return 0.62;
+    case 'penguin': {
+      // White face patch and an orange beak.
+      head.add(box(0.08, 0.4, 0.5, mat('#f6f0e4'), 0.43, -0.04, 0));
+      const beak = cyl(0, 0.12, 0.32, mat('#ff9a1f'), 0.6, -0.06, 0, 6);
+      beak.rotation.z = -Math.PI / 2;
+      head.add(beak);
+      return 0.7;
+    }
+    case 'duck': {
+      head.add(box(0.36, 0.08, 0.42, mat('#ff9a1f'), 0.6, -0.1, 0));
+      head.add(box(0.34, 0.07, 0.4, mat('#ff8a10'), 0.6, -0.17, 0));
+      head.add(box(0.03, 0.03, 0.05, ink, 0.74, -0.06, -0.09), box(0.03, 0.03, 0.05, ink, 0.74, -0.06, 0.09));
+      return 0.78;
+    }
+    default:
+      head.add(box(0.42, 0.46, 0.58, fur, 0.52, -0.05, 0)); // long muzzle
+      head.add(box(0.2, 0.36, 0.5, nose, 0.76, -0.07, 0)); // blunt nose
+      head.add(box(0.04, 0.05, 0.08, ink, 0.87, 0.04, -0.12)); // nostrils
+      head.add(box(0.04, 0.05, 0.08, ink, 0.87, 0.04, 0.12));
+      return 0.86;
+  }
+}
+
+/** Species ears (or gills, or nothing). Returns true if the species replaced the ear. */
+function speciesEars(sp: string, head: THREE.Group, z: number, furDark: THREE.Material, furLight: THREE.Material, fur: THREE.Material): boolean {
+  switch (sp) {
+    case 'otter': {
+      const e = sphere(0.07, furDark, -0.12, 0.26, z * 1.08, 0);
+      e.scale.set(0.7, 1, 0.7);
+      head.add(e);
+      return true;
+    }
+    case 'redpanda': {
+      const e = cyl(0, 0.16, 0.26, mat('#f6f0e4'), -0.12, 0.42, z * 1.0, 5);
+      e.rotation.x = z * 0.35;
+      const inner = cyl(0, 0.1, 0.18, mat('#3a2018'), -0.1, 0.4, z * 0.98, 5);
+      inner.rotation.x = z * 0.35;
+      head.add(e, inner);
+      return true;
+    }
+    case 'koala': {
+      // Big fluffy ears sticking out sideways.
+      const e = sphere(0.22, fur, -0.06, 0.28, z * 1.22, 1);
+      e.scale.set(0.55, 1, 1);
+      const inner = sphere(0.14, mat('#f6f0e4'), 0.02, 0.27, z * 1.22, 1);
+      inner.scale.set(0.4, 1, 1);
+      head.add(e, inner);
+      return true;
+    }
+    case 'axolotl': {
+      // Three frilly gill stalks on each side.
+      for (let i = 0; i < 3; i++) {
+        const stalk = cyl(0.035, 0.05, 0.34, mat('#ff5f9e'), -0.18, 0.12 + i * 0.12, z * 1.2, 5);
+        stalk.rotation.x = z * (0.9 - i * 0.35);
+        stalk.rotation.z = 0.5;
+        head.add(stalk);
+        head.add(sphere(0.05, mat('#ff8fc0'), -0.26, 0.22 + i * 0.14, z * (1.32 + (1 - i) * 0.05), 0));
+      }
+      return true;
+    }
+    case 'frog':
+    case 'penguin':
+    case 'duck':
+      return true;
+    default:
+      void furLight;
+      return false;
+  }
+}
+
+/** Tails and body bits (a capybara has neither). */
+function speciesBody(sp: string, g: THREE.Group, y0: number, chubW: number, fur: THREE.Material, furDark: THREE.Material, furLight: THREE.Material): void {
+  const tail = (len: number, r0: number, r1: number, m: THREE.Material, tilt = 0.5) => {
+    const t = cyl(r1, r0, len, m, -0.45 - Math.sin(tilt) * len * 0.5, y0 + 0.18 + Math.cos(tilt) * len * 0.1, 0, 7);
+    t.rotation.z = Math.PI / 2 + tilt;
+    g.add(t);
+    return t;
+  };
+  switch (sp) {
+    case 'otter':
+      tail(0.7, 0.13, 0.04, fur, 1.25);
+      break;
+    case 'redpanda':
+      // A big ringed tail curling up behind the seat.
+      for (let i = 0; i < 5; i++) g.add(sphere(0.17 - i * 0.015, i % 2 ? mat('#3a2018') : furDark, -0.5 - i * 0.12, y0 + 0.25 + i * 0.1, 0, 1));
+      break;
+    case 'axolotl': {
+      const fin = box(0.6, 0.32, 0.06, furLight, -0.62, y0 + 0.3, 0);
+      fin.rotation.z = -0.35;
+      g.add(fin);
+      break;
+    }
+    case 'penguin':
+      for (const z of [-1, 1]) {
+        const flipper = box(0.36, 0.08, 0.16, fur, -0.05, y0 + 0.55, z * 0.47 * chubW);
+        flipper.rotation.set(z * 0.5, 0, -0.9);
+        g.add(flipper);
+      }
+      break;
+    case 'duck':
+      g.add(cyl(0, 0.12, 0.22, furLight, -0.5, y0 + 0.45, 0, 5));
+      break;
   }
 }

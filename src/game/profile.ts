@@ -18,6 +18,8 @@ export interface CareerStats {
   items: number;
   hitsLanded: number;
   online: number;
+  /** Daily challenges completed (all time). */
+  dailies: number;
   winStreak: number;
   bestStreak: number;
   /** License points: earned by finishing positions. */
@@ -122,7 +124,7 @@ export function newProfile(name = 'CapyRacer'): Profile {
     look: structuredClone(DEFAULT_LOOK),
     owned: [],
     coins: 0,
-    stats: { races: 0, wins: 0, podiums: 0, clean: 0, tier3: 0, tricks: 0, chills: 0, items: 0, hitsLanded: 0, online: 0, winStreak: 0, bestStreak: 0, points: 0, bestLaps: {}, bestRaces: {}, cups: {} },
+    stats: { races: 0, wins: 0, podiums: 0, clean: 0, tier3: 0, tricks: 0, chills: 0, items: 0, hitsLanded: 0, online: 0, dailies: 0, winStreak: 0, bestStreak: 0, points: 0, bestLaps: {}, bestRaces: {}, cups: {} },
     achievements: [],
   };
 }
@@ -200,6 +202,10 @@ export function wearable(p: Profile): RacerLook {
   for (const miss of unownedParts(look, owned, kartPrice)) {
     const [slot] = miss.key.split(':');
     if (miss.key === 'glow') look.kart.glow = 'none';
+    else if (slot === 'species') {
+      look.capy.species = 'capybara';
+      look.capy.fur = DEFAULT_LOOK.capy.fur;
+    }
     else if (slot === 'kart') look.kart.kart = 'chillmobile';
     else if (slot === 'headphones') look.capy.headphones = false;
     else if (slot in look.capy) (look.capy as unknown as Record<string, unknown>)[slot] = (DEFAULT_LOOK.capy as unknown as Record<string, unknown>)[slot];
