@@ -28,6 +28,10 @@ const SAMPLES: Partial<Record<string, { files: string[]; rate?: number; vol?: nu
   finish: { files: ['sfx/finish.mp3'], vol: 0.9 },
   crowd: { files: ['sfx/crowd.mp3'], vol: 0.6 },
   wrong: { files: ['sfx/wrong.mp3'], vol: 0.8 },
+  lap: { files: ['sfx/lap.mp3'], vol: 0.85 },
+  freeze: { files: ['sfx/freeze.mp3'], vol: 0.9 },
+  chillReady: { files: ['sfx/chill-ready.mp3'], vol: 0.8 },
+  chill: { files: ['sfx/chill.mp3'], vol: 0.85 },
   box: { files: ['sfx/box.mp3'], vol: 0.8 },
   roulette: { files: ['sfx/roulette-1.mp3', 'sfx/roulette-2.mp3', 'sfx/roulette-3.mp3'], vol: 0.6 },
   item: { files: ['sfx/item.mp3'], vol: 0.8 },
@@ -55,6 +59,7 @@ const SAMPLES: Partial<Record<string, { files: string[]; rate?: number; vol?: nu
 };
 const ENGINE_LOOP = 'sfx/engine.wav';
 const DRIFT_LOOP = 'sfx/drift.wav';
+const CHILL_LOOP = 'sfx/chill-loop.wav';
 
 export class Sound {
   ctx: AudioContext | null = null;
@@ -68,6 +73,7 @@ export class Sound {
   private engineSrc: AudioBufferSourceNode | null = null;
   private engineSampleGain: GainNode | null = null;
   private driftGain: GainNode | null = null;
+  private chillGain: GainNode | null = null;
   enabled = true;
 
   /** Must be called from a user gesture (browsers block audio until then). */
@@ -124,7 +130,7 @@ export class Sound {
   private async loadSamples(): Promise<void> {
     const ctx = this.ctx;
     if (!ctx) return;
-    const files = new Set<string>([ENGINE_LOOP, DRIFT_LOOP]);
+    const files = new Set<string>([ENGINE_LOOP, DRIFT_LOOP, CHILL_LOOP]);
     for (const v of Object.values(SAMPLES)) v?.files.forEach((f) => files.add(f));
     await Promise.all(
       [...files].map(async (f) => {
@@ -147,6 +153,17 @@ export class Sound {
       src.connect(this.engineSampleGain).connect(this.master);
       src.start();
       this.engineSrc = src;
+    }
+    // Chill Mode's lo-fi ukulele loop, faded in while Chill Mode lasts.
+    const cb = this.buffers.get(CHILL_LOOP);
+    if (cb) {
+      const src = ctx.createBufferSource();
+      src.buffer = cb;
+      src.loop = true;
+      this.chillGain = ctx.createGain();
+      this.chillGain.gain.value = 0;
+      src.connect(this.chillGain).connect(this.master);
+      src.start();
     }
     // Recorded tyre squeal replaces the noise squeal while drifting.
     const db = this.buffers.get(DRIFT_LOOP);
@@ -189,6 +206,13 @@ export class Sound {
       this.driftGain.gain.setTargetAtTime(on && drifting ? 0.28 : 0, t, 0.05);
       this.squeal.gain.setTargetAtTime(0, t, 0.05);
     } else this.squeal.gain.setTargetAtTime(on && drifting ? 0.05 : 0, t, 0.05);
+  }
+
+  /** Fade the Chill Mode loop in or out. Returns false if it isn't loaded (use the synth melody). */
+  chillLoop(on: boolean): boolean {
+    if (!this.chillGain || !this.ctx) return false;
+    this.chillGain.gain.setTargetAtTime(on ? 0.55 : 0, this.ctx.currentTime, on ? 0.25 : 0.4);
+    return true;
   }
 
   /** True once a recording for this sound has loaded. */
