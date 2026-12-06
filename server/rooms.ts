@@ -4,7 +4,7 @@ import { sanitizeLook, type RacerLook } from '../src/game/cosmetics';
 import { cpuLook } from '../src/game/looks';
 import { Race, type Entrant, type Racer } from '../src/game/race';
 import { Track } from '../src/game/track';
-import { COURSE_BY_ID, COURSES, courseFor } from '../src/game/courses';
+import { ARENAS, COURSE_BY_ID, COURSES, courseFor } from '../src/game/courses';
 import { isWeatherPick, rollWeather } from '../src/game/weather';
 import {
   cleanName, CODE_ALPHABET, CODE_LENGTH, MAX_PLAYERS, packBoxes, packObject, packRacer, PROTOCOL, SNAP_HZ,
@@ -68,7 +68,7 @@ export class Room {
   readonly code: string;
   readonly players: Player[] = [];
   state: RoomState = 'lobby';
-  settings: RoomSettings = { course: COURSES[0].id, cc: 100, laps: 3, cpuFill: true, difficulty: 'normal', items: true, weather: 'auto', wx: rollWeather('auto', Math.random()) };
+  settings: RoomSettings = { mode: 'race', course: COURSES[0].id, cc: 100, laps: 3, cpuFill: true, difficulty: 'normal', items: true, weather: 'auto', wx: rollWeather('auto', Math.random()) };
   race: Race | null = null;
   entrants: EntrantInfo[] = [];
   private seed = 0;
@@ -95,7 +95,7 @@ export class Room {
 
   private sendStart(p: Player): void {
     if (!this.race) return;
-    p.conn?.send({ t: 'start', seed: this.seed, course: this.settings.course, cc: this.settings.cc, weather: this.settings.wx, entrants: this.entrants, laps: this.settings.laps, difficulty: this.settings.difficulty, clock: this.race.clock, items: this.settings.items });
+    p.conn?.send({ t: 'start', seed: this.seed, course: this.settings.course, cc: this.settings.cc, weather: this.settings.wx, battle: this.settings.mode === 'battle', entrants: this.entrants, laps: this.settings.laps, difficulty: this.settings.difficulty, clock: this.race.clock, items: this.settings.items });
   }
 
   /** Add or re-attach a player. Returns an error code or null. */
@@ -192,7 +192,10 @@ export class Room {
           if (s.cpuFill !== undefined) this.settings.cpuFill = !!s.cpuFill;
           if (s.difficulty !== undefined && DIFFICULTIES.some((d) => d.id === s.difficulty)) this.settings.difficulty = s.difficulty;
           if (s.items !== undefined) this.settings.items = !!s.items;
-          if (s.course !== undefined && COURSE_BY_ID[String(s.course)]) this.settings.course = String(s.course);
+          if (s.mode === 'race' || s.mode === 'battle') this.settings.mode = s.mode;
+          // Races are on courses and battles in arenas: switching mode picks a fitting one.
+          if (s.course !== undefined && COURSE_BY_ID[String(s.course)] && !!COURSE_BY_ID[String(s.course)].arena === (this.settings.mode === 'battle')) this.settings.course = String(s.course);
+          if (!!COURSE_BY_ID[this.settings.course]?.arena !== (this.settings.mode === 'battle')) this.settings.course = this.settings.mode === 'battle' ? ARENAS[0].id : COURSES[0].id;
           if (s.cc !== undefined && [50, 100, 150, 200].includes(Number(s.cc))) this.settings.cc = Number(s.cc) as 50 | 100 | 150 | 200;
           if (s.weather !== undefined && isWeatherPick(s.weather)) {
             this.settings.weather = s.weather;
@@ -261,8 +264,9 @@ export class Room {
       assist: true,
       autoRecover: true,
       seed: this.seed,
-      items: this.settings.items,
+      items: this.settings.mode === 'battle' ? true : this.settings.items,
       cc: this.settings.cc,
+      battle: this.settings.mode === 'battle',
     });
     this.race.racers.forEach((r, i) => {
       const pid = this.entrants[i].pid;
@@ -361,7 +365,7 @@ export class Room {
       for (const p of byRacer.values()) p.conn?.send({ t: 'snap', clock: Math.round(race.clock * 1000) / 1000, ack: p.lastSeq, r, ev, o, b, c });
     }
     if (race.phase === 'done') {
-      for (const f of finishHooks) f(this.settings.course, this.settings.laps, race, this.settings.cc);
+      if (!race.opts.battle) for (const f of finishHooks) f(this.settings.course, this.settings.laps, race, this.settings.cc);
       this.state = 'results';
       this.resultsFor = 0;
       const msg = this.results();
@@ -375,6 +379,7 @@ export class Room {
 const KEEP = new Set([
   'go', 'lap', 'final-lap', 'finish', 'bump', 'wall', 'respawn', 'boost1', 'boost2', 'boost3', 'trick-boost', 'land',
   'box', 'roulette', 'item-get', 'hit', 'blocked', 'duck-saved', 'chill', 'chill-ready', 'burst', 'cleared', 'hazard', 'rescued',
+  'pop', 'popped-one', 'out',
 ]);
 
 /** Called once when an online race ends (world records listen here). */

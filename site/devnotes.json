@@ -2,6 +2,17 @@
   "_howto": "Newest first. Add an entry at the top each time you push an update; the website reads this file. tag: new | improved | fixed. Written for players, not developers.",
   "notes": [
     {
+      "version": "0.19",
+      "date": "2026-12-06",
+      "title": "Balloon Battle online",
+      "items": [
+        {
+          "tag": "new",
+          "text": "Battle your friends online! In a room, the host sets Mode to Balloon Battle and picks an arena. Last capy with a balloon wins."
+        }
+      ]
+    },
+    {
       "version": "0.18",
       "date": "2026-12-06",
       "title": "Meet the capybara's friends",

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.19.0 — Balloon Battle online (6 Dec 2026)
+- Hosts can switch a room to **🎈 Balloon Battle** and pick one of the four arenas. Everyone's balloons, pops and knock-outs are synced by the server; CPUs fill the empty seats as usual. Daily challenges such as "Win a Balloon Battle" count online too.
+- Protocol 9: refresh both devices before playing online.
+- Removed a stale course name from the lobby's room-code hint.
+
 ## 0.18.0 — The capybara's friends (6 Dec 2026)
 - Seven unlockable characters: Ollie the Otter, Maple the Red Panda, Lottie the Axolotl, Kobi the Koala, Ribbit the Frog, Pip the Penguin and Puddles the Duck. They wear every hat, outfit and kart.
 - Each cup's friend races against you in that Grand Prix; win the cup (at any speed) to unlock them. Pip races in Mirror Grand Prix and unlocks with a Mirror trophy win; Puddles unlocks after 15 daily challenges. Or buy any friend for 6,000 Capy Coins.

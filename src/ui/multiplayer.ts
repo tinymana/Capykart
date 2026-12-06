@@ -81,7 +81,7 @@ export class Multiplayer {
         return;
       }
       const v = b.dataset.v!;
-      this.net?.send({ t: 'settings', settings: k === 'laps' ? { laps: Number(v) } : k === 'cc' ? { cc: Number(v) as 50 | 100 | 150 | 200 } : k === 'cpuFill' ? { cpuFill: v === '1' } : k === 'weather' ? { weather: v as WeatherPick } : k === 'items' ? { items: v === '1' } : { difficulty: v as never } });
+      this.net?.send({ t: 'settings', settings: k === 'laps' ? { laps: Number(v) } : k === 'cc' ? { cc: Number(v) as 50 | 100 | 150 | 200 } : k === 'cpuFill' ? { cpuFill: v === '1' } : k === 'weather' ? { weather: v as WeatherPick } : k === 'mode' ? { mode: v as 'race' | 'battle' } : k === 'items' ? { items: v === '1' } : { difficulty: v as never } });
       this.hooks.sfx('menu');
     });
   }
@@ -269,11 +269,12 @@ export class Multiplayer {
     const seg = (k: string, opts: [string, string][], cur: string) =>
       `<div class="seg">${opts.map(([v, l]) => `<button data-k="${k}" data-v="${v}" class="${v === cur ? 'on' : ''}" ${host ? '' : 'disabled'}>${l}</button>`).join('')}</div>`;
     $('lobbyOpts').innerHTML = [
-      `<div class="opt"><span>Course</span><div class="seg"><button data-k="course" class="on" ${host ? '' : 'disabled'}>${esc(courseById(r.settings.course).name)}${host ? ' ›' : ''}</button></div></div>`,
+      `<div class="opt"><span>Mode</span>${seg('mode', [['race', 'Race'], ['battle', '🎈 Balloon Battle']], r.settings.mode ?? 'race')}</div>`,
+      `<div class="opt"><span>${r.settings.mode === 'battle' ? 'Arena' : 'Course'}</span><div class="seg"><button data-k="course" class="on" ${host ? '' : 'disabled'}>${esc(courseById(r.settings.course).name)}${host ? ' ›' : ''}</button></div></div>`,
       `<div class="opt"><span>Weather</span>${seg('weather', WEATHERS.map((w) => [w.id, w.icon] as [string, string]), r.settings.weather ?? 'auto')}</div>`,
       `<div class="opt"><span>Speed</span>${seg('cc', [['50', '50cc'], ['100', '100cc'], ['150', '150cc'], ['200', 'Mirror']], String(r.settings.cc ?? 100))}</div>`,
-      `<div class="opt"><span>Laps</span>${seg('laps', [['1', '1'], ['3', '3'], ['5', '5']], String(r.settings.laps))}</div>`,
-      `<div class="opt"><span>Items</span>${seg('items', [['1', 'On'], ['0', 'Off']], r.settings.items ? '1' : '0')}</div>`,
+      r.settings.mode === 'battle' ? '' : `<div class="opt"><span>Laps</span>${seg('laps', [['1', '1'], ['3', '3'], ['5', '5']], String(r.settings.laps))}</div>`,
+      r.settings.mode === 'battle' ? '' : `<div class="opt"><span>Items</span>${seg('items', [['1', 'On'], ['0', 'Off']], r.settings.items ? '1' : '0')}</div>`,
       `<div class="opt"><span>Fill seats with CPUs</span>${seg('cpuFill', [['1', 'On'], ['0', 'Off']], r.settings.cpuFill ? '1' : '0')}</div>`,
       `<div class="opt"><span>CPU difficulty</span>${seg('difficulty', DIFFICULTIES.map((d) => [d.id, d.label]), r.settings.difficulty)}</div>`,
     ].join('');

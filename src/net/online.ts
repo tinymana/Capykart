@@ -20,8 +20,8 @@ interface Snap {
 /** Events the client predicts for its own kart (instant feedback). */
 const LOCAL: Set<KartEvent> = new Set(['hop', 'drift-start', 'tier1', 'tier2', 'tier3', 'boost1', 'boost2', 'boost3', 'trick', 'trick-boost', 'land', 'wall']);
 /** Events the server is the authority on for the local player. */
-const FROM_SERVER_MINE = new Set(['lap', 'final-lap', 'finish', 'bump', 'respawn', 'box', 'roulette', 'item-get', 'hit', 'blocked', 'duck-saved', 'chill', 'chill-ready', 'hazard', 'coin']);
-const FROM_SERVER_OTHERS = new Set(['boost1', 'boost2', 'boost3', 'trick-boost', 'land', 'hit', 'chill']);
+const FROM_SERVER_MINE = new Set(['lap', 'final-lap', 'finish', 'bump', 'respawn', 'box', 'roulette', 'item-get', 'hit', 'blocked', 'duck-saved', 'chill', 'chill-ready', 'hazard', 'coin', 'pop', 'popped-one', 'out']);
+const FROM_SERVER_OTHERS = new Set(['boost1', 'boost2', 'boost3', 'trick-boost', 'land', 'hit', 'chill', 'pop', 'out']);
 const mineToo = (t: string) => t.startsWith('use:') || t.startsWith('hit-by-me:') || t.startsWith('hitby:');
 
 const lerpAngle = (a: number, b: number, t: number) => {
@@ -67,7 +67,7 @@ export class OnlineRace {
       // Everyone except the local player is "driven" by the server; give them a CPU tag locally.
       cpu: e.pid === myPid ? null : (CPU_ROSTER.find((c) => c.name === e.cpu) ?? CPU_ROSTER[0]),
     }));
-    this.race = new Race(track, entrants, { laps: start.laps, difficulty: start.difficulty, attract: false, assist: opts.assist, autoRecover: opts.autoRecover, seed: start.seed, items: start.items, cc: start.cc });
+    this.race = new Race(track, entrants, { laps: start.laps, difficulty: start.difficulty, attract: false, assist: opts.assist, autoRecover: opts.autoRecover, seed: start.seed, items: start.items, cc: start.cc, battle: !!start.battle });
     this.me = start.entrants.findIndex((e) => e.pid === myPid);
     this.race.racers[this.me].assist = opts.assist;
     this.race.clock = start.clock;
@@ -175,7 +175,8 @@ export class OnlineRace {
       this.acc = Math.min(this.acc + dt, 0.25);
       while (this.acc >= STEP) {
         this.acc -= STEP;
-        stepKart(me.kart, input, STEP, this.track, me.stats, { assist: this.assist, autoRecover: this.autoRecover });
+        // Knocked out of a battle: the kart just sits there.
+        stepKart(me.kart, me.out ? { steer: 0, throttle: 0, brake: 0, drift: false } : input, STEP, this.track, me.stats, { assist: this.assist, autoRecover: this.autoRecover });
         this.history.push({ seq: this.seq, input: { ...input } });
         for (const e of me.kart.events) if (LOCAL.has(e)) race.events.push({ racer: this.me, type: e });
       }
