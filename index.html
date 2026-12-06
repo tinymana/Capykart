@@ -100,11 +100,22 @@
   <div class="panel wide">
     <div class="finish" id="finishPlace">1st!</div>
     <div class="reward" id="reward"></div>
+    <div class="records" id="recordLine"></div>
+    <div class="gp" id="gpTable" hidden></div>
     <table class="table"><thead><tr><th>#</th><th>Racer</th><th class="n">Time</th><th class="n">Best lap</th></tr></thead><tbody id="resultsBody"></tbody></table>
     <div class="row">
       <button class="pbtn go" id="again">RACE AGAIN</button>
       <button class="pbtn mu" id="menuBtn">MAIN MENU</button>
     </div>
+  </div>
+</div>
+
+<div class="overlay" id="courses" hidden>
+  <div class="panel wide coursepanel">
+    <div class="chead"><button class="pbtn mu mini" id="courseBack">BACK</button><h2 id="courseTitle">Pick a course</h2></div>
+    <div class="seg cups" id="cupTabs" role="tablist"></div>
+    <div class="ccards" id="courseCards"></div>
+    <div class="row"><button class="pbtn go" id="gpBtn">GRAND PRIX</button></div>
   </div>
 </div>
 

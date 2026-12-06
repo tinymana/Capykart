@@ -20,6 +20,10 @@ export interface TrackDef {
   id: string;
   name: string;
   cup: string;
+  /** Look and scenery set (see src/render/themes.ts). */
+  theme: string;
+  /** One line for the course picker. */
+  blurb: string;
   laps: number;
   points: ControlPoint[];
   /** Control-index ranges [from, to] where the road is a wooden bridge with railings. */
@@ -28,7 +32,8 @@ export interface TrackDef {
   ramps: number[];
   /** Width of the drivable sand shoulder outside each kerb before the barrier. */
   shoulder: number;
-  scenery: {
+  /** Coconut Coast's hand-placed scenery; generated courses place theirs from the theme. */
+  scenery?: {
     /** Lagoon under the bridge, fed by the waterfall. */
     lagoon: { x: number; z: number; r: number };
     waterfall: { x: number; z: number; top: number; width: number };
@@ -43,6 +48,8 @@ export const COCONUT_COAST: TrackDef = {
   id: 'coconut-coast',
   name: 'Coconut Coast',
   cup: 'Tropical Cup',
+  theme: 'coconut',
+  blurb: 'Beach straight, waterfall bridge and a big jump',
   laps: 3,
   points: [
     { x: 0, z: -50, y: 0, w: 16 }, // 0 start / finish, beach straight heading east
@@ -79,4 +86,3 @@ export const COCONUT_COAST: TrackDef = {
   },
 };
 
-export const TRACKS: Record<string, TrackDef> = { [COCONUT_COAST.id]: COCONUT_COAST };

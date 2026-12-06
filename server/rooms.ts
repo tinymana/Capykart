@@ -4,7 +4,7 @@ import { sanitizeLook, type RacerLook } from '../src/game/cosmetics';
 import { cpuLook } from '../src/game/looks';
 import { Race, type Entrant, type Racer } from '../src/game/race';
 import { Track } from '../src/game/track';
-import { COCONUT_COAST } from '../src/game/tracks';
+import { COURSE_BY_ID, COURSES } from '../src/game/courses';
 import {
   cleanName, CODE_ALPHABET, CODE_LENGTH, MAX_PLAYERS, packBoxes, packObject, packRacer, PROTOCOL, SNAP_HZ,
   type C2S, type EntrantInfo, type LobbyPlayer, type RoomSettings, type RoomState, type S2C,
@@ -42,7 +42,13 @@ const RESULTS_BACK_TO_LOBBY = 30;
 const HOST_HANDOVER = 8;
 const MAX_ROOMS = 300;
 
-const track = new Track(COCONUT_COAST);
+const TRACKS = new Map<string, Track>();
+/** Tracks are built once per course and shared by every room racing it. */
+export function trackFor(id: string): Track {
+  let t = TRACKS.get(id);
+  if (!t) TRACKS.set(id, (t = new Track(COURSE_BY_ID[id] ?? COURSES[0])));
+  return t;
+}
 const NONE: KartInput = { steer: 0, throttle: 0, brake: 0, drift: false };
 const num = (v: unknown, lo: number, hi: number, d = 0) => {
   const n = Number(v);
@@ -53,7 +59,7 @@ export class Room {
   readonly code: string;
   readonly players: Player[] = [];
   state: RoomState = 'lobby';
-  settings: RoomSettings = { laps: 3, cpuFill: true, difficulty: 'normal', items: true };
+  settings: RoomSettings = { course: COURSES[0].id, laps: 3, cpuFill: true, difficulty: 'normal', items: true };
   race: Race | null = null;
   entrants: EntrantInfo[] = [];
   private seed = 0;
@@ -80,7 +86,7 @@ export class Room {
 
   private sendStart(p: Player): void {
     if (!this.race) return;
-    p.conn?.send({ t: 'start', seed: this.seed, entrants: this.entrants, laps: this.settings.laps, difficulty: this.settings.difficulty, clock: this.race.clock, items: this.settings.items });
+    p.conn?.send({ t: 'start', seed: this.seed, course: this.settings.course, entrants: this.entrants, laps: this.settings.laps, difficulty: this.settings.difficulty, clock: this.race.clock, items: this.settings.items });
   }
 
   /** Add or re-attach a player. Returns an error code or null. */
@@ -177,6 +183,7 @@ export class Room {
           if (s.cpuFill !== undefined) this.settings.cpuFill = !!s.cpuFill;
           if (s.difficulty !== undefined && DIFFICULTIES.some((d) => d.id === s.difficulty)) this.settings.difficulty = s.difficulty;
           if (s.items !== undefined) this.settings.items = !!s.items;
+          if (s.course !== undefined && COURSE_BY_ID[String(s.course)]) this.settings.course = String(s.course);
           this.broadcastRoom();
         }
         break;
@@ -220,7 +227,7 @@ export class Room {
       cpu: e.cpu ? CPU_ROSTER.find((c) => c.name === e.cpu)! : null,
     }));
     this.seed = (Math.random() * 2 ** 31) | 0;
-    this.race = new Race(track, entrants, {
+    this.race = new Race(trackFor(this.settings.course), entrants, {
       laps: this.settings.laps,
       difficulty: this.settings.difficulty,
       attract: false,
@@ -313,6 +320,7 @@ export class Room {
       for (const p of byRacer.values()) p.conn?.send({ t: 'snap', clock: Math.round(race.clock * 1000) / 1000, ack: p.lastSeq, r, ev, o, b });
     }
     if (race.phase === 'done') {
+      for (const f of finishHooks) f(this.settings.course, this.settings.laps, race);
       this.state = 'results';
       this.resultsFor = 0;
       const msg = this.results();
@@ -327,6 +335,9 @@ const KEEP = new Set([
   'go', 'lap', 'final-lap', 'finish', 'bump', 'wall', 'respawn', 'boost1', 'boost2', 'boost3', 'trick-boost', 'land',
   'box', 'roulette', 'item-get', 'hit', 'blocked', 'duck-saved', 'chill', 'chill-ready', 'burst', 'cleared',
 ]);
+
+/** Called once when an online race ends (world records listen here). */
+export const finishHooks: ((course: string, laps: number, race: Race) => void)[] = [];
 
 export class RoomManager {
   readonly rooms = new Map<string, Room>();

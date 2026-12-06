@@ -2,7 +2,8 @@ import { createServer } from 'node:http';
 import { WebSocketServer, type WebSocket } from 'ws';
 import type { S2C } from '../src/net/protocol';
 import { ProfileService, storeFromEnv } from './profiles';
-import { RoomManager, type Conn } from './rooms';
+import { recordStoreFromEnv, RecordService } from './records';
+import { finishHooks, RoomManager, type Conn } from './rooms';
 
 /**
  * CAPY KART room server. One process holds every room in memory; rooms vanish when empty.
@@ -14,10 +15,19 @@ const ORIGINS = (process.env.ALLOWED_ORIGINS ?? '').split(',').map((s) => s.trim
 const manager = new RoomManager();
 const { store, kind } = storeFromEnv();
 const profiles = new ProfileService(store);
+const records = new RecordService(recordStoreFromEnv());
+// Online races are run by this server, so their times count as records without further checks.
+finishHooks.push((course, laps, race) => {
+  for (const r of race.racers) {
+    if (!r.isPlayer || !r.lapTimes.length) continue;
+    const total = r.lapTimes.length === laps ? r.lapTimes.reduce((a, b) => a + b, 0) : 0;
+    void records.submit({ course, name: r.name, lap: Math.min(...r.lapTimes), race: total, laps }, true);
+  }
+});
 
 function cors(origin: string): Record<string, string> {
   const allow = !ORIGINS.length || ORIGINS.includes(origin) ? origin || '*' : ORIGINS[0];
-  return { 'access-control-allow-origin': allow, 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-allow-headers': 'content-type', vary: 'origin' };
+  return { 'access-control-allow-origin': allow, 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'content-type', vary: 'origin' };
 }
 
 const http = createServer((req, res) => {
@@ -46,7 +56,9 @@ const http = createServer((req, res) => {
         const m = JSON.parse(body || '{}');
         const addr = String(req.headers['x-forwarded-for'] ?? req.socket.remoteAddress ?? '').split(',')[0].trim();
         let out: unknown;
-        if (req.url === '/api/register') out = await profiles.register(m.name, m.pin, m.profile);
+        if (req.url === '/api/records') out = { records: await records.all() };
+        else if (req.url === '/api/record') out = await records.submit(m, false, addr);
+        else if (req.url === '/api/register') out = await profiles.register(m.name, m.pin, m.profile);
         else if (req.url === '/api/login') out = await profiles.login(m.name, m.pin, addr);
         else if (req.url === '/api/save') out = await profiles.save(m.token, m.profile);
         else return send(404, { error: 'not-found' });

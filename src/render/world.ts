@@ -1,28 +1,64 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Sample, Track } from '../game/track';
 import { mergeStatic } from './batch';
-import { DEFAULT_CAPY } from '../game/cosmetics';
-import { buildCapybara, mat } from './models';
+import { LANDMARKS } from './landmarks';
+import { mat } from './materials';
+import { themeOf, type Theme } from './themes';
 import * as tex from './textures';
+import { treeSet } from './trees';
 
 /**
- * Coconut Coast scenery, generated from the track spline: road, kerbs, sand shoulders, fences,
- * causeway walls, the wooden bridge, island, ocean, lagoon and waterfall, palms, beach huts, the
- * start arch with the CD's logo, corner chevrons, a stone capybara and a smoking volcano.
- * All geometry is procedural PLACEHOLDER art in the approved palette.
+ * Course scenery, generated from the track spline and the course theme: road, kerbs, shoulders,
+ * fences, embankment walls, bridges, ground or ocean, trees, the start arch with the CD's logo,
+ * corner chevrons and the course's landmarks. Everything lives under one group so courses can be
+ * swapped without rebuilding karts, effects or power-ups. All geometry is PLACEHOLDER art.
  */
 
 export interface World {
-  scene: THREE.Scene;
+  root: THREE.Group;
+  background: THREE.Texture;
+  fog: THREE.Fog;
   sun: THREE.DirectionalLight;
   update(t: number, dt: number, focus: THREE.Vector3): void;
+  dispose(): void;
+}
+
+export interface Bounds {
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+  cx: number;
+  cz: number;
+  rx: number;
+  rz: number;
+}
+
+/** What landmark builders get to work with. */
+export interface WorldCtx {
+  track: Track;
+  theme: Theme;
+  root: THREE.Group;
+  r: () => number;
+  b: Bounds;
+  sh: number;
+  /** Moving objects: not merged into static batches. */
+  keep: Set<THREE.Object3D>;
+  updates: ((t: number, dt: number, focus: THREE.Vector3) => void)[];
+  blockers: ((x: number, z: number, r: number) => boolean)[];
+  /** Register a material made for this course so it is freed on course change. */
+  own<T extends THREE.Material>(m: T): T;
+  clearOfTrack(x: number, z: number, margin: number): boolean;
+  insideLoop(x: number, z: number): boolean;
+  /** A free spot of the given radius: inside the loop, outside it, anywhere, or far out on the horizon. */
+  spot(radius: number, where?: 'in' | 'out' | 'any' | 'far'): { x: number; z: number } | null;
+  data: Record<string, unknown>;
 }
 
 type Cat = 'road' | 'bridge' | 'ramp';
 const catOf = (s: Sample): Cat => (s.bridge ? 'bridge' : s.ramp ? 'ramp' : 'road');
 
-function rng(seed: number) {
+export function rng(seed: number) {
   let a = seed;
   return () => ((a = (a * 16807) % 2147483647) / 2147483647);
 }
@@ -57,8 +93,8 @@ function runs(track: Track, want: (c: Cat) => boolean): number[][] {
 }
 
 interface StripSpec {
-  a: (s: Sample) => number; // lateral offset of edge A
-  b: (s: Sample) => number; // lateral offset of edge B
+  a: (s: Sample) => number;
+  b: (s: Sample) => number;
   ya: (s: Sample) => number;
   yb: (s: Sample) => number;
   vScale: number;
@@ -92,7 +128,7 @@ function strip(track: Track, segs: number[][], spec: StripSpec): THREE.BufferGeo
   return g;
 }
 
-function superellipse(cx: number, cz: number, rx: number, rz: number, p: number, noise: number, seed: number): THREE.Shape {
+export function superellipse(cx: number, cz: number, rx: number, rz: number, p: number, noise: number, seed: number): THREE.Shape {
   const r = rng(seed);
   const shape = new THREE.Shape();
   const N = 96;
@@ -111,7 +147,7 @@ function superellipse(cx: number, cz: number, rx: number, rz: number, p: number,
   return shape;
 }
 
-function flat(shape: THREE.Shape, m: THREE.Material, y: number): THREE.Mesh {
+export function flat(shape: THREE.Shape, m: THREE.Material, y: number): THREE.Mesh {
   const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape, 2), m);
   mesh.rotation.x = -Math.PI / 2;
   mesh.position.y = y;
@@ -119,67 +155,73 @@ function flat(shape: THREE.Shape, m: THREE.Material, y: number): THREE.Mesh {
   return mesh;
 }
 
-function colored(g: THREE.BufferGeometry, color: string): THREE.BufferGeometry {
-  const ng = g.index ? g.toNonIndexed() : g;
-  ng.deleteAttribute('uv');
-  const c = new THREE.Color(color);
-  const n = ng.attributes.position.count;
-  const arr = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) arr.set([c.r, c.g, c.b], i * 3);
-  ng.setAttribute('color', new THREE.BufferAttribute(arr, 3));
-  return ng;
-}
-
-function palmGeometry(): THREE.BufferGeometry {
-  const parts: THREE.BufferGeometry[] = [];
-  const trunk = new THREE.CylinderGeometry(0.26, 0.42, 9, 7, 6);
-  const tp = trunk.attributes.position;
-  for (let i = 0; i < tp.count; i++) {
-    const y = tp.getY(i) + 4.5;
-    tp.setX(i, tp.getX(i) + (y / 9) ** 2 * 1.3);
-    tp.setY(i, y);
-  }
-  trunk.computeVertexNormals();
-  // Banded bark from vertex colours (cheaper than ring geometry).
-  const bark = colored(trunk, '#9a6b3f');
-  const bc = bark.attributes.color as THREE.BufferAttribute;
-  const bp = bark.attributes.position as THREE.BufferAttribute;
-  const dark = new THREE.Color('#7d5532');
-  for (let i = 0; i < bc.count; i++) if (Math.floor(bp.getY(i) / 1.5) % 2) bc.setXYZ(i, dark.r, dark.g, dark.b);
-  parts.push(bark);
-  const topX = 1.3;
-  for (let f = 0; f < 7; f++) {
-    const leaf = new THREE.PlaneGeometry(1.3, 5, 1, 5);
-    const lp = leaf.attributes.position;
-    for (let i = 0; i < lp.count; i++) {
-      const along = lp.getY(i) + 2.5; // 0..5
-      const across = lp.getX(i);
-      lp.setXYZ(i, across * (1 - along / 6), -0.09 * along * along + Math.abs(across) * 0.25, along);
-    }
-    leaf.computeVertexNormals();
-    leaf.rotateY((f / 7) * Math.PI * 2);
-    leaf.translate(topX, 9, 0);
-    parts.push(colored(leaf, f % 2 ? '#3fae4a' : '#57c35a'));
-  }
-  for (let c = 0; c < 3; c++) {
-    const nut = new THREE.IcosahedronGeometry(0.28, 0);
-    const a = (c / 3) * Math.PI * 2;
-    nut.translate(topX + Math.cos(a) * 0.35, 8.6, Math.sin(a) * 0.35);
-    parts.push(colored(nut, '#6b4a2a'));
-  }
-  return mergeGeometries(parts)!;
-}
-
 export function buildWorld(track: Track, quality: 'high' | 'low'): World {
-  const scene = new THREE.Scene();
+  const root = new THREE.Group();
   const def = track.def;
-  const sc = def.scenery;
-  scene.background = tex.skyGradient();
-  scene.fog = new THREE.Fog('#d4f1ff', 240, 1100);
+  const theme = themeOf(def.theme);
+  const owned = new Set<THREE.Material>();
+  const own = <T extends THREE.Material>(m: T): T => (owned.add(m), m);
+  const sh = def.shoulder;
 
-  // --- Light ---
-  scene.add(new THREE.HemisphereLight('#cdeeff', '#e8d3a0', 1.25));
-  const sun = new THREE.DirectionalLight('#fff1d6', 2.4);
+  // --- Bounds and placement helpers ---
+  let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+  for (const s of track.samples) {
+    minX = Math.min(minX, s.x);
+    maxX = Math.max(maxX, s.x);
+    minZ = Math.min(minZ, s.z);
+    maxZ = Math.max(maxZ, s.z);
+  }
+  const b: Bounds = { minX, maxX, minZ, maxZ, cx: (minX + maxX) / 2, cz: (minZ + maxZ) / 2, rx: (maxX - minX) / 2, rz: (maxZ - minZ) / 2 };
+  const poly = track.samples.filter((_, i) => i % 4 === 0);
+  const insideLoop = (x: number, z: number) => {
+    let inside = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const a = poly[i];
+      const c = poly[j];
+      if (a.z > z !== c.z > z && x < ((c.x - a.x) * (z - a.z)) / (c.z - a.z) + a.x) inside = !inside;
+    }
+    return inside;
+  };
+  const clearOfTrack = (x: number, z: number, margin: number) => {
+    const p = track.project(x, z);
+    return Math.abs(p.d) > p.w / 2 + sh + margin;
+  };
+  const r = rng(1 + [...def.id].reduce((t, ch) => t * 31 + ch.charCodeAt(0), 7) % 100000);
+  const blockers: WorldCtx['blockers'] = [];
+  const ctx: WorldCtx = {
+    track, theme, root, r, b, sh, own, clearOfTrack, insideLoop, blockers,
+    keep: new Set(),
+    updates: [],
+    data: {},
+    spot(radius, where = 'any') {
+      for (let i = 0; i < 300; i++) {
+        let x: number;
+        let z: number;
+        if (where === 'far') {
+          const a = r() * Math.PI * 2;
+          const d = 1.35 + r() * 0.9;
+          x = b.cx + Math.cos(a) * (b.rx + 40) * d;
+          z = b.cz + Math.sin(a) * (b.rz + 40) * d;
+        } else {
+          x = b.cx + (r() * 2 - 1) * (b.rx + 30);
+          z = b.cz + (r() * 2 - 1) * (b.rz + 30);
+        }
+        const inside = insideLoop(x, z);
+        if ((where === 'in' && !inside) || (where === 'out' && inside)) continue;
+        if (!clearOfTrack(x, z, radius + 3)) continue;
+        if (blockers.some((f) => f(x, z, radius))) continue;
+        blockers.push((px, pz, pr) => Math.hypot(px - x, pz - z) < radius + pr);
+        return { x, z };
+      }
+      return null;
+    },
+  };
+
+  // --- Sky and light ---
+  const background = tex.skyGradient(...theme.sky);
+  const fog = new THREE.Fog(theme.fog[0], theme.fog[1], theme.fog[2]);
+  root.add(new THREE.HemisphereLight(theme.hemi[0], theme.hemi[1], theme.hemi[2]));
+  const sun = new THREE.DirectionalLight(theme.sun[0], theme.sun[1]);
   sun.position.set(80, 140, -60);
   if (quality === 'high') {
     sun.castShadow = true;
@@ -192,43 +234,66 @@ export function buildWorld(track: Track, quality: 'high' | 'low'): World {
     sun.shadow.bias = -0.0006;
     sun.shadow.normalBias = 0.04;
   }
-  scene.add(sun, sun.target);
+  root.add(sun, sun.target);
+  if (theme.night) {
+    // Stars on a far dome (no fog, so they stay crisp).
+    const n = 900;
+    const pos = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      const a = r() * Math.PI * 2;
+      const e = 0.12 + r() * 1.3;
+      pos.set([Math.cos(a) * Math.cos(e) * 1800, Math.sin(e) * 1800, Math.sin(a) * Math.cos(e) * 1800], i * 3);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const stars = new THREE.Points(g, own(new THREE.PointsMaterial({ color: '#ffffff', size: 3, sizeAttenuation: false, fog: false })));
+    ctx.keep.add(stars);
+    root.add(stars);
+    ctx.updates.push((_t, _dt, f) => stars.position.set(f.x, 0, f.z));
+  }
 
-  // --- Ocean, island, lagoon ---
-  const ocean = new THREE.Mesh(new THREE.PlaneGeometry(5000, 5000), mat('#14b3d6', { roughness: 0.18, metalness: 0.15 }));
-  ocean.rotation.x = -Math.PI / 2;
-  ocean.position.y = -0.45;
-  scene.add(ocean);
-  const cx = 58;
-  const cz = 88;
-  scene.add(flat(superellipse(cx, cz, 318, 186, 4, 0.03, 3), mat('#61dfe0', { transparent: true, opacity: 0.75, roughness: 0.2 }), -0.25));
-  const sandTex = tex.sand();
-  sandTex.repeat.set(0.05, 0.05);
-  const sandMat = new THREE.MeshStandardMaterial({ map: sandTex, roughness: 0.95 });
-  scene.add(flat(superellipse(cx, cz, 300, 172, 4, 0.03, 3), sandMat, 0));
-  const grassTex = tex.grass();
-  grassTex.repeat.set(0.04, 0.04);
-  scene.add(flat(superellipse(cx, cz + 22, 250, 128, 4, 0.05, 9), new THREE.MeshStandardMaterial({ map: grassTex, roughness: 0.95 }), 0.03));
-  const lag = new THREE.Mesh(new THREE.CircleGeometry(sc.lagoon.r + 5, 40), sandMat);
-  lag.rotation.x = -Math.PI / 2;
-  lag.position.set(sc.lagoon.x, 0.05, sc.lagoon.z);
-  scene.add(lag);
-  const water = new THREE.Mesh(new THREE.CircleGeometry(sc.lagoon.r, 40), mat('#3fd8e0', { roughness: 0.1, metalness: 0.1 }));
-  water.rotation.x = -Math.PI / 2;
-  water.position.set(sc.lagoon.x, 0.08, sc.lagoon.z);
-  scene.add(water);
+  // --- Ground (Coconut Coast draws its own island in its landmark) ---
+  if (!def.scenery) {
+    const [outer, inner] = theme.ground;
+    const outerTex = tex.sand(outer);
+    outerTex.repeat.set(0.05, 0.05);
+    if (theme.water) {
+      const outerMat = own(new THREE.MeshStandardMaterial({ map: outerTex, roughness: 0.95 }));
+      const ocean = new THREE.Mesh(new THREE.PlaneGeometry(5000, 5000), mat(theme.water, { roughness: 0.18, metalness: 0.15 }));
+      ocean.rotation.x = -Math.PI / 2;
+      ocean.position.y = -0.45;
+      root.add(ocean);
+      root.add(flat(superellipse(b.cx, b.cz, b.rx + 95, b.rz + 95, 4, 0.03, 3), own(new THREE.MeshStandardMaterial({ color: theme.water, transparent: true, opacity: 0.6, roughness: 0.2 })), -0.25));
+      root.add(flat(superellipse(b.cx, b.cz, b.rx + 80, b.rz + 80, 4, 0.03, 3), outerMat, 0));
+      blockers.push((x, z) => {
+        const u = (x - b.cx) / (b.rx + 72);
+        const v = (z - b.cz) / (b.rz + 72);
+        return u ** 4 + v ** 4 > 1;
+      });
+    } else {
+      const farTex = tex.sand(outer);
+      farTex.repeat.set(250, 250);
+      const g = new THREE.Mesh(new THREE.PlaneGeometry(5000, 5000), own(new THREE.MeshStandardMaterial({ map: farTex, roughness: 0.95 })));
+      g.rotation.x = -Math.PI / 2;
+      g.position.y = -0.02;
+      g.receiveShadow = true;
+      root.add(g);
+    }
+    const innerTex = tex.grass(inner);
+    innerTex.repeat.set(0.04, 0.04);
+    root.add(flat(superellipse(b.cx, b.cz, b.rx + 45, b.rz + 45, 4, 0.05, 9), own(new THREE.MeshStandardMaterial({ map: innerTex, roughness: 0.95 })), 0.03));
+  }
 
-  // --- Road, kerbs, shoulders, causeway walls, fences ---
-  const roadTex = tex.asphalt();
-  const roadMat = new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.85 });
-  const plankMat = new THREE.MeshStandardMaterial({ map: tex.planks(), roughness: 0.8 });
-  const rampMat = new THREE.MeshStandardMaterial({ map: tex.rampStripes(), roughness: 0.6 });
-  const kerbMat = new THREE.MeshStandardMaterial({ map: tex.kerb(), roughness: 0.7 });
-  const shoulderTex = tex.sand();
-  const shoulderMat = new THREE.MeshStandardMaterial({ map: shoulderTex, roughness: 0.95, color: '#f6e1ad' });
-  const wallMat = mat('#b98a5a', { side: THREE.DoubleSide });
-  const fenceMat = new THREE.MeshStandardMaterial({ map: tex.fence(), roughness: 0.8, side: THREE.DoubleSide });
-  const sh = def.shoulder;
+  // --- Road, kerbs, shoulders, embankment walls, fences ---
+  const roadBase = theme.road === '#ffffff' ? '#6d6873' : '#' + new THREE.Color('#6d6873').lerp(new THREE.Color(theme.road), 0.45).getHexString();
+  const roadMat = own(new THREE.MeshStandardMaterial({ map: tex.asphalt(theme.line, roadBase), roughness: 0.85 }));
+  const plankMat = own(new THREE.MeshStandardMaterial({ map: tex.planks(), roughness: 0.8 }));
+  ctx.data.plankMat = plankMat;
+  const rampMat = own(new THREE.MeshStandardMaterial({ map: tex.rampStripes(), roughness: 0.6 }));
+  const kerbMat = own(new THREE.MeshStandardMaterial({ map: tex.kerb(...theme.kerb), roughness: 0.7 }));
+  const shoulderMat = own(new THREE.MeshStandardMaterial({ map: tex.sand(theme.shoulder), roughness: 0.95, color: def.scenery ? '#f6e1ad' : '#ffffff' }));
+  const wallMat = mat(theme.wall, { side: THREE.DoubleSide });
+  const fenceMat = own(new THREE.MeshStandardMaterial({ map: def.theme === 'coconut' ? tex.fence() : tex.fence(theme.fence, theme.kerb[0]), roughness: 0.8, side: THREE.DoubleSide }));
   const ground = runs(track, (c) => c !== 'bridge');
   const roadOnly = runs(track, (c) => c === 'road');
   const bridge = runs(track, (c) => c === 'bridge');
@@ -236,26 +301,25 @@ export function buildWorld(track: Track, quality: 'high' | 'low'): World {
   const add = (g: THREE.BufferGeometry, m: THREE.Material, shadow = true) => {
     const mesh = new THREE.Mesh(g, m);
     mesh.receiveShadow = shadow;
-    scene.add(mesh);
+    root.add(mesh);
     return mesh;
   };
   const Y = (o: number) => (s: Sample) => s.y + o;
   add(strip(track, roadOnly, { a: (s) => -s.w / 2, b: (s) => s.w / 2, ya: Y(0.06), yb: Y(0.06), vScale: 10 }), roadMat);
   add(strip(track, ramp, { a: (s) => -s.w / 2, b: (s) => s.w / 2, ya: Y(0.06), yb: Y(0.06), vScale: 6 }), rampMat);
   add(strip(track, bridge, { a: (s) => -s.w / 2 - 0.6, b: (s) => s.w / 2 + 0.6, ya: Y(0.06), yb: Y(0.06), vScale: 4 }), plankMat);
+  const glow = theme.night ? own(new THREE.MeshBasicMaterial({ color: theme.line })) : null;
   for (const side of [-1, 1]) {
     const e = (o: number) => (s: Sample) => side * (s.w / 2 + o);
     add(strip(track, ground, { a: e(0), b: e(1.1), ya: Y(0.075), yb: Y(0.075), vScale: 2 }), kerbMat);
     add(strip(track, ground, { a: e(1.1), b: e(sh + 0.3), ya: Y(0.04), yb: Y(0.04), vScale: 12 }), shoulderMat);
-    // Causeway wall from the shoulder edge down into the ground.
     add(strip(track, ground, { a: e(sh + 0.3), b: e(sh + 1.6), ya: Y(0.04), yb: () => -0.4, vScale: 8 }), wallMat);
-    // Fence along the barrier line.
     add(strip(track, ground, { a: e(sh - 0.1), b: e(sh - 0.1), ya: Y(0.04), yb: Y(1.0), vScale: 4 }), fenceMat);
-    // Bridge railings and deck edge.
     add(strip(track, bridge, { a: e(0.55), b: e(0.55), ya: Y(0.06), yb: Y(1.1), vScale: 4 }), fenceMat);
     add(strip(track, bridge, { a: e(0.6), b: e(0.6), ya: Y(0.06), yb: Y(-0.8), vScale: 4 }), plankMat);
+    // Night courses: glowing edge lines.
+    if (glow) add(strip(track, roadOnly, { a: (s) => side * (s.w / 2 - 0.15), b: (s) => side * (s.w / 2 - 0.5), ya: Y(0.08), yb: Y(0.08), vScale: 4 }), glow, false);
   }
-  // Bridge pillars.
   const pillarGeo = new THREE.CylinderGeometry(0.35, 0.45, 1, 7);
   const pillarMat = mat('#8a5a32');
   for (const seg of bridge) {
@@ -263,22 +327,22 @@ export function buildWorld(track: Track, quality: 'high' | 'low'): World {
       const s = track.samples[seg[k]];
       for (const side of [-1, 1]) {
         const p = new THREE.Mesh(pillarGeo, pillarMat);
-        p.scale.y = s.y;
-        p.position.set(s.x + s.rx * side * (s.w / 2 + 0.3), s.y / 2 - 0.2, s.z + s.rz * side * (s.w / 2 + 0.3));
+        p.scale.y = s.y + 0.4;
+        p.position.set(s.x + s.rx * side * (s.w / 2 + 0.3), (s.y - 0.4) / 2, s.z + s.rz * side * (s.w / 2 + 0.3));
         p.castShadow = true;
-        scene.add(p);
+        root.add(p);
       }
     }
   }
 
   // --- Start / finish ---
   const s0 = track.at(0);
-  const line = new THREE.Mesh(new THREE.PlaneGeometry(2.4, s0.w), new THREE.MeshStandardMaterial({ map: tex.checker() }));
+  const line = new THREE.Mesh(new THREE.PlaneGeometry(2.4, s0.w), own(new THREE.MeshStandardMaterial({ map: tex.checker() })));
   line.rotation.x = -Math.PI / 2;
   line.rotation.z = Math.atan2(-s0.tz, s0.tx);
   line.position.set(s0.x, s0.y + 0.085, s0.z);
   line.receiveShadow = true;
-  scene.add(line);
+  root.add(line);
   const arch = new THREE.Group();
   const purple = mat('#4a2c9a');
   for (const side of [-1, 1]) {
@@ -291,26 +355,28 @@ export function buildWorld(track: Track, quality: 'high' | 'low'): World {
   const beam = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.6, span), purple);
   beam.position.y = 8.6;
   arch.add(beam);
-  const chk = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.5, span + 0.1), new THREE.MeshStandardMaterial({ map: tex.checker() }));
+  const chk = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.5, span + 0.1), own(new THREE.MeshStandardMaterial({ map: tex.checker() })));
   chk.position.y = 8.1;
   arch.add(chk);
   const logoTex = new THREE.TextureLoader().load('assets/logo.webp');
   logoTex.colorSpace = THREE.SRGBColorSpace;
-  const logo = new THREE.Mesh(new THREE.PlaneGeometry(13, 6.5), new THREE.MeshBasicMaterial({ map: logoTex, transparent: true, side: THREE.DoubleSide, alphaTest: 0.05 }));
+  const logo = new THREE.Mesh(new THREE.PlaneGeometry(13, 6.5), own(new THREE.MeshBasicMaterial({ map: logoTex, transparent: true, side: THREE.DoubleSide, alphaTest: 0.05 })));
   logo.position.set(0, 12.4, 0);
   logo.rotation.y = -Math.PI / 2;
   arch.add(logo);
   arch.position.set(s0.x, s0.y, s0.z);
   arch.rotation.y = -Math.atan2(s0.tz, s0.tx);
-  scene.add(arch);
+  root.add(arch);
+  blockers.push((x, z, pr) => Math.hypot(x - s0.x, z - s0.z) < 25 + pr);
 
   // --- Corner chevrons ---
   const chevTex = tex.chevron();
-  const chevMat = new THREE.MeshStandardMaterial({ map: chevTex, roughness: 0.6 });
-  const chevMatL = new THREE.MeshStandardMaterial({ map: chevTex.clone(), roughness: 0.6 });
-  chevMatL.map!.wrapS = THREE.RepeatWrapping;
-  chevMatL.map!.repeat.x = -1;
-  chevMatL.map!.needsUpdate = true;
+  const chevMat = own(new THREE.MeshStandardMaterial({ map: chevTex, roughness: 0.6 }));
+  const chevTexL = chevTex.clone();
+  chevTexL.wrapS = THREE.RepeatWrapping;
+  chevTexL.repeat.x = -1;
+  chevTexL.needsUpdate = true;
+  const chevMatL = own(new THREE.MeshStandardMaterial({ map: chevTexL, roughness: 0.6 }));
   const boardGeo = new THREE.PlaneGeometry(3.2, 1.6);
   const postGeo = new THREE.BoxGeometry(0.15, 2.2, 0.15);
   let lastSign = -99;
@@ -331,187 +397,63 @@ export function buildWorld(track: Track, quality: 'high' | 'low'): World {
     g.position.set(s.x + s.rx * off, s.y, s.z + s.rz * off);
     g.rotation.y = Math.atan2(-s.tx, -s.tz);
     g.traverse((o) => ((o as THREE.Mesh).castShadow = true));
-    scene.add(g);
+    root.add(g);
   }
 
-  // --- Palms ---
-  const r = rng(42);
-  const palms: THREE.Matrix4[] = [];
-  const clearOfTrack = (x: number, z: number, margin: number) => {
-    const p = track.project(x, z);
-    return Math.abs(p.d) > p.w / 2 + sh + margin;
-  };
-  const inLagoon = (x: number, z: number) => Math.hypot(x - sc.lagoon.x, z - sc.lagoon.z) < sc.lagoon.r + 3;
-  const inCliffs = (x: number, z: number) => z > sc.waterfall.z - 6 && Math.abs(x - sc.waterfall.x) < 70;
-  const tryPalm = (x: number, z: number) => {
-    if (z < sc.oceanZ + 2 || inLagoon(x, z) || inCliffs(x, z) || !clearOfTrack(x, z, 2.5)) return;
-    const m = new THREE.Matrix4();
-    const sc2 = 0.8 + r() * 0.5;
-    m.compose(new THREE.Vector3(x, 0, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), r() * Math.PI * 2), new THREE.Vector3(sc2, sc2, sc2));
-    palms.push(m);
-  };
-  for (let s = 0; s < track.length; s += 11) {
-    const smp = track.at(s);
-    for (const side of [-1, 1]) {
-      if (r() < 0.25) continue;
-      const off = side * (smp.w / 2 + sh + 3.5 + r() * 12);
-      tryPalm(smp.x + smp.rx * off + (r() - 0.5) * 4, smp.z + smp.rz * off + (r() - 0.5) * 4);
-    }
-  }
-  for (let i = 0; i < 160; i++) tryPalm(cx - 240 + r() * 480, cz - 140 + r() * 270);
-  for (let i = 0; i < 26; i++) tryPalm(-200 + r() * 480, sc.oceanZ + 3 + r() * 8);
-  const palmMesh = new THREE.InstancedMesh(palmGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.8, side: THREE.DoubleSide }), palms.length);
-  palms.forEach((m, i) => palmMesh.setMatrixAt(i, m));
-  palmMesh.castShadow = true;
-  scene.add(palmMesh);
+  // --- Landmarks (before trees, so trees keep clear of them) ---
+  if (def.scenery) LANDMARKS.coconut(ctx);
+  for (const name of theme.landmarks) if (name !== 'coconut') LANDMARKS[name]?.(ctx);
 
-  // --- Beach huts on stilts, with piers ---
-  const thatch = mat('#d8b45a');
-  const wood = mat('#c98f55');
-  const woodDark = mat('#8a5a32');
-  for (const h of sc.huts) {
-    const g = new THREE.Group();
-    const deck = new THREE.Mesh(new THREE.BoxGeometry(8, 0.35, 7), plankMat);
-    deck.position.y = 1.6;
-    g.add(deck);
-    for (const [x, z] of [[-3.6, -3.1], [3.6, -3.1], [-3.6, 3.1], [3.6, 3.1]]) {
-      const st = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 2.6, 6), woodDark);
-      st.position.set(x, 0.4, z);
-      g.add(st);
-    }
-    const walls = new THREE.Mesh(new THREE.BoxGeometry(5, 2.8, 4.4), wood);
-    walls.position.y = 3.2;
-    g.add(walls);
-    const door = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.8, 0.1), woodDark);
-    door.position.set(0, 2.7, 2.22);
-    g.add(door);
-    const roof = new THREE.Mesh(new THREE.ConeGeometry(4.6, 3.2, 4), thatch);
-    roof.position.y = 6.2;
-    roof.rotation.y = Math.PI / 4;
-    g.add(roof);
-    const pier = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.25, Math.abs(h.z - sc.oceanZ) + 2), plankMat);
-    pier.position.set(0, 1.45, (Math.abs(h.z - sc.oceanZ) + 2) / 2 + 3);
-    g.add(pier);
-    g.position.set(h.x, 0, h.z);
-    g.rotation.y = h.rot;
-    g.traverse((o) => {
-      (o as THREE.Mesh).castShadow = true;
-      (o as THREE.Mesh).receiveShadow = true;
-    });
-    scene.add(g);
-  }
-
-  // --- Cliffs, waterfall, stone capybara ---
-  const rock = mat('#9a8f86');
-  const rockDark = mat('#7f746c');
-  const moss = mat('#5fb84a');
-  const wf = sc.waterfall;
-  const rocks: [number, number, number, number, number][] = [
-    [wf.x, wf.z + 9, 26, wf.top + 2, 18],
-    [wf.x - 30, wf.z + 12, 30, wf.top + 8, 24],
-    [wf.x + 30, wf.z + 10, 28, wf.top + 4, 22],
-    [wf.x - 58, wf.z + 16, 26, wf.top - 4, 22],
-    [wf.x + 58, wf.z + 14, 26, wf.top - 6, 20],
-  ];
-  for (const [x, z, w, h, d] of rocks) {
-    const g = new THREE.Mesh(new THREE.BoxGeometry(w, h, d, 2, 3, 2), rock);
-    const p = g.geometry.attributes.position;
-    const rr = rng(Math.round(x * 7 + z));
-    for (let i = 0; i < p.count; i++) {
-      if (p.getY(i) > -h / 2 + 0.1) {
-        p.setX(i, p.getX(i) + (rr() - 0.5) * 3);
-        p.setZ(i, p.getZ(i) + (rr() - 0.5) * 3);
+  // --- Trees ---
+  const set = treeSet(theme.trees);
+  if (set) {
+    const mats: THREE.Matrix4[] = [];
+    const tryTree = (x: number, z: number) => {
+      if (!clearOfTrack(x, z, set.margin) || blockers.some((f) => f(x, z, 1.5))) return;
+      const m = new THREE.Matrix4();
+      const k = set.scale[0] + r() * (set.scale[1] - set.scale[0]);
+      m.compose(new THREE.Vector3(x, 0, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), r() * Math.PI * 2), new THREE.Vector3(k, k, k));
+      mats.push(m);
+    };
+    const skip = 1 - Math.min(1, 0.75 * theme.treeDensity);
+    for (let s = 0; s < track.length; s += 11) {
+      const smp = track.at(s);
+      for (const side of [-1, 1]) {
+        if (r() < skip) continue;
+        const off = side * (smp.w / 2 + sh + set.margin + 1 + r() * 12);
+        tryTree(smp.x + smp.rx * off + (r() - 0.5) * 4, smp.z + smp.rz * off + (r() - 0.5) * 4);
       }
     }
-    g.geometry.computeVertexNormals();
-    g.position.set(x, h / 2 - 0.2, z);
-    g.castShadow = g.receiveShadow = true;
-    scene.add(g);
-    const cap = new THREE.Mesh(new THREE.DodecahedronGeometry(w * 0.55, 0), moss);
-    cap.scale.set(1, 0.25, d / w);
-    cap.position.set(x, h - 0.4, z);
-    scene.add(cap);
-    for (let k = 0; k < 3; k++) {
-      const b = new THREE.Mesh(new THREE.DodecahedronGeometry(2 + k, 0), k % 2 ? rock : rockDark);
-      b.position.set(x + (k - 1) * w * 0.35, 1, z - d / 2 - 1);
-      b.castShadow = true;
-      scene.add(b);
+    const fill = Math.round((((b.rx + 60) * (b.rz + 60) * 4) / 800) * theme.treeDensity);
+    for (let i = 0; i < fill; i++) tryTree(b.cx + (r() * 2 - 1) * (b.rx + 60), b.cz + (r() * 2 - 1) * (b.rz + 60));
+    for (const part of set.parts) {
+      const im = new THREE.InstancedMesh(part.geo, own(part.mat), mats.length);
+      mats.forEach((m, i) => im.setMatrixAt(i, m));
+      im.castShadow = true;
+      root.add(im);
     }
-  }
-  const fallTex = tex.waterfall();
-  fallTex.repeat.set(1, 2);
-  const fall = new THREE.Mesh(new THREE.PlaneGeometry(wf.width, wf.top), new THREE.MeshStandardMaterial({ map: fallTex, transparent: true, opacity: 0.92, roughness: 0.2 }));
-  fall.position.set(wf.x, wf.top / 2, wf.z - 0.2);
-  fall.rotation.y = Math.PI;
-  scene.add(fall);
-  const foam: THREE.Mesh[] = [];
-  for (let i = 0; i < 7; i++) {
-    const f = new THREE.Mesh(new THREE.IcosahedronGeometry(1.6, 0), mat('#ffffff', { transparent: true, opacity: 0.85 }));
-    f.position.set(wf.x - wf.width / 2 + (i + 0.5) * (wf.width / 7), 0.4, wf.z - 2);
-    scene.add(f);
-    foam.push(f);
-  }
-  // A giant, serene stone capybara watching over the course.
-  const statue = buildCapybara({ ...DEFAULT_CAPY, fur: '#a59a90', nose: '#8a5a44', hat: 'flowers', glasses: 'none', outfit: 'tee', outfitColor: '#a59a90', eyes: 'relaxed', mouth: 'serene' }, false);
-  statue.group.scale.setScalar(9);
-  statue.group.position.set(wf.x - 30, wf.top + 7, wf.z + 12);
-  statue.group.rotation.y = Math.PI / 2;
-  scene.add(statue.group);
-
-  // Lounging capybaras in the lagoon.
-  const bathers: THREE.Group[] = [];
-  const looks = [
-    { hat: 'flowers' as const, glasses: 'none' as const },
-    { hat: 'none' as const, glasses: 'shades' as const },
-    { hat: 'none' as const, glasses: 'none' as const },
-  ];
-  looks.forEach((l, i) => {
-    const c = buildCapybara({ ...DEFAULT_CAPY, hat: l.hat, glasses: l.glasses, outfit: 'tee', outfitColor: '#a8693d' }, false);
-    const a = 1.2 + i * 1.1;
-    c.group.position.set(sc.lagoon.x + Math.cos(a) * 18, -0.45, sc.lagoon.z + Math.sin(a) * 14);
-    c.group.rotation.y = -a + Math.PI;
-    c.group.scale.setScalar(1.4);
-    scene.add(c.group);
-    bathers.push(c.group);
-  });
-
-  // --- Volcano on the horizon ---
-  const volcano = new THREE.Mesh(new THREE.ConeGeometry(260, 200, 9, 1, true), mat('#6b5a63'));
-  volcano.position.set(-80, 99, 760);
-  scene.add(volcano);
-  const crater = new THREE.Mesh(new THREE.CylinderGeometry(42, 60, 18, 9), mat('#ff6a2a', { emissive: '#ff4a00', emissiveIntensity: 0.9 }));
-  crater.position.set(-80, 192, 760);
-  scene.add(crater);
-  const smoke: THREE.Mesh[] = [];
-  for (let i = 0; i < 6; i++) {
-    const p = new THREE.Mesh(new THREE.IcosahedronGeometry(24, 0), new THREE.MeshStandardMaterial({ color: '#e8e2dc', flatShading: true, transparent: true, opacity: 0.8 }));
-    scene.add(p);
-    smoke.push(p);
-  }
-  // Little islands out at sea.
-  for (const [x, z, s] of [[-260, -320, 40], [120, -420, 55], [420, -260, 34]]) {
-    const isle = new THREE.Mesh(new THREE.ConeGeometry(s, s * 0.35, 8), mat('#5fb84a'));
-    isle.position.set(x, s * 0.12, z);
-    scene.add(isle);
   }
 
   // Phones are limited by draw calls: fold every static part into one mesh per material.
-  for (const b of bathers) mergeStatic(b);
-  mergeStatic(scene, new Set<THREE.Object3D>([...foam, ...smoke, ...bathers, palmMesh]));
+  mergeStatic(root, ctx.keep);
 
   const update = (t: number, dt: number, focus: THREE.Vector3) => {
     sun.target.position.copy(focus);
     sun.position.set(focus.x + 80, focus.y + 140, focus.z - 60);
-    fallTex.offset.y += dt * 1.4;
-    foam.forEach((f, i) => f.scale.setScalar(0.8 + Math.sin(t * 5 + i * 1.7) * 0.25));
-    bathers.forEach((b, i) => (b.position.y = -0.5 + Math.sin(t * 1.2 + i) * 0.08));
-    smoke.forEach((p, i) => {
-      const life = (t * 0.06 + i / smoke.length) % 1;
-      p.position.set(-80 + Math.sin(i * 3) * 20 + life * 60, 205 + life * 160, 760 - life * 30);
-      p.scale.setScalar(0.6 + life * 1.6);
-      (p.material as THREE.MeshStandardMaterial).opacity = 0.8 * (1 - life);
-    });
+    for (const u of ctx.updates) u(t, dt, focus);
   };
 
-  return { scene, sun, update };
+  const dispose = () => {
+    root.traverse((o) => {
+      const m = o as THREE.Mesh;
+      m.geometry?.dispose();
+    });
+    for (const m of owned) {
+      for (const v of Object.values(m)) if (v instanceof THREE.Texture) v.dispose();
+      m.dispose();
+    }
+    background.dispose();
+  };
+
+  return { root, background, fog, sun, update, dispose };
 }

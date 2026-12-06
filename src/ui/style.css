@@ -372,3 +372,42 @@ button.player { color: inherit; font: inherit; cursor: pointer; text-align: left
   #results .table { grid-column: 2; grid-row: 1 / span 2; }
   #results .row { grid-column: 1 / -1; }
 }
+
+/* --- Course select --- */
+.coursepanel { width: min(860px, 100%); padding: 14px 16px 18px; }
+.chead { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.chead h2 { margin: 0; flex: 1; text-align: center; font-size: 34px; padding-right: 80px; }
+.cups { justify-content: center; margin-bottom: 12px; }
+.cups button { flex: 1 1 0; min-width: 0; }
+.cups .tro { font-size: 14px; }
+.ccards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.ccard { display: flex; flex-direction: column; text-align: left; border: 3px solid var(--ol); border-radius: 16px; padding: 0; overflow: hidden; cursor: pointer; color: #fff; background: #2c1a6a; box-shadow: 0 4px 0 var(--ol); transition: transform .12s; }
+.ccard:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ol); }
+.ccard:focus-visible, .ccard.cur { outline: 3px solid var(--yuzu); }
+.ccard svg { display: block; width: 100%; aspect-ratio: 16 / 10; background: linear-gradient(var(--sky1), var(--sky2)); }
+.ccard path { fill: none; stroke: #fff; stroke-width: 6; stroke-linejoin: round; filter: drop-shadow(0 2px 0 rgba(29,18,64,.6)); }
+.ccard .cinfo { padding: 8px 10px 10px; display: flex; flex-direction: column; gap: 3px; }
+.ccard .cname { font: 400 19px/1.05 "Lilita One", sans-serif; color: var(--yuzu); }
+.ccard .cblurb { font-size: 12px; opacity: .85; line-height: 1.2; min-height: 2.4em; }
+.ccard .wr, .ccard .pb { font: 400 13px "Lilita One", sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ccard .wr b { color: #ff9ad0; } .ccard .pb b { color: #7fe9ff; }
+.ccard .wr span { opacity: .8; }
+@media (max-width: 700px) and (orientation: portrait) { .ccards { grid-template-columns: repeat(2, 1fr); } .chead h2 { font-size: 26px; padding-right: 60px; } }
+@media (orientation: landscape) and (max-height: 520px) {
+  .coursepanel { padding: 8px 12px 10px; }
+  .chead { margin-bottom: 6px; } .chead h2 { font-size: 26px; }
+  .cups { margin-bottom: 8px; } .cups button { min-height: 38px; font-size: 14px; }
+  .ccard svg { aspect-ratio: 16 / 7; } .ccard .cblurb { display: none; }
+  .coursepanel .row { margin-top: 8px; }
+}
+
+/* --- Results: records and Grand Prix standings --- */
+.records { font: 400 16px "Lilita One", sans-serif; margin: 4px 0 8px; }
+.records .new { display: inline-block; background: #ff4fd8; color: #fff; border: 3px solid var(--ol); border-radius: 12px; padding: 4px 12px; margin: 2px; animation: pop2 .5s cubic-bezier(.2,1.5,.4,1); }
+.records .line { opacity: .9; }
+.gp { margin: 6px 0 10px; }
+.gp h3 { margin: 4px 0; font: 400 22px "Lilita One", sans-serif; color: var(--yuzu); }
+.gp .trophy { font-size: 44px; line-height: 1; }
+#courses { z-index: 7; }
+#gpBtn { white-space: nowrap; }
+@media (max-width: 700px) and (orientation: portrait) { .cups { flex-wrap: nowrap; gap: 4px; } .cups button { padding: 6px 2px; font-size: 13px; } }

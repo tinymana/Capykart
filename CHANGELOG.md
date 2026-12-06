@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.0 — 20 courses, Grand Prix and world records (6 Dec 2026)
+- **20 courses in 5 cups:** Tropical (Coconut Coast, Amazon Mayhem, Banana Bay, Watermelon Falls), Chill (Hot Spring Speedway, Snowy Capy Village, Bamboo Gardens, Lazy River Raceway), Neon (Tokyo Driftwood, Capy City, Disco Speedway, Midnight Market), Chaos (Volcano Vacation, Capy Carnival, Kitchen Catastrophe, Rainbow Rapids) and the new Mana Cup (Crystal Caverns, Desert Drift, Cloud Nine, Capy Castle).
+- Each course has its own layout, hills, jumps and bridge, plus its own sky, lighting, ground, road colours, trees and landmarks. Four courses race at night with glowing edge lines. Every course is raced to the finish by CPUs in the test suite.
+- **Course select:** cup tabs and course cards with a track outline, the world record and your best lap.
+- **Grand Prix:** four races per cup with points (15, 12, 10, 8…), standings after each race, and a trophy plus bonus coins (300 / 200 / 100) for a top-three finish. Trophies show on the cup tabs.
+- **World records:** fastest lap and fastest 3-lap race on every course, with the racer's name, kept by the game server. New records get a banner on the results screen. Online races count automatically; solo times are checked against what a kart can physically do.
+- **Online:** the host picks the course in the lobby.
+- Your best 3-lap race time is now saved per course alongside your best lap.
+
 ## 0.5.2 — Chill Mode sounds (6 Dec 2026)
 - The CD's Chill Mode chord, a seamless lo-fi ukulele loop that plays for as long as Chill Mode lasts (the race music dips under it), the harp when the meter fills, the lap chime and the Chill Freeze crackle.
 

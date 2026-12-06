@@ -33,7 +33,12 @@
 | 29 | 2026-12-06 | Online, a player's look is sent as data and validated against the option lists and palettes; ownership is not checked online yet | Cosmetic only; checked once profiles live on the server |
 | 30 | 2026-12-06 | Cloud profiles use racer name + 4-digit PIN (scrypt-hashed, 5-try lockout). Signing in on a new device signs the old one out. Coins are still counted on the device | Family-friendly accounts without email (brief §5, §13) |
 | 31 | 2026-12-06 | Cloud save stays hidden until the server has permanent storage: Render's free disk is wiped whenever the server sleeps | Prevents lost progress |
+| 32 | 2026-12-06 | 20 courses in 5 cups of 4 (the brief's 16 plus a new Mana Cup). Coconut Coast stays hand-placed; the other 19 come from a layout generator (smooth closed loops that never cross, tuned per course) | CD asked for "like 20 different courses"; the generator guarantees every layout is drivable |
+| 33 | 2026-12-06 | Course scenery is data (a theme per course: sky, light, ground, road, trees, landmarks); landmarks are PLACEHOLDER procedural art | One world builder for every course; art can be swapped per theme |
+| 34 | 2026-12-06 | Grand Prix points 15/12/10/8/6/4/3/2; trophies and 300/200/100 bonus coins for the top three | Familiar arcade structure, generous for kids |
+| 35 | 2026-12-06 | World records: one fastest lap and one fastest 3-lap race per course. Online times are trusted (the server ran the race); solo times are sent by the game, so they are only checked for being physically possible and rate-limited | Full replay checking would be needed to stop a determined cheater; not worth it yet |
+| 36 | 2026-12-06 | Online racers show their full racer name (no arcade initials) | CD choice |
+| 37 | 2026-12-06 | Cloud profiles and world records live in tables in the existing **tiny-mana-jams** Supabase project (no extra cost) | CD choice |
 
 ## Open questions for the CD
 1. Default CPU difficulty: Normal (current) or Easy for younger players?
-2. Where cloud profiles should live: a table in an existing Supabase project (no extra cost) or a new Capy Kart project.
