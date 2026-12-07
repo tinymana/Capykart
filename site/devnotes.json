@@ -2,6 +2,17 @@
   "_howto": "Newest first. Add an entry at the top each time you push an update; the website reads this file. tag: new | improved | fixed. Written for players, not developers.",
   "notes": [
     {
+      "version": "0.19.2",
+      "date": "2026-12-06",
+      "title": "Tilt steering fixed",
+      "items": [
+        {
+          "tag": "fixed",
+          "text": "Tilt steering works properly now. Holding the phone upright like a steering wheel (or tipped slightly forward) could make the kart lurch or steer the wrong way; it now reads how far you turn the phone in any position, settles smoothly and needs a little less turning for full lock."
+        }
+      ]
+    },
+    {
       "version": "0.19.1",
       "date": "2026-12-06",
       "title": "A fresh website",

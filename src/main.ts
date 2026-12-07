@@ -2009,6 +2009,7 @@ requestAnimationFrame((n) => {
   get music() { return music; },
   get mp() { return mp; },
   get sound() { return sound; },
+  get input() { return input; },
   /** Test: jump to the results and watch the replay so far. */
   demoReplay() {
     mode = 'results';

@@ -3,6 +3,38 @@ import type { KartInput } from '../game/kart';
 export type Act = 'left' | 'right' | 'drift' | 'brake' | 'gas' | 'item' | 'chill';
 export type SteerMode = 'buttons' | 'wheel' | 'tilt';
 
+/** Tilt dead zone and full-lock angle, in degrees either side of centre. */
+export const TILT_DEAD = 2.5;
+export const TILT_FULL = 22;
+
+/**
+ * How far the screen is rolled, like a steering wheel, in degrees (right = positive), from the
+ * orientation sensor's beta/gamma and the screen's rotation (0, 90, 180, 270 / -90).
+ *
+ * It's the angle between gravity and the screen's own up-down axis, measured across the screen,
+ * so it works whether the phone is held upright like a wheel or flat in the lap, and it doesn't
+ * jump when the phone passes vertical. (Raw beta does: there the sensor's angles flip by 180°,
+ * which made tilt steering lurch or reverse when the phone was held upright in landscape.)
+ */
+export function tiltAngle(beta: number, gamma: number, screenAngle: number): number {
+  const b = (beta * Math.PI) / 180;
+  const g = (gamma * Math.PI) / 180;
+  const t = (((screenAngle % 360) + 360) % 360) * (Math.PI / 180);
+  // Gravity in the device's own axes (x right, y up, z out of the screen; portrait).
+  const dx = Math.cos(b) * Math.sin(g);
+  const dy = -Math.sin(b);
+  // The screen's right-hand direction in device axes, once the picture is rotated.
+  const across = dx * Math.cos(t) - dy * Math.sin(t);
+  return (Math.asin(Math.max(-1, Math.min(1, across))) * 180) / Math.PI;
+}
+
+/** Steering (-1..1) for a tilt angle away from centre. */
+export function tiltSteer(deg: number): number {
+  const a = Math.abs(deg);
+  if (a < TILT_DEAD) return 0;
+  return Math.sign(deg) * Math.min(1, (a - TILT_DEAD) / (TILT_FULL - TILT_DEAD));
+}
+
 /** Keyboard, multi-touch buttons and gamepads, merged into one KartInput. */
 export class Input {
   private keys = new Set<string>();
@@ -123,12 +155,10 @@ export class Input {
     if (!this.tiltOn) {
       this.tiltOn = true;
       addEventListener('deviceorientation', (e) => {
-        const angle = (screen.orientation?.angle ?? (window as unknown as { orientation?: number }).orientation ?? 0) as number;
-        // Held sideways, turning the phone like a steering wheel changes beta; upright, gamma.
-        const raw = angle === 90 ? e.beta ?? 0 : angle === 270 || angle === -90 ? -(e.beta ?? 0) : e.gamma ?? 0;
+        if (e.beta == null || e.gamma == null) return;
+        const angle = Number(screen.orientation?.angle ?? (window as unknown as { orientation?: number }).orientation ?? 0);
+        const raw = tiltAngle(e.beta, e.gamma, angle);
         this.tiltRaw = raw;
-        const d = raw - this.tiltCenter;
-        this.tilt = Math.abs(d) < 3 ? 0 : Math.max(-1, Math.min(1, (d - Math.sign(d) * 3) / 20));
       });
     }
     return true;
@@ -136,7 +166,8 @@ export class Input {
 
   /** Treat the way the phone is held right now as straight ahead. */
   centerTilt(): void {
-    this.tiltCenter = this.tiltRaw;
+    // Held at an odd angle when the race starts (still tapping, say)? Then just use level.
+    this.tiltCenter = Math.abs(this.tiltRaw) < 15 ? this.tiltRaw : 0;
   }
 
   private pad(): Gamepad | null {
@@ -175,7 +206,12 @@ export class Input {
     if (k.has('ArrowLeft') || k.has('KeyA') || t.has('left')) steer -= 1;
     if (k.has('ArrowRight') || k.has('KeyD') || t.has('right')) steer += 1;
     if (this.steerMode === 'wheel') steer += this.wheel;
-    if (this.steerMode === 'tilt') steer += this.tilt;
+    if (this.steerMode === 'tilt') {
+      // Smoothed once a frame (not per sensor event, which some phones only send on change),
+      // so the jitter goes but the wheel always settles where the phone is held.
+      this.tilt += (tiltSteer(this.tiltRaw - this.tiltCenter) - this.tilt) * 0.4;
+      steer += this.tilt;
+    }
     let throttle = k.has('ArrowUp') || k.has('KeyW') || t.has('gas') ? 1 : 0;
     let brake = k.has('ArrowDown') || k.has('KeyS') || t.has('brake') ? 1 : 0;
     let drift = k.has('Space') || k.has('ShiftLeft') || k.has('ShiftRight') || t.has('drift');
