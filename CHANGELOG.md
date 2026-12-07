@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.19.2 — Tilt steering fix (6 Dec 2026)
+- Tilt steering read the raw sensor angle (beta in landscape, gamma in portrait). Near vertical the sensor's angles flip by 180°, so holding the phone upright like a wheel, or tipped slightly forward, made the kart lurch to full lock or steer backwards. It now measures how far gravity leans across the screen, which works in every holding position and screen rotation.
+- Smoothing moved to once per frame (it was per sensor event, so it could stop short on phones that only report changes); full lock at 22° (was 23°), dead zone 2.5° (was 3°); a race starting while the phone is held at a strange angle centres on level instead.
+
 ## 0.19.1 — Website refresh (6 Dec 2026)
 - capykart.com: new feature sections for Balloon Battle online, weather and night, daily challenges and the practice lap, and replays / photo mode / BRAG certificates, with fresh screenshots; a Friends gallery with every unlockable character and how to get them; updated meta description, hero text, stats, garage text and privacy note; announcer, cup music and emotes mentioned.
 - Fixed: Puddles the Duck had no signature look, so the unlock card (and website art) showed a capybara.
