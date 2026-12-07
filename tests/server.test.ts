@@ -153,7 +153,7 @@ describe('rooms', () => {
     const room = m.rooms.get(code)!;
     m.message(a, { t: 'input', seq: 5, s: 9, th: 'x' as unknown as number, br: -3, d: true });
     const p = room.players[0];
-    expect(p.input).toEqual({ steer: 1, throttle: 0, brake: 0, drift: true, item: false, chill: false });
+    expect(p.input).toEqual({ steer: 1, throttle: 0, brake: 0, drift: true, item: false, chill: false, back: false });
     m.message(a, { t: 'input', seq: 4, s: -1, th: 1, br: 0, d: false });
     expect(p.input.steer).toBe(1);
     m.message(a, 'not json at all');

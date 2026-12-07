@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.19.3 — Backward throws and visible glasses (7 Dec 2026)
+- Hold back while using an orange, coconut or bamboo to throw it behind you (brake on touch and keyboard, stick or d-pad down on a controller, which doesn't brake). A new `back` input goes to the server as `bk`. CPUs throw backwards when someone is right behind and nobody's ahead. The practice lap and a one-off in-race tip explain it.
+- Glasses were placed inside the snout (x 0.42 is inside the muzzle box), so most styles were invisible. All ten are rebuilt over the eyes on the sides of the head, with a bridge over the snout and arms back to the ears.
+
 ## 0.19.2 — Tilt steering fix (6 Dec 2026)
 - Tilt steering read the raw sensor angle (beta in landscape, gamma in portrait). Near vertical the sensor's angles flip by 180°, so holding the phone upright like a wheel, or tipped slightly forward, made the kart lurch to full lock or steer backwards. It now measures how far gravity leans across the screen, which works in every holding position and screen rotation.
 - Smoothing moved to once per frame (it was per sensor event, so it could stop short on phones that only report changes); full lock at 22° (was 23°), dead zone 2.5° (was 3°); a race starting while the phone is held at a strange angle centres on level instead.

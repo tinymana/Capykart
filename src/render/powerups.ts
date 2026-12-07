@@ -176,7 +176,8 @@ export class PowerUpView {
       }
       const smp = race.track.at(o.s);
       v.mesh.position.set(o.x, o.y + (o.type === 'pelican' ? Math.sin(t * 6) * 0.2 : 0), o.z);
-      v.mesh.rotation.y = -Math.atan2(smp.tz, smp.tx);
+      // Point the way it's flying (thrown backwards, it faces back down the track).
+      v.mesh.rotation.y = -Math.atan2(smp.tz, smp.tx) + (o.vs < 0 ? Math.PI : 0);
       if (o.type === 'orange' || o.type === 'coconut') v.mesh.children[0].rotation.z -= dt * 12;
       if (o.type === 'pelican') v.mesh.children.forEach((c) => c.name === 'wing' && (c.rotation.x = Math.sin(t * 14) * 0.6 * c.userData.side));
       v.last.copy(v.mesh.position);

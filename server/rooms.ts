@@ -229,7 +229,7 @@ export class Room {
         const seq = num(m.seq, 0, 2 ** 31) | 0;
         if (seq <= p.lastSeq) break; // stale or replayed
         p.lastSeq = seq;
-        p.input = { steer: num(m.s, -1, 1), throttle: num(m.th, 0, 1), brake: num(m.br, 0, 1), drift: !!m.d, item: !!m.it, chill: !!m.ch };
+        p.input = { steer: num(m.s, -1, 1), throttle: num(m.th, 0, 1), brake: num(m.br, 0, 1), drift: !!m.d, item: !!m.it, chill: !!m.ch, back: !!m.bk };
         break;
       }
       case 'leave':

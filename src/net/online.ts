@@ -169,7 +169,7 @@ export class OnlineRace {
     if (this.sendAcc >= 1 / INPUT_HZ) {
       this.sendAcc %= 1 / INPUT_HZ;
       this.seq++;
-      this.send({ t: 'input', seq: this.seq, s: round(input.steer), th: round(input.throttle), br: round(input.brake), d: input.drift, it: !!input.item, ch: !!input.chill });
+      this.send({ t: 'input', seq: this.seq, s: round(input.steer), th: round(input.throttle), br: round(input.brake), d: input.drift, it: !!input.item, ch: !!input.chill, bk: !!input.back });
     }
     if (live) {
       this.acc = Math.min(this.acc + dt, 0.25);
