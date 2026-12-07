@@ -103,7 +103,9 @@ export class PowerUps {
       // Use item / Chill Mode on the press (not while held).
       const inp = r.input;
       const wantItem = r.ai ? this.cpuWantsItem(r, dt) : !!inp.item;
-      if (wantItem && !st.itemHeld && st.item && st.roulette <= 0 && k.spin <= 0) this.use(r);
+      // Holding back (brake / down) while using an item throws it behind, like Mario Kart.
+      const back = r.ai ? this.cpuThrowsBack(r) : !!inp.back || (inp.brake ?? 0) > 0.5;
+      if (wantItem && !st.itemHeld && st.item && st.roulette <= 0 && k.spin <= 0) this.use(r, back);
       st.itemHeld = !!(r.ai ? false : inp.item);
       const wantChill = r.ai ? st.chill >= 1 && Math.abs(track.turnAhead(k.s, 0, 60)) < 0.4 : !!inp.chill;
       if (wantChill && !st.chillHeld && st.chill >= 1 && k.spin <= 0) {
@@ -157,15 +159,16 @@ export class PowerUps {
     });
   }
 
-  private use(r: Racer): void {
+  private use(r: Racer, back = false): void {
     const st = r.items;
     const k = r.kart;
     const id = st.item!;
     const fwd = Math.max(0, k.speed);
     switch (id) {
-      case 'orange': this.spawn(r, 'orange', 2.5, k.d, fwd + 16, 0, 3); break;
-      case 'coconut': this.spawn(r, 'coconut', 2.5, k.d, Math.max(32, fwd + 8), (this.race.rand() < 0.5 ? -1 : 1) * 9, 6); break;
-      case 'bamboo': this.spawn(r, 'bamboo', 2.5, k.d, fwd + 22, 0, 2); break;
+      // Thrown backwards, projectiles fly at their own speed the other way down the track.
+      case 'orange': back ? this.spawn(r, 'orange', -3, k.d, -16, 0, 3) : this.spawn(r, 'orange', 2.5, k.d, fwd + 16, 0, 3); break;
+      case 'coconut': this.spawn(r, 'coconut', back ? -3 : 2.5, k.d, back ? -18 : Math.max(32, fwd + 8), (this.race.rand() < 0.5 ? -1 : 1) * 9, 6); break;
+      case 'bamboo': back ? this.spawn(r, 'bamboo', -3, k.d, -20, 0, 2) : this.spawn(r, 'bamboo', 2.5, k.d, fwd + 22, 0, 2); break;
       case 'slick': this.spawn(r, 'slick', -3, k.d, 0, 0, 30); break;
       case 'bananas': this.spawn(r, 'banana', -2.5, k.d, 0, 0, 30); break;
       case 'pelican': {
@@ -288,6 +291,25 @@ export class PowerUps {
   }
 
   /** CPU item sense: attack someone in front, drop when chased, shield when threatened, boost on straights. */
+  /** Someone right behind and nobody worth hitting ahead: CPUs throw backwards too. */
+  private cpuThrowsBack(r: Racer): boolean {
+    const st = r.items;
+    if (!st.item || ITEMS[st.item].kind !== 'attack' || st.item === 'pelican') return false;
+    const k = r.kart;
+    let behind = false;
+    let ahead = false;
+    for (const o of this.race.racers) {
+      if (o === r || o.out) continue;
+      const dx = o.kart.x - k.x;
+      const dz = o.kart.z - k.z;
+      const along = dx * Math.cos(k.h) + dz * Math.sin(k.h);
+      const side = Math.abs(-dx * Math.sin(k.h) + dz * Math.cos(k.h));
+      if (along < -3 && along > -26 && side < 4) behind = true;
+      if (along > 3 && along < 40 && side < 5) ahead = true;
+    }
+    return behind && !ahead;
+  }
+
   private cpuWantsItem(r: Racer, dt: number): boolean {
     const st = r.items;
     if (!st.item || st.roulette > 0) return false;
@@ -312,7 +334,7 @@ export class PowerUps {
     const straight = Math.abs(this.race.track.turnAhead(k.s, 0, 50)) < 0.35;
     switch (ITEMS[st.item].kind) {
       case 'attack':
-        return st.item === 'pelican' || ahead(st.item === 'coconut' ? 45 : 30, this.race.opts.battle ? 5 : 3) || st.aiWait < (this.race.opts.battle ? -3 : -8);
+        return st.item === 'pelican' || this.cpuThrowsBack(r) || ahead(st.item === 'coconut' ? 45 : 30, this.race.opts.battle ? 5 : 3) || st.aiWait < (this.race.opts.battle ? -3 : -8);
       case 'drop':
         return behind || st.aiWait < -6;
       case 'defend':

@@ -85,13 +85,13 @@ export class Studio {
    * A square picture of a racer for certificates: rendered off screen (the game keeps running
    * on the main canvas) and returned as a 2D canvas with a transparent background.
    */
-  portrait(renderer: THREE.WebGLRenderer, look: RacerLook, size = 512): HTMLCanvasElement {
+  portrait(renderer: THREE.WebGLRenderer, look: RacerLook, size = 512, angle = -0.55): HTMLCanvasElement {
     this.show(look);
     const bg = this.scene.background;
     this.scene.background = null;
     const ped = this.turntable.children[0];
     ped.visible = false;
-    this.turntable.rotation.y = -0.55;
+    this.turntable.rotation.y = angle;
     const m = this.model;
     if (m) {
       m.body.rotation.set(0, 0, 0);

@@ -413,26 +413,8 @@ export function buildCapybara(look: CapyLook, sitting = true): CapyParts {
   funHat(look, head, flappy);
   face(look, head);
 
-  // Glasses
-  if (look.glasses === 'shades') {
-    for (const z of [-0.2, 0.2]) head.add(box(0.05, 0.13, 0.22, mat('#111111', { roughness: 0.2 }), 0.42, 0.12, z));
-    head.add(box(0.05, 0.04, 0.6, mat('#111111'), 0.42, 0.16, 0));
-  } else if (look.glasses === 'hearts') {
-    for (const z of [-0.2, 0.2]) {
-      const lens = box(0.05, 0.15, 0.17, mat('#ff4fa3', { roughness: 0.3 }), 0.42, 0.12, z);
-      lens.rotation.x = Math.PI / 4;
-      head.add(lens);
-    }
-  } else if (look.glasses !== 'none' && look.glasses !== 'goggles') {
-    moreGlasses(look.glasses, head);
-  } else if (look.glasses === 'goggles') {
-    head.add(box(0.06, 0.06, 0.74, mat('#333333'), 0.3, 0.2, 0));
-    for (const z of [-0.18, 0.18]) {
-      const lens = cyl(0.11, 0.11, 0.08, mat('#8fe3ff', { roughness: 0.1 }), 0.42, 0.2, z);
-      lens.rotation.z = Math.PI / 2;
-      head.add(lens);
-    }
-  }
+  // Glasses: built over the eyes, which sit on the sides of the head.
+  glasses(look.glasses, head);
 
   // Headphones
   if (look.headphones) {
@@ -731,50 +713,121 @@ function face(look: CapyLook, head: THREE.Group): void {
   }
 }
 
-function moreGlasses(kind: CapyLook['glasses'], head: THREE.Group): void {
+/**
+ * Glasses. A capybara's eyes are on the sides of its head (x 0.32, y 0.12, z ±0.31), so each
+ * lens sits over an eye facing sideways, a bridge crosses the top of the snout and the arms run
+ * back to the ears. (They used to sit inside the snout, so most of them couldn't be seen.)
+ */
+const EYE_X = 0.32;
+const EYE_Y = 0.13;
+const LENS_Z = 0.345;
+function glasses(kind: CapyLook['glasses'], head: THREE.Group): void {
+  if (kind === 'none') return;
   const frame = mat('#2b2633');
-  const lensAt = (r: number, m: THREE.Material, z: number) => {
-    const l = cyl(r, r, 0.04, m, 0.42, 0.12, z, 14);
-    l.rotation.z = Math.PI / 2;
-    return l;
+  /** A lens over each eye: `make` builds one facing +z at the origin. */
+  const pair = (make: (side: number) => THREE.Object3D, sides = [-1, 1]) => {
+    for (const side of sides) {
+      const l = make(side);
+      l.position.add(new THREE.Vector3(EYE_X, EYE_Y, side * LENS_Z));
+      head.add(l);
+    }
+  };
+  /** Bridge over the snout and arms back to the ears. */
+  const rims = (m: THREE.Material = frame, y = EYE_Y + 0.05) => {
+    head.add(box(0.05, 0.035, 0.64, m, EYE_X + 0.08, Math.max(y, 0.2), 0));
+    for (const side of [-1, 1]) head.add(box(0.4, 0.03, 0.03, m, EYE_X - 0.22, y, side * (LENS_Z - 0.01)));
+  };
+  const disc = (r: number, m: THREE.Material, sides = 16) => {
+    const d = cyl(r, r, 0.03, m, 0, 0, 0, sides);
+    d.rotation.x = Math.PI / 2;
+    return d;
   };
   switch (kind) {
-    case 'monocle': {
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.018, 5, 16), mat('#ffd23f', { metalness: 0.5, roughness: 0.3 }));
-      ring.rotation.y = Math.PI / 2;
-      ring.position.set(0.42, 0.12, 0.22);
-      head.add(ring, lensAt(0.09, mat('#cfefff', { roughness: 0.05 }), 0.22), box(0.01, 0.3, 0.01, mat('#ffd23f'), 0.42, -0.06, 0.3));
+    case 'shades':
+      pair(() => box(0.24, 0.14, 0.03, mat('#111111', { roughness: 0.15, metalness: 0.3 }), 0, 0, 0));
+      rims(mat('#111111'));
       break;
-    }
+    case 'hearts':
+      pair(() => {
+        const h = new THREE.Group();
+        const m = mat('#ff4fa3', { roughness: 0.3 });
+        // Two round lobes and a point make a heart.
+        h.add(disc(0.065, m), disc(0.065, m), box(0.13, 0.13, 0.03, m, 0, -0.03, 0));
+        h.children[0].position.set(-0.05, 0.03, 0);
+        h.children[1].position.set(0.05, 0.03, 0);
+        h.children[2].rotation.z = Math.PI / 4;
+        return h;
+      });
+      rims(mat('#ff4fa3'));
+      break;
+    case 'goggles':
+      pair(() => {
+        const g = new THREE.Group();
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.03, 6, 16), mat('#333333'));
+        g.add(ring, disc(0.09, mat('#8fe3ff', { roughness: 0.1, emissive: '#2a6a80', emissiveIntensity: 0.3 })));
+        return g;
+      });
+      // A strap all the way round the head.
+      head.add(box(0.06, 0.06, 0.04, mat('#333333'), EYE_X + 0.1, 0.22, 0));
+      for (const side of [-1, 1]) head.add(box(0.62, 0.07, 0.03, mat('#333333'), 0.0, EYE_Y + 0.01, side * (LENS_Z - 0.005)));
+      head.add(box(0.03, 0.07, 0.7, mat('#333333'), -0.28, EYE_Y + 0.01, 0));
+      break;
+    case 'monocle':
+      pair(() => {
+        const g = new THREE.Group();
+        g.add(new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.018, 5, 16), mat('#ffd23f', { metalness: 0.5, roughness: 0.3 })), disc(0.09, mat('#cfefff', { roughness: 0.05 })));
+        g.add(box(0.01, 0.3, 0.01, mat('#ffd23f'), 0.06, -0.2, 0));
+        return g;
+      }, [1]);
+      break;
     case 'nerd':
-      for (const z of [-0.2, 0.2]) {
-        const r = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.022, 5, 16), frame);
-        r.rotation.y = Math.PI / 2;
-        r.position.set(0.42, 0.12, z);
-        head.add(r);
-      }
-      head.add(box(0.02, 0.02, 0.16, frame, 0.42, 0.14, 0));
+      pair(() => new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.024, 6, 18), frame));
+      pair(() => disc(0.11, mat('#e8f6ff', { roughness: 0.05, transparent: true, opacity: 0.35 })));
+      rims();
       break;
     case 'star':
-      for (const z of [-0.2, 0.2]) {
-        const s = cyl(0.14, 0.14, 0.04, mat('#ffd23f', { roughness: 0.3 }), 0.42, 0.12, z, 5);
-        s.rotation.z = Math.PI / 2;
-        head.add(s);
-      }
+      pair(() => {
+        const st = disc(0.15, mat('#ffd23f', { roughness: 0.3 }), 5);
+        st.rotation.y = Math.PI / 10;
+        return st;
+      });
+      rims(mat('#ffd23f'));
       break;
     case 'threed':
-      head.add(box(0.04, 0.16, 0.62, mat('#ffffff'), 0.41, 0.12, 0), box(0.045, 0.11, 0.2, mat('#e8473c', { roughness: 0.2 }), 0.42, 0.12, -0.18), box(0.045, 0.11, 0.2, mat('#2a8ff0', { roughness: 0.2 }), 0.42, 0.12, 0.18));
+      pair((side) => {
+        const g = new THREE.Group();
+        g.add(box(0.26, 0.17, 0.03, mat('#ffffff'), 0, 0, 0), box(0.2, 0.11, 0.035, mat(side < 0 ? '#e8473c' : '#2a8ff0', { roughness: 0.2 }), 0, 0, 0));
+        return g;
+      });
+      rims(mat('#ffffff'));
       break;
     case 'pixel':
-      for (let i = 0; i < 4; i++) head.add(box(0.05, 0.06, 0.14, mat('#111111'), 0.43, 0.15 - (i % 2) * 0.06, -0.24 + i * 0.16));
-      head.add(box(0.05, 0.05, 0.66, mat('#111111'), 0.43, 0.18, 0));
+      pair((side) => {
+        const g = new THREE.Group();
+        const m = mat('#111111');
+        // Stepped 8-bit lenses.
+        g.add(box(0.26, 0.05, 0.03, m, 0, 0.05, 0), box(0.2, 0.05, 0.03, m, side * 0.0 - 0.03, 0, 0), box(0.12, 0.05, 0.03, m, -0.07, -0.05, 0));
+        return g;
+      });
+      rims(mat('#111111'));
       break;
     case 'eyepatch':
-      head.add(box(0.04, 0.14, 0.14, mat('#111111'), 0.42, 0.12, 0.22), box(0.02, 0.025, 0.7, mat('#111111'), 0.2, 0.2, 0));
+      pair(() => box(0.15, 0.16, 0.03, mat('#111111'), 0, 0, 0), [1]);
+      // Strap round the head at an angle.
+      for (const side of [-1, 1]) {
+        const st = box(0.55, 0.03, 0.03, mat('#111111'), 0.02, EYE_Y + 0.08, side * (LENS_Z - 0.005));
+        st.rotation.z = -0.25;
+        head.add(st);
+      }
+      head.add(box(0.04, 0.03, 0.7, mat('#111111'), EYE_X + 0.1, 0.24, 0), box(0.04, 0.03, 0.7, mat('#111111'), -0.25, 0.2, 0));
       break;
-    case 'visor':
-      head.add(box(0.06, 0.12, 0.72, mat('#59c8ff', { emissive: '#59c8ff', emissiveIntensity: 0.6, roughness: 0.1 }), 0.42, 0.12, 0));
+    case 'visor': {
+      const glow = mat('#59c8ff', { emissive: '#59c8ff', emissiveIntensity: 0.7, roughness: 0.1 });
+      pair(() => box(0.3, 0.13, 0.03, glow, 0, 0, 0));
+      // The band wraps over the snout.
+      head.add(box(0.06, 0.1, 0.72, glow, EYE_X + 0.1, 0.24, 0));
       break;
+    }
   }
 }
 

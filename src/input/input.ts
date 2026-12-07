@@ -217,6 +217,7 @@ export class Input {
     let drift = k.has('Space') || k.has('ShiftLeft') || k.has('ShiftRight') || t.has('drift');
     let item = k.has('KeyE') || k.has('KeyX') || t.has('item');
     let chill = k.has('KeyQ') || k.has('KeyC') || t.has('chill');
+    let back = brake > 0.5;
     const p = this.pad();
     if (p) {
       const ax = p.axes[0] ?? 0;
@@ -228,6 +229,8 @@ export class Input {
       drift = drift || !!p.buttons[5]?.pressed;
       item = item || !!(p.buttons[4]?.pressed || p.buttons[2]?.pressed);
       chill = chill || !!p.buttons[3]?.pressed;
+      // Stick or d-pad down aims items backwards without braking.
+      back = back || brake > 0.5 || (p.axes[1] ?? 0) > 0.6 || !!p.buttons[13]?.pressed;
     }
     const now = performance.now();
     if (item) this.itemUntil = now + 120;
@@ -235,6 +238,6 @@ export class Input {
     item = now < this.itemUntil;
     chill = now < this.chillUntil;
     if (this.autoAccel && brake < 0.5) throttle = 1;
-    return { steer: Math.max(-1, Math.min(1, steer)), throttle, brake, drift, item, chill };
+    return { steer: Math.max(-1, Math.min(1, steer)), throttle, brake, drift, item, chill, back };
   }
 }

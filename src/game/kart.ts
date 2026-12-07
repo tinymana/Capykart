@@ -24,6 +24,8 @@ export interface KartInput {
   item?: boolean;
   /** Chill Mode button held. */
   chill?: boolean;
+  /** Aiming back (brake, down or stick down): items are thrown behind. */
+  back?: boolean;
 }
 
 export const NO_INPUT: KartInput = { steer: 0, throttle: 0, brake: 0, drift: false };

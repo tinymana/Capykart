@@ -68,7 +68,7 @@ export type C2S =
   | { t: 'settings'; settings: Partial<RoomSettings> }
   | { t: 'start' }
   | { t: 'lobby' }
-  | { t: 'input'; seq: number; s: number; th: number; br: number; d: boolean; it?: boolean; ch?: boolean }
+  | { t: 'input'; seq: number; s: number; th: number; br: number; d: boolean; it?: boolean; ch?: boolean; bk?: boolean }
   | { t: 'leave' }
   /** The client has built the course and is ready for the countdown. */
   | { t: 'loaded' }

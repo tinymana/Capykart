@@ -1346,6 +1346,23 @@ function runDaily(): void {
   setTimeout(() => sfx('chillReady'), 600);
 }
 
+
+/** The first few times you get something to throw, say you can throw it backwards. */
+function backTip(): void {
+  const it = race.player?.items.item;
+  if (!it || !['orange', 'coconut', 'bamboo'].includes(it) || tutor) return;
+  let n = 0;
+  try {
+    n = Number(localStorage.getItem('capykart.backTip') ?? 0);
+    if (n >= 3) return;
+    localStorage.setItem('capykart.backTip', String(n + 1));
+  } catch {
+    return;
+  }
+  const how = controlsNow() === 'touch' ? 'Hold BRAKE + ITEM' : controlsNow() === 'pad' ? 'Stick down + ITEM' : 'Hold ↓ + E';
+  setTimeout(() => mode === 'race' && hud.banner(`${how} to throw it backwards!`, false, 2.6), 900);
+}
+
 // --- Practice lap (tutorial) ---
 let practice = false;
 let askedFirst = false;
@@ -1602,7 +1619,10 @@ function handleEvents(): void {
       continue;
     }
     if (mine && (ev.type === 'boost1' || ev.type === 'boost2' || ev.type === 'boost3')) tutorFlags.boosted = true;
-    if (mine && ev.type === 'item-get') tutorFlags.gotItem = true;
+    if (mine && ev.type === 'item-get') {
+      tutorFlags.gotItem = true;
+      backTip();
+    }
     if (ev.type.startsWith('hit-by-me:')) {
       tally.hitsLanded++;
       if (!race.opts.battle && race.clock - ann.gotchaAt > 3 && Math.random() < 0.6) {
@@ -2020,6 +2040,12 @@ requestAnimationFrame((n) => {
   /** Website art: a portrait of a named racer (CPU, rival or the player's own look). */
   portraitOf(name?: string, size = 384) {
     return studio.portrait(renderer, name ? cpuLook(name) : playerLook(), size).toDataURL('image/png');
+  },
+  /** Test: the player's look with some capybara parts changed, from a given angle. */
+  portraitWith(capy: Record<string, unknown>, angle = -0.55, size = 320) {
+    const look = structuredClone(DEFAULT_LOOK);
+    Object.assign(look.capy, capy);
+    return studio.portrait(renderer, look, size, angle).toDataURL('image/png');
   },
   /** Test: a portrait of a species (signature colour) as a data URL. */
   demoSpecies(id: Species) {

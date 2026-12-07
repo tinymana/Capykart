@@ -45,7 +45,7 @@ export const TUTOR_STEPS: TutorStep[] = [
   {
     id: 'item',
     title: 'Use it!',
-    text: { touch: 'Tap the ITEM button to use it.', keys: 'Press E to use it.', pad: 'Press LB or X to use it.' },
+    text: { touch: 'Tap ITEM to use it. Hold BRAKE as you tap to throw it behind you!', keys: 'Press E to use it. Hold ↓ as you press to throw it behind you!', pad: 'Press LB or X to use it. Hold the stick down to throw it behind you!' },
     btn: 'item',
   },
   {

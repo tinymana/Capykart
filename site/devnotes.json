@@ -2,6 +2,21 @@
   "_howto": "Newest first. Add an entry at the top each time you push an update; the website reads this file. tag: new | improved | fixed. Written for players, not developers.",
   "notes": [
     {
+      "version": "0.19.3",
+      "date": "2026-12-07",
+      "title": "Throw it backwards!",
+      "items": [
+        {
+          "tag": "new",
+          "text": "Throw oranges, coconuts and bamboo behind you: hold BRAKE (↓ on a keyboard, stick down on a controller) as you use the item. Watch out, the CPUs know this trick too."
+        },
+        {
+          "tag": "fixed",
+          "text": "Glasses in the shop now actually show on your capybara. They sit over its eyes instead of being hidden inside its snout."
+        }
+      ]
+    },
+    {
       "version": "0.19.2",
       "date": "2026-12-06",
       "title": "Tilt steering fixed",
