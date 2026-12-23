@@ -13,9 +13,9 @@ Tap **CUSTOMIZE** for the capybara creator and kart garage, on a turntable you c
 - **Garage:** ten karts (The Chillmobile, Coconut Cruiser, Hot Tub Express, Banana Rocket, Duckmobile, Capy Camper, The Big Chill, Turbo Tater, Bamboo Bandit, The Golden Capy), each spending the same stat budget differently; paint, trim, livery, wheels, spoiler, exhaust, underglow, boost trail, horn (H to honk) and number plate.
 - **Capy Coins** from every race (finishing, position, clean racing, pink mini-turbos, online races, best laps, achievements) buy the extras; racing licenses run Rookie → Bronze → Silver → Gold → Platinum → Diamond → Grand Capy. Tap your player card for stats and 12 achievements.
 
-## Mobile first
+## iPad first
 
-Phones are the main target; desktop is supported too.
+Most players are kids on an iPad, so that is the main target. Phones come next, and desktop is supported too.
 
 - **Install it like an app:** on iPhone or iPad, open the game in Safari, tap Share → **Add to Home Screen**. It then opens full screen, sideways, with no browser bars. (Android Chrome: menu → Install app.)
 - **Steering for thumbs** (Options → Touch steering): **Buttons** (big left/right pads, slide between them), **Drag wheel** (put a thumb down anywhere on the left and drag), or **Tilt** (turn the phone like a wheel; iOS asks permission the first time). Auto-accelerate is on by default on touch devices.
