@@ -181,6 +181,8 @@ document.addEventListener('gesturestart', (e) => e.preventDefault());
 applyQuality();
 
 // --- Race setup ---
+/** Seconds this race has been held upright (for the 'turn sideways' nudge). */
+let uprightTime = 0;
 type Mode = 'title' | 'hub' | 'race' | 'paused' | 'results' | 'creator' | 'podium' | 'replay' | 'photo';
 let mode: Mode = 'title';
 let race!: Race;
@@ -1763,7 +1765,10 @@ function updateRaceHud(dt: number): void {
       else if (me.items.roulette > 0 && !sound.has('roulette')) sfx('tick');
     }
   }
-  $('rotate').hidden = !(isTouch && innerHeight > innerWidth && mode === 'race');
+  // A short nudge at the start of an upright race, not a sign parked over the kart.
+  const upright = isTouch && innerHeight > innerWidth && mode === 'race';
+  uprightTime = upright ? uprightTime + dt : 0;
+  $('rotate').hidden = !upright || uprightTime > 5;
 }
 
 // --- Main loop ---

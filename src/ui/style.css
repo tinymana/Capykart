@@ -570,3 +570,45 @@ body.photo canvas#gl { touch-action: none; }
 #unlockPic { width: min(240px, 46vh); height: min(240px, 46vh); border-radius: 50%; border: 6px solid #ffd23f; background: radial-gradient(#9b7bff, #5a3db0); margin: 6px auto 0; display: block; }
 #unlockName { margin: 8px 0 2px; }
 #unlockHow { color: #fff; font: 700 16px Nunito, sans-serif; margin: 0 0 10px; }
+
+/* A hidden menu must never catch taps, even its buttons that ask for them. */
+.hub:not(.on), .hub:not(.on) * { pointer-events: none !important; }
+
+/* iPad first: most players are kids on an iPad, so everything you tap is at least 60px there. */
+@media (pointer: coarse) and (min-width: 700px) and (min-height: 560px) {
+  .rotate { top: calc(150px + var(--safe-t)); font-size: 22px; }
+  .hub.on .dailybtn, .coins { min-height: 60px; }
+  .dailybtn { font-size: 22px; padding: 4px 18px 4px 12px; }
+  .hints button { min-height: 60px; padding: 0 6px; font-size: 22px; }
+  .seg button, .ctabs button, .chips button, .looks button { min-height: 60px; padding: 6px 16px; font-size: 20px; border-radius: 14px; }
+  .seg { gap: 8px; } .seg button { min-width: 64px; }
+  .chips { gap: 10px; } .swatches { gap: 14px; }
+  .swatches button { width: 60px; height: 60px; }
+  .crow h3 { font-size: 20px; } .kartcard { min-height: 60px; } .kartcard .blurb, .persona span, .note { font-size: 15px; }
+  .pbtn { min-height: 62px; }
+  .modes button, .ctabs button { white-space: nowrap; }
+  .ctabs { flex-wrap: wrap; overflow: visible; gap: 6px; }
+  .ctabs button { flex: 1 1 22%; padding: 0 6px; }
+  .pbtn.mini, .cfoot .pbtn.mini { min-height: 60px; font-size: 22px; }
+  .cfoot { font-size: 18px; }
+  .panel.wide:has(.opts) { width: min(1080px, 100%); }
+  .opt { font-size: 21px; }
+  .panel.wide.coursepanel { width: min(1100px, 100%); }
+  .chead { flex-wrap: wrap; justify-content: center; }
+  .modes, .ccs { gap: 6px; } .modes button { font-size: 20px; } .ccs button { padding: 6px 12px; font-size: 18px; }
+  .cups button { font-size: 19px; }
+  .ccard .cname { font-size: 22px; } .ccard .cblurb { font-size: 15px; } .ccard .wr, .ccard .pb { font-size: 15px; }
+  .wxrow { margin-top: 10px; font-size: 20px; }
+  #gpBtn { min-height: 70px; font-size: 26px; }
+  .pausebtn, .emotebtn { width: 64px; height: 64px; border-radius: 16px; } .pausebtn svg { width: 32px; height: 32px; }
+  .emotebtn { right: calc(88px + var(--safe-r)); font-size: 34px; }
+  .emotebar { top: calc(clamp(118px, 17vw, 196px) + 76px + var(--safe-t)); } .emotebar button { width: 66px; height: 66px; }
+  .touch .small { width: 104px; height: 66px; } .touch .chillbtn { height: 64px; border-radius: 32px; }
+  .rbtn { min-width: 66px; height: 66px; }
+  .coach button { min-height: 60px; font-size: 18px; padding: 6px 16px; }
+  .mp input, .prof input#profName, .cloud input, #crPlate { min-height: 60px; }
+}
+@media (pointer: coarse) and (min-width: 700px) and (min-height: 560px) and (orientation: landscape) { .panel.wide:has(.opts) .opts { grid-template-columns: 1fr 1fr; gap: 12px 28px; align-items: center; } }
+@media (pointer: coarse) and (min-width: 700px) and (min-height: 560px) and (max-width: 760px) { .ccards { grid-template-columns: repeat(2, 1fr); } }
+@media (pointer: coarse) and (min-width: 700px) and (min-height: 560px) and (min-aspect-ratio: 1/1) { .cpanel { width: min(640px, 56%); } }
+@media (pointer: coarse) and (min-width: 700px) and (min-height: 560px) and (max-aspect-ratio: 1/1) { .chead .modes { flex: 0 0 auto; } .chead .ccs { flex: 1 0 100%; justify-content: center; } }

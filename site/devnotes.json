@@ -2,6 +2,29 @@
   "_howto": "Newest first. Add an entry at the top each time you push an update; the website reads this file. tag: new | improved | fixed. Written for players, not developers.",
   "notes": [
     {
+      "version": "0.19.4",
+      "date": "2026-12-24",
+      "title": "Made for iPad",
+      "items": [
+        {
+          "tag": "improved",
+          "text": "Much bigger buttons on iPad, made for small hands."
+        },
+        {
+          "tag": "improved",
+          "text": "Customize shows every tab at once, including Parts."
+        },
+        {
+          "tag": "fixed",
+          "text": "Tapping near the track map no longer opens Daily Challenges in the middle of a race."
+        },
+        {
+          "tag": "fixed",
+          "text": "The “turn sideways” tip no longer covers your kart, and it goes away by itself."
+        }
+      ]
+    },
+    {
       "version": "0.19.3",
       "date": "2026-12-07",
       "title": "Throw it backwards!",
